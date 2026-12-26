@@ -133,6 +133,9 @@ function TournamentPage() {
         <p className="relative text-xs font-semibold text-white/70">
           Real registered players{cloud ? " (live)" : ""} · empty slots fill with labeled BOTs · prizes are in-game only
         </p>
+        <p className="relative mt-2 inline-block rounded-full border-2 border-white/70 bg-black/35 px-3 py-1 text-xs font-black text-amber-200">
+          ⚡ Daily cup resets at midnight · 🏆 Weekly resets in {countdown?.label || "—"}
+        </p>
       </header>
 
       {/* league + trophy road */}
