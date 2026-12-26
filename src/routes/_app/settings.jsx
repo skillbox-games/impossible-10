@@ -215,7 +215,7 @@ function SettingsPage() {
         {confirmDelete ? "Tap again to delete everything" : "Delete my data"}
       </button>
       <p className="mt-2 text-center text-[10px] text-white/25">
-        Removes your nickname, stats, coins, gems and items from the game.
+        Deletes your cloud profile and progress, removes local data and signs you out. To also erase the sign-in email identity, email skillbox@muse.ai.
       </p>
     </div>
   );

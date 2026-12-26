@@ -1,7 +1,7 @@
 
-// Free form-to-email service (FormSubmit): registration/code emails are
-// delivered as an automatic reply to the player's email, and a notification
-// goes to the owner's mailbox. No server of our own, no card, no password.
+// Welcome/thank-you email via FormSubmit (free form-to-email): delivered as
+// an automatic reply to the player, notification to the owner mailbox.
+// Sign-in codes are sent separately by Supabase Auth.
 const FORM_ENDPOINT="https://formsubmit.co/ajax/99c097ed95d817ba557cdc9778ab0aae";
 export const GAME_URL="https://skillbox-games.github.io/impossible-10/";
 export const CONTACT_EMAIL="skillbox@muse.ai";
@@ -40,17 +40,6 @@ export function longThankYou(nickname){
   `Don't want update emails? Reply STOP and we will remove you. Questions or problems: ${CONTACT_EMAIL}`;
 }
 
-export async function sendCodeEmail({nickname,email,optIn,code,isNew}){
-  const body=(isNew?longThankYou(nickname)+"\n\n":"")+ 
-    `🔐 YOUR VERIFICATION CODE: ${code}\n\n`+
-    `Enter this 6-digit code in IMPOSSIBLE 10 to ${isNew?"finish registering":"sign in and restore your progress"}. `+
-    `The code expires in 10 minutes. Never share it with anyone — we will never ask for it outside the game.\n\n`+
-    `Play: ${GAME_URL} · Help: ${CONTACT_EMAIL}`;
-  return post({name:nickname||"Player",email,
-    message:`IMPOSSIBLE 10 ${isNew?"registration":"sign-in"}: ${nickname||""} <${email}> · update emails: ${optIn?"YES":"no"}`,
-    _subject:isNew?"Welcome to IMPOSSIBLE 10 🎮 your verification code inside":"IMPOSSIBLE 10 — your sign-in code",
-    _autoresponse:body,_template:"table"});
-}
 export async function sendRegistrationEmail({nickname,email,optIn}){
   return post({name:nickname,email,message:`New IMPOSSIBLE 10 registration: ${nickname} <${email}> · update emails: ${optIn?"YES":"no"}`,
     _subject:"Welcome to IMPOSSIBLE 10 🎮",_autoresponse:longThankYou(nickname),_template:"table"});

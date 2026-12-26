@@ -1,31 +1,83 @@
+// Real cloud accounts via Supabase Auth email OTP. No password is ever
+// asked for or stored by the game. Progress lives in the `profiles` table
+// (row-level security: each player only sees their own row), so signing in
+// with the same email on ANY device restores coins/gems/skins/streak/etc.
+import { supabase } from "@/lib/supabase";
 
-// Email-code accounts. No password is ever asked for or stored.
-// NOTE (truthful): until a cloud backend (Supabase) account is connected,
-// account snapshots live in this browser's localStorage keyed by email, so
-// returning on the SAME device/browser restores exact progress. The OTP code
-// itself is only stored as a SHA-256 hash with expiry + attempt limit.
-import { readStore, writeStore } from "@/lib/storage";
-import { sendCodeEmail } from "@/lib/registrationEmail";
+export const normEmail = (e) => (e || "").trim().toLowerCase();
 
-const ACCOUNTS="accounts_v1", OTP="otp_v1";
-export const normEmail=e=>(e||"").trim().toLowerCase();
-async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
-export function getAccount(email){return readStore(ACCOUNTS,{})[normEmail(email)]||null;}
-export function saveAccountSnapshot(email,data){const all=readStore(ACCOUNTS,{});const k=normEmail(email);all[k]={...(all[k]||{}),...data,email:k,updatedAt:new Date().toISOString()};writeStore(ACCOUNTS,all);return all[k];}
-export function deleteAccount(email){const all=readStore(ACCOUNTS,{});delete all[normEmail(email)];writeStore(ACCOUNTS,all);}
-export async function requestCode({nickname,email,optIn,isNew}){
-  const code=String(Math.floor(100000+Math.random()*900000));
-  const rec={hash:await sha(normEmail(email)+":"+code),exp:Date.now()+10*60*1000,tries:0};
-  const all=readStore(OTP,{});all[normEmail(email)]=rec;writeStore(OTP,all);
-  await sendCodeEmail({nickname,email,optIn,code,isNew});
+/** Ask Supabase to email a 6-digit sign-in code. Creates the account if new. */
+export async function requestCode({ email }) {
+  const { error } = await supabase.auth.signInWithOtp({
+    email: normEmail(email),
+    options: { shouldCreateUser: true, emailRedirectTo: "https://skillbox-games.github.io/impossible-10/" },
+  });
+  if (error) throw new Error(friendlyAuthError(error));
   return true;
 }
-export async function verifyCode(email,code){
-  const all=readStore(OTP,{});const k=normEmail(email);const rec=all[k];
-  if(!rec) return {ok:false,error:"No code was sent to this email. Tap resend."};
-  if(Date.now()>rec.exp){delete all[k];writeStore(OTP,all);return {ok:false,error:"Code expired. Tap resend for a new one."};}
-  if(rec.tries>=5){delete all[k];writeStore(OTP,all);return {ok:false,error:"Too many tries. Tap resend for a new code."};}
-  rec.tries+=1;all[k]=rec;writeStore(OTP,all);
-  if(await sha(k+":"+(code||"").trim())!==rec.hash) return {ok:false,error:"Wrong code. Check your email and try again."};
-  delete all[k];writeStore(OTP,all);return {ok:true};
+
+/** Verify the 6-digit code; on success a Supabase session exists. */
+export async function verifyCode(email, code) {
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: normEmail(email),
+    token: (code || "").trim(),
+    type: "email",
+  });
+  if (error || !data?.user) {
+    return { ok: false, error: friendlyAuthError(error) || "Wrong code. Check your email and try again." };
+  }
+  return { ok: true, user: { id: data.user.id, email: data.user.email || normEmail(email) } };
+}
+
+function friendlyAuthError(error) {
+  const msg = (error?.message || "").toLowerCase();
+  if (msg.includes("rate") || msg.includes("too many") || error?.status === 429)
+    return "Too many codes requested. Wait a minute and try again.";
+  if (msg.includes("expired")) return "Code expired. Tap resend for a new one.";
+  if (msg.includes("invalid") || msg.includes("token")) return "Wrong code. Check your email and try again.";
+  if (msg.includes("email")) return "That email address was not accepted. Check it and try again.";
+  return error?.message || "";
+}
+
+/** Load the cloud profile row for a signed-in user, or null if none yet. */
+export async function fetchCloudProfile(userId) {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("user_id,email,nickname,marketing_opt_in,progress,updated_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+/** Create/update the cloud profile row with the full game progress. */
+export async function upsertCloudProfile(user, profile) {
+  if (!user?.id || !profile?.nickname) return null;
+  const row = {
+    user_id: user.id,
+    email: normEmail(user.email || profile.email || ""),
+    nickname: profile.nickname,
+    marketing_opt_in: Boolean(profile.marketing_opt_in),
+    progress: profile,
+    updated_at: new Date().toISOString(),
+  };
+  const { data, error } = await supabase
+    .from("profiles")
+    .upsert(row, { onConflict: "user_id" })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+/** Delete the cloud profile row (progress + registration record). */
+export async function deleteCloudProfile(userId) {
+  if (!userId) return true;
+  const { error } = await supabase.from("profiles").delete().eq("user_id", userId);
+  if (error) throw error;
+  return true;
+}
+
+export async function signOutCloud() {
+  try { await supabase.auth.signOut(); } catch { /* already signed out */ }
 }

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Mail, Trophy, Percent, Bell } from "lucide-react";
+import { Mail, Trophy, Percent, Bell, Play } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
+import { requestCode, verifyCode, fetchCloudProfile, normEmail } from "@/lib/account";
 
 export const Route = createFileRoute("/register")({ component: RegisterPage });
 
@@ -13,53 +14,97 @@ function RegisterPage() {
   const { profile } = useProfile();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState("form"); // form | code
   const [optIn, setOptIn] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const submit = (e) => {
+  const sendCode = async (e) => {
     e.preventDefault();
-    const clean = email.trim();
+    const clean = normEmail(email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) { setError("Enter a valid email address"); return; }
-    register(clean, optIn);
-    sendRegistrationEmail({ nickname: profile?.nickname || "Player", email: clean, optIn })
-      .then(() => toast.success("You're in! 🎉 Check your email — thank-you message sent."))
-      .catch(() => toast.success("You're in! Tournament unlocked + 10% off the shop for 48 hours 🎉"));
-    navigate({ to: "/tournament" });
+    setBusy(true); setError("");
+    try {
+      register(clean, optIn);
+      await requestCode({ email: clean });
+      setStep("code");
+      toast.success("Code sent! Check your email (also spam) - 6 digits.");
+    } catch (err) { setError(err?.message || "Could not send the code. Try again."); }
+    finally { setBusy(false); }
   };
 
+  const confirm = async (e) => {
+    e.preventDefault();
+    const clean = normEmail(email);
+    setBusy(true); setError("");
+    try {
+      const r = await verifyCode(clean, code);
+      if (!r.ok) { setError(r.error); return; }
+      const cloud = await fetchCloudProfile(r.user.id).catch(() => null);
+      if (!cloud) {
+        sendRegistrationEmail({ nickname: profile?.nickname || "Player", email: clean, optIn }).catch(() => {});
+        toast.success("You're in! Thank-you email sent - tournament + 10% off unlocked.");
+      } else {
+        toast.success("Welcome back! Your progress was restored.");
+      }
+      navigate({ to: "/tournament" });
+    } catch { setError("Something went wrong signing in. Try again."); }
+    finally { setBusy(false); }
+  };
+
+  const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-white placeholder:text-white/25 focus:border-emerald-400/60 focus:outline-none";
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-10">
-      <h1 className="font-heading text-3xl text-white">Join the tournament</h1>
-      <p className="mt-2 text-sm text-white/60">Guests play free forever. Registering with your email unlocks:</p>
-      <ul className="mt-4 space-y-2 text-sm text-white/80">
-        <li className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-300" /> Weekly tournament — top 3 win in-game prizes</li>
-        <li className="flex items-center gap-2"><Percent className="h-4 w-4 text-emerald-300" /> <span><b className="text-emerald-300">10% OFF the whole shop for 48 hours</b></span></li>
-        <li className="flex items-center gap-2"><Bell className="h-4 w-4 text-cyan-300" /> Optional update emails (only if you tick the box)</li>
-      </ul>
+      <h1 className="font-heading text-3xl text-white">{step === "code" ? "Check your email" : "Join the tournament"}</h1>
+      <p className="mt-2 text-sm text-white/60">
+        {step === "code"
+          ? <>We emailed a <b className="text-white">6-digit code</b> to <b className="text-emerald-300">{email}</b>. Type it here - no password, ever.</>
+          : "Guests play free forever. Registering with your email unlocks:"}
+      </p>
+      {step === "form" && (
+        <ul className="mt-4 space-y-2 text-sm text-white/80">
+          <li className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-300" /> Weekly tournament — top 3 win in-game prizes</li>
+          <li className="flex items-center gap-2"><Percent className="h-4 w-4 text-emerald-300" /> <span><b className="text-emerald-300">10% OFF the whole shop for 48 hours</b></span></li>
+          <li className="flex items-center gap-2"><Bell className="h-4 w-4 text-cyan-300" /> Progress saved in the cloud, restored on any device</li>
+        </ul>
+      )}
       {profile?.registered ? (
         <p className="mt-6 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-sm text-emerald-200">
-          Already registered as {profile.email}. Your 10% / 48h discount is active in the shop.
+          Already registered as {profile.email}. Your progress is saved in the cloud.
         </p>
-      ) : (
-        <form onSubmit={submit} className="mt-6 space-y-4">
+      ) : step === "form" ? (
+        <form onSubmit={sendCode} className="mt-6 space-y-4">
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
             <input type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email}
-              onChange={(e) => setEmail(e.target.value)} required
-              className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] pl-10 pr-3 text-white placeholder:text-white/25 focus:border-emerald-400/60 focus:outline-none" />
+              onChange={(e) => setEmail(e.target.value)} required className={inputCls + " pl-10"} />
           </div>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
             <span className="text-[13px] leading-snug text-white/60">Email me about updates, new traps and tournaments. Unsubscribe anytime.</span>
           </label>
           {error && <p className="text-sm text-rose-400">{error}</p>}
-          <button className="font-heading h-14 w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-all active:scale-95">
-            REGISTER FREE — 10% OFF SHOP · 48H
+          <button disabled={busy} className="font-heading h-14 w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-all active:scale-95 disabled:opacity-60">
+            {busy ? "SENDING CODE…" : "REGISTER FREE — EMAIL MY CODE"}
           </button>
           <p className="text-center text-[11px] leading-relaxed text-white/40">
             By registering you agree to the <Link to="/terms" className="text-emerald-300 hover:underline">Terms</Link> and{" "}
             <Link to="/privacy" className="text-emerald-300 hover:underline">Privacy Policy</Link>. No spam, no selling your data.
           </p>
+        </form>
+      ) : (
+        <form onSubmit={confirm} className="mt-6 space-y-4">
+          <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •"
+            className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/20 focus:outline-none" />
+          {error && <p className="text-center text-sm text-rose-400">{error}</p>}
+          <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
+            <Play className="h-5 w-5" /> {busy ? "CHECKING…" : "VERIFY & PLAY"}
+          </button>
+          <button type="button" onClick={sendCode} disabled={busy} className="w-full text-center text-[13px] text-white/50 hover:text-white">
+            Didn't get it? Resend code
+          </button>
         </form>
       )}
       <Link to="/" className="mt-6 text-center text-sm text-emerald-300 hover:underline">Keep playing as a guest</Link>

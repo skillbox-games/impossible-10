@@ -5,14 +5,16 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
 import { normalizeNick } from "@/lib/gameLogic";
-import { getAccount, requestCode, verifyCode, saveAccountSnapshot, normEmail } from "@/lib/account";
+import { requestCode, verifyCode, fetchCloudProfile, upsertCloudProfile, normEmail } from "@/lib/account";
+import { sendRegistrationEmail } from "@/lib/registrationEmail";
+import { DISCOUNT_MS } from "@/lib/discount";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
-const SEEN_KEY = "imp10_welcome_seen_v3";
-export const APP_VERSION = "v3.0";
+const SEEN_KEY = "imp10_welcome_seen_v31";
+export const APP_VERSION = "v3.1";
 
 export function WelcomeGate() {
-  const { user, register } = useAuth();
+  const { user, register, isLoadingAuth } = useAuth();
   const { profile, ready, startProfile, restoreAccount } = useProfile();
   const [dismissed, setDismissed] = useState(() => { try { return window.localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; } });
   const [mode, setMode] = useState("register"); // register | login
@@ -24,22 +26,22 @@ export function WelcomeGate() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (!ready || dismissed || user || profile?.registered) return null;
+  if (!ready || isLoadingAuth || dismissed || user || profile?.registered) return null;
   const close = () => { try { window.localStorage.setItem(SEEN_KEY, "1"); } catch {} setDismissed(true); };
 
   const sendCode = async (e) => {
     e?.preventDefault();
     const cleanEmail = normEmail(email);
-    const existing = getAccount(cleanEmail);
-    const cleanNick = normalizeNick(nick) || existing?.nickname || "";
+    const cleanNick = normalizeNick(nick);
     if (mode === "register" && cleanNick.length < 2) { setError("Step 1: pick a nickname (at least 2 letters)"); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) { setError("Step 2: enter a valid email address"); return; }
     setBusy(true); setError("");
     try {
-      await requestCode({ nickname: cleanNick || "Player", email: cleanEmail, optIn, isNew: !existing });
+      register(cleanEmail, optIn);
+      await requestCode({ email: cleanEmail });
       setStep("code");
-      toast.success("📧 Code sent! Check your email (also spam) — 6 digits, valid 10 minutes.");
-    } catch { setError("Could not send the email right now. Check the address and try again."); }
+      toast.success("Code sent! Check your email (also spam) - 6 digits.");
+    } catch (err) { setError(err?.message || "Could not send the code right now. Check the address and try again."); }
     finally { setBusy(false); }
   };
 
@@ -50,20 +52,23 @@ export function WelcomeGate() {
     try {
       const r = await verifyCode(cleanEmail, code);
       if (!r.ok) { setError(r.error); return; }
-      const existing = getAccount(cleanEmail);
-      if (existing?.profile) {
-        await restoreAccount(existing.profile); // exact progress back
-        register(cleanEmail, existing.optIn);
-        toast.success(`Welcome back, ${existing.nickname}! 🎉 Your progress was restored.`);
+      const cloud = await fetchCloudProfile(r.user.id).catch(() => null);
+      if (cloud?.progress?.nickname) {
+        await restoreAccount({ ...cloud.progress, nickname: cloud.nickname, email: cleanEmail, user_id: r.user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) });
+        toast.success("Welcome back, " + cloud.nickname + "! Your progress was restored.");
       } else {
-        const cleanNick = normalizeNick(nick) || "Player";
-        const p = await startProfile(cleanNick);
-        register(cleanEmail, optIn);
-        if (p) saveAccountSnapshot(cleanEmail, { nickname: cleanNick, optIn, profile: { ...p, email: cleanEmail, registered: true, marketing_opt_in: optIn } });
-        toast.success("You're in! 🎉 Thank-you email sent — tournament + 10% off unlocked.");
+        const cleanNick = normalizeNick(nick) || profile?.nickname || "Player";
+        const base = profile?.nickname === cleanNick ? profile : await startProfile(cleanNick);
+        const full = { ...(base || {}), nickname: cleanNick, email: cleanEmail, user_id: r.user.id, registered: true, marketing_opt_in: optIn,
+          shop_discount_until: base?.shop_discount_until || new Date(Date.now() + DISCOUNT_MS).toISOString() };
+        await restoreAccount(full);
+        upsertCloudProfile(r.user, full).catch(() => {});
+        sendRegistrationEmail({ nickname: cleanNick, email: cleanEmail, optIn }).catch(() => {});
+        toast.success("You're in! Thank-you email sent - tournament + 10% off unlocked.");
       }
       close();
-    } finally { setBusy(false); }
+    } catch { setError("Something went wrong signing in. Try again."); }
+    finally { setBusy(false); }
   };
 
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/25 focus:border-emerald-400/60 focus:outline-none";
@@ -86,7 +91,7 @@ export function WelcomeGate() {
           <ul className="mt-4 space-y-2 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] font-medium text-white/85">
             <li className="flex items-center gap-2.5"><Trophy className="h-4 w-4 shrink-0 text-amber-300" /> Weekly tournament — top 3 win prizes</li>
             <li className="flex items-center gap-2.5"><Percent className="h-4 w-4 shrink-0 text-emerald-300" /> <span><b className="text-emerald-300">10% OFF</b> the shop for 48 hours</span></li>
-            <li className="flex items-center gap-2.5"><Save className="h-4 w-4 shrink-0 text-cyan-300" /> Progress saved to your email account</li>
+            <li className="flex items-center gap-2.5"><Save className="h-4 w-4 shrink-0 text-cyan-300" /> Progress saved in the cloud - any device</li>
             <li className="flex items-center gap-2.5"><KeyRound className="h-4 w-4 shrink-0 text-violet-300" /> Sign in with an email code — no password</li>
           </ul>
         )}

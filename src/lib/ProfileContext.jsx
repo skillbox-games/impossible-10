@@ -17,7 +17,7 @@ import {
 import { isoWeekKey } from "@/lib/week";
 import { saveRun } from "@/lib/leaderboard";
 import { REWARDED_DAILY_CAP } from "@/lib/rewardedAds";
-import { saveAccountSnapshot } from "@/lib/account";
+import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud } from "@/lib/account";
 
 const ProfileContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -99,27 +99,51 @@ export function ProfileProvider({ children }) {
     [load, patch],
   );
 
-  // Signed-in player: attach the account to the profile and start the 48h shop discount.
+  // Signed-in player: restore cloud progress (any device), or claim the
+  // local guest profile into the cloud on first sign-in.
+  const cloudCheckedFor = useRef("");
+  const cloudLoadedFor = useRef("");
   useEffect(() => {
-    const cur = ref.current;
-    if (!user || !cur || cur.user_id === user.id) return;
-    let optIn = false;
-    try {
-      optIn = window.localStorage.getItem(MARKETING_KEY) === "1";
-    } catch {
-      /* storage unavailable */
-    }
-    const patchObj = {
-      user_id: user.id,
-      email: user.email || "",
-      registered: true,
-      marketing_opt_in: Boolean(optIn || cur.marketing_opt_in),
-    };
-    if (!cur.shop_discount_until) {
-      patchObj.shop_discount_until = new Date(Date.now() + DISCOUNT_MS).toISOString();
-    }
-    patch(patchObj);
-  }, [user, profile, patch]);
+    if (!user || cloudCheckedFor.current === user.id) return;
+    cloudCheckedFor.current = user.id;
+    (async () => {
+      try {
+        const cloud = await fetchCloudProfile(user.id);
+        if (cloud?.progress?.nickname) {
+          const restored = { ...cloud.progress, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
+          const p = await restoreProfileSnapshot(restored);
+          if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); }
+          cloudLoadedFor.current = user.id;
+          return;
+        }
+      } catch (e) { console.error("cloud profile load failed", e); }
+      cloudLoadedFor.current = user.id;
+      const cur = ref.current;
+      if (!cur || cur.user_id === user.id) return;
+      let optIn = false;
+      try { optIn = window.localStorage.getItem(MARKETING_KEY) === "1"; } catch { /* storage unavailable */ }
+      const patchObj = {
+        user_id: user.id,
+        email: user.email || "",
+        registered: true,
+        marketing_opt_in: Boolean(optIn || cur.marketing_opt_in),
+      };
+      if (!cur.shop_discount_until) patchObj.shop_discount_until = new Date(Date.now() + DISCOUNT_MS).toISOString();
+      const next = await patch(patchObj);
+      if (next) upsertCloudProfile(user, next).catch((e) => console.error("cloud save failed", e));
+    })();
+  }, [user, patch]);
+
+  // Debounced cloud sync: every progress change is saved to the account,
+  // localStorage stays as the on-device cache.
+  useEffect(() => {
+    if (!user || !profile || profile.user_id !== user.id) return;
+    if (cloudLoadedFor.current !== user.id) return;
+    const t = window.setTimeout(() => {
+      upsertCloudProfile(user, profile).catch((e) => console.error("cloud sync failed", e));
+    }, 800);
+    return () => window.clearTimeout(t);
+  }, [user, profile]);
 
   /** Optional rewarded-video revive. Counts against the daily cap, never blocks play. */
   const claimRewardedRevive = useCallback(async () => {
@@ -401,14 +425,17 @@ export function ProfileProvider({ children }) {
     } catch {
       /* storage unavailable */
     }
-    try{ const {deleteAccount}=await import("@/lib/account"); if(cur.email) deleteAccount(cur.email);
-      window.localStorage.removeItem("imp10_account"); window.localStorage.removeItem("imp10_marketing_opt_in"); }catch{}
+    // Delete the cloud profile row + sign out. (Removing the underlying
+    // auth identity itself requires a server admin key; see Privacy/Deletion
+    // pages - the email record can be erased on request to the contact.)
+    try { if (cur.user_id) await deleteCloudProfile(cur.user_id); } catch (e) { console.error("cloud delete failed", e); }
+    await signOutCloud();
+    try{ window.localStorage.removeItem("imp10_account"); window.localStorage.removeItem("imp10_marketing_opt_in"); }catch{}
     ref.current = null;
     setProfile(null);
     return true;
   }, []);
 
-  useEffect(()=>{ if(profile?.registered&&profile?.email){ try{saveAccountSnapshot(profile.email,{nickname:profile.nickname,optIn:!!profile.marketing_opt_in,profile});}catch{} } },[profile]);
   const restoreAccount = useCallback(async (snapshot)=>{
     const p=await restoreProfileSnapshot(snapshot);
     if(p){ window.localStorage.setItem(NICK_KEY,p.nickname); ref.current=p; setProfile(p); }

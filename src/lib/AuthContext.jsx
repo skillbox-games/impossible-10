@@ -1,27 +1,51 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { signOutCloud } from "@/lib/account";
+
 const AuthContext = createContext(null);
-const KEY = "imp10_account";
-function loadUser() { try { return JSON.parse(window.localStorage.getItem(KEY) || "null"); } catch { return null; } }
+const MARKETING_KEY = "imp10_marketing_opt_in";
+
+function toUser(sessionUser) {
+  return sessionUser ? { id: sessionUser.id, email: sessionUser.email || "" } : null;
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(loadUser);
-  const register = useCallback((email, optIn) => {
-    const u = { id: "local_" + email.toLowerCase(), email: email.trim() };
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(u));
-      window.localStorage.setItem("imp10_marketing_opt_in", optIn ? "1" : "0");
-    } catch { /* ignore */ }
-    setUser(u);
-    return u;
+  const [user, setUser] = useState(null);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession()
+      .then(({ data }) => { if (alive) { setUser(toUser(data.session?.user)); setIsLoadingAuth(false); } })
+      .catch(() => { if (alive) setIsLoadingAuth(false); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(toUser(session?.user));
+      setIsLoadingAuth(false);
+    });
+    return () => { alive = false; sub.subscription.unsubscribe(); };
   }, []);
-  const logout = useCallback(() => {
-    try { window.localStorage.removeItem(KEY); } catch { /* ignore */ }
+
+  // Records the marketing choice locally; the actual account is created by
+  // Supabase when the email code is verified (see WelcomeGate / register).
+  const register = useCallback((email, optIn) => {
+    try { window.localStorage.setItem(MARKETING_KEY, optIn ? "1" : "0"); } catch { /* ignore */ }
+    return { email: (email || "").trim() };
+  }, []);
+
+  const logout = useCallback(async () => {
+    await signOutCloud();
+    try {
+      window.localStorage.removeItem("imp10_account");
+      window.localStorage.removeItem(MARKETING_KEY);
+    } catch { /* ignore */ }
     setUser(null);
   }, []);
+
   const value = useMemo(() => ({
-    user, isAuthenticated: !!user, isLoadingAuth: false, authError: null,
+    user, isAuthenticated: !!user, isLoadingAuth, authError: null,
     register, logout, refresh: () => {},
     navigateToLogin: () => { window.location.hash = "#/register"; },
-  }), [user, register, logout]);
+  }), [user, isLoadingAuth, register, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {

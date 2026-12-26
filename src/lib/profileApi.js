@@ -79,6 +79,6 @@ export async function fetchHallOfFame() { return readStore("hall_of_fame", []); 
 
 export async function restoreProfileSnapshot(snapshot){
   if(!snapshot?.nickname) return null;
-  const all=profiles(); all[snapshot.nickname]={...defaultProfile(snapshot.nickname),...snapshot};
+  const all=profiles(); all[snapshot.nickname]={...defaultProfile(snapshot.nickname),...snapshot,id:snapshot.id||newId()};
   writeStore("profiles",all); return all[snapshot.nickname];
 }
