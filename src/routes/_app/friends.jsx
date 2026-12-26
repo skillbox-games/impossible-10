@@ -5,6 +5,7 @@ import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
 import { challengeLink, cloudInsert, groupLink, loadSocial, makeCode, saveSocial } from "@/lib/social";
 import { acceptQueue, fetchQueue, joinQueue, leaveQueue, verifyChallenge } from "@/lib/tournaments";
+import { isoWeekKey } from "@/lib/week";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/friends")({
@@ -253,6 +254,29 @@ function FriendsPage() {
                 </div>
               ))}
             </div>
+            {(() => {
+              const donated = members.reduce((sum, m) => sum + (m.donated || 0), 0);
+              const week = isoWeekKey(new Date());
+              const claimed = (profile?.team_box_claimed || []).includes(week);
+              const pct = Math.min(100, Math.round(donated / 10));
+              return (
+                <div className="mt-3 rounded-2xl border-2 border-amber-300/60 bg-amber-400/10 p-3">
+                  <p className="font-heading font-extrabold text-amber-200">🎁 TEAM BOX · {donated}/1,000 🪙 donated</p>
+                  <div className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-white/60 bg-black/40">
+                    <div className="h-full bg-gradient-to-r from-amber-300 to-pink-500 transition-all" style={{ width: pct + "%" }} />
+                  </div>
+                  <button disabled={donated < 1000 || claimed}
+                    onClick={async () => {
+                      await addCurrency({ coins: 300, gems: 3 });
+                      await setPref("team_box_claimed", [...(profile?.team_box_claimed || []), week]);
+                      toast.success("🎁 Team Box opened: +300 🪙 +3 💎");
+                    }}
+                    className="btn-3d btn-gold mt-2 w-full py-2.5 disabled:opacity-50">
+                    {claimed ? "✅ CLAIMED THIS WEEK" : donated >= 1000 ? "🎁 OPEN TEAM BOX · 300 🪙 + 3 💎" : "DONATE TOGETHER TO FILL THE BOX"}
+                  </button>
+                </div>
+              );
+            })()}
             <p className="mt-3 text-sm text-white/60">Group bank: <b className="text-amber-300">{group.bank || 0} 🪙</b> — donate to help your team, claim when you need it.</p>
             <div className="mt-2 flex gap-2">
               {[50, 100, 250].map((a) => (
