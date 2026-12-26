@@ -6,6 +6,7 @@ import { NeonButton } from "@/components/game/NeonButton";
 import { Mascot } from "@/components/game/Mascot";
 import { StreakFlame } from "@/components/game/StreakFlame";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
+import { WelcomeGate } from "@/components/game/WelcomeGate";
 import { DailyRewardCard } from "@/components/home/DailyRewardCard";
 import { MissionsCard } from "@/components/home/MissionsCard";
 import { useProfile } from "@/lib/ProfileContext";
@@ -94,6 +95,7 @@ function HomePage() {
 
   return (
     <div>
+      <WelcomeGate />
       <header className="relative text-center">
         <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-300">
           <Zap className="h-3 w-3" /> Unlimited free play
@@ -105,7 +107,7 @@ function HomePage() {
           </span>
         </h1>
         <p className="mt-3 text-sm font-medium text-white/55">
-          Only <span className="font-bold text-white">1%</span> beat Level 10.
+          Beat 10 traps. Only <span className="font-bold text-white">1%</span> finish Level 10.<br />Free forever · unlimited tries
         </p>
       </header>
 
@@ -168,7 +170,7 @@ function HomePage() {
             disabled={busy || !ready}
             className="w-full animate-pulse-ring"
           >
-            <Sparkles className="h-5 w-5" /> {profile ? "PLAY" : "CREATE PROFILE & PLAY"}
+            <Sparkles className="h-5 w-5" /> {profile ? "▶ PLAY NOW" : "▶ START PLAYING"}
           </NeonButton>
           <div className="grid grid-cols-2 gap-2.5">
             <NeonButton
@@ -271,26 +273,6 @@ function HomePage() {
         <ArrowRight className="h-4 w-4 shrink-0 text-cyan-300" />
       </button>
 
-      <section className="mt-4 rounded-2xl border border-fuchsia-400/25 bg-fuchsia-500/[0.06] p-4">
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-fuchsia-500/20 px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-fuchsia-300">
-            Premium
-          </span>
-          <span className="text-[9px] font-bold uppercase tracking-widest text-white/35">
-            In the shop
-          </span>
-        </div>
-        <p className="font-heading mt-2 text-lg text-white">Real-money packs are coming soon</p>
-        <p className="mt-1 text-[11px] text-white/45">
-          Everything today is earned with coins and gems. No card needed.
-        </p>
-        <Link
-          to="/shop"
-          className="mt-3 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-fuchsia-300"
-        >
-          Browse the shop <ArrowRight className="h-3 w-3" />
-        </Link>
-      </section>
 
       <footer className="mt-6 border-t border-white/10 pt-4 text-center">
         <div className="flex items-center justify-center gap-4 text-[10px] font-bold uppercase tracking-wider text-white/40">

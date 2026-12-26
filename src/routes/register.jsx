@@ -4,6 +4,7 @@ import { Mail, Trophy, Percent, Bell } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
+import { sendRegistrationEmail } from "@/lib/registrationEmail";
 
 export const Route = createFileRoute("/register")({ component: RegisterPage });
 
@@ -20,7 +21,9 @@ function RegisterPage() {
     const clean = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) { setError("Enter a valid email address"); return; }
     register(clean, optIn);
-    toast.success("You're in! Tournament unlocked + 10% off the shop for 48 hours 🎉");
+    sendRegistrationEmail({ nickname: profile?.nickname || "Player", email: clean, optIn })
+      .then(() => toast.success("You're in! 🎉 Check your email — thank-you message sent."))
+      .catch(() => toast.success("You're in! Tournament unlocked + 10% off the shop for 48 hours 🎉"));
     navigate({ to: "/tournament" });
   };
 
