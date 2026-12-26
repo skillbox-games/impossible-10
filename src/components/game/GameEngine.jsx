@@ -160,7 +160,9 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           toast.success(`⚔️ YOU BEAT ${pending.from}! +${pot + steal} coins${steal ? " (incl. pirate steal 🏴‍☠️)" : ""}`);
           fireConfetti();
         } else {
-          toast.error(`⚔️ ${pending.from} wins this time — ${finalScore} vs ${pending.target}`);
+          toast.error(`⚔️ ${pending.from} wins this time — ${finalScore} vs ${pending.target}`, {
+            action: { label: "REMATCH", onClick: () => navigate({ to: "/friends" }) },
+          });
         }
       }
     } catch { /* ignore */ }
