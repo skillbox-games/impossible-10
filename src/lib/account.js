@@ -33,6 +33,12 @@ export function clearPendingRegistration() {
 /** Ask Supabase to email a magic sign-in link. Creates the account if new.
  *  The link returns to the game, which consumes the session from the URL. */
 export async function requestCode({ email }) {
+  // Client-side rate limit on top of Supabase's own: one link per minute.
+  try {
+    const last = Number(window.localStorage.getItem("imp10_otp_last") || 0);
+    if (Date.now() - last < 60000) throw new Error("Wait a minute before requesting another link.");
+    window.localStorage.setItem("imp10_otp_last", String(Date.now()));
+  } catch (e) { if (e.message?.startsWith("Wait")) throw e; }
   const { error } = await supabase.auth.signInWithOtp({
     email: normEmail(email),
     options: { shouldCreateUser: true, emailRedirectTo: "https://skillbox-games.github.io/impossible-10/" },
