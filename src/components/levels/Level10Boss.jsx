@@ -3,9 +3,11 @@ import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { STROOP_COLORS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 
-const DECOYS = ["FREE POINTS", "SKIP LEVEL", "TAP FOR LIFE", "BONUS ×2", "INSTANT WIN"];
+const DECOYS = [0, 1, 2, 3, 4]; // indices into t3 decoy0..decoy4
 
 function nextQuestion(rng) {
   const wordIdx = Math.floor(rng() * 4);
@@ -19,6 +21,7 @@ function nextQuestion(rng) {
 }
 
 export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
+  const lang = useLang();
   const TOTAL = Math.max(9000, 20000 - (map - 1) * 1250);
   const NEEDED = Math.min(16, 8 + (map - 1));
   const startRef = useRef(performance.now());
@@ -37,7 +40,7 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
 
   const remaining = useCountdown(
     TOTAL,
-    () => finish(false, `Time ran out at ${count}/${NEEDED}. The boss survives.`),
+    () => finish(false, t3(lang, "l10FailTime").replace("{x}", count).replace("{y}", NEEDED)),
     true,
     0,
     boost,
@@ -47,7 +50,7 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
     if (doneRef.current) return;
     if (color.name !== q.ink.name) {
       setHit(color.name);
-      return finish(false, `You tapped ${color.name} — the ink was ${q.ink.name}.`);
+      return finish(false, t3(lang, "l10FailWrong").replace("{x}", t3(lang, `color${color.name}`)).replace("{y}", t3(lang, `color${q.ink.name}`)));
     }
     const next = count + 1;
     if (next >= NEEDED) return finish(true);
@@ -58,13 +61,13 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
   const tapDecoy = (label) => {
     if (doneRef.current) return;
     setHit(label);
-    finish(false, `“${label}” was a fake button. The boss only accepts the ink color.`);
+    finish(false, t3(lang, "l10FailDecoy").replace("{x}", t3(lang, `decoy${label}`)));
   };
 
   return (
-    <LevelFrame prompt="Tap the INK color" sub={`${NEEDED} correct. Ignore the fake buttons. ${(TOTAL/1000).toFixed(0)} seconds.`}>
+    <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l10Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))}>
       <div className="mb-2 flex items-center justify-between text-sm font-bold uppercase tracking-[0.18em] text-rose-300/80">
-        <span>Boss integrity</span>
+        <span>{t3(lang, "bossIntegrity")}</span>
         <span className="font-mono text-white/70">{(remaining / 1000).toFixed(1)}s</span>
       </div>
       <TimerBar remaining={remaining} total={TOTAL} className="mb-5" />
@@ -86,7 +89,7 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
           className="font-heading text-5xl uppercase neon-text-soft"
           style={{ color: q.ink.hex }}
         >
-          {q.word.name}
+          {t3(lang, `color${q.word.name}`)}
         </span>
       </div>
 
@@ -101,7 +104,7 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
             )}
             style={{ borderColor: c.hex, color: c.hex }}
           >
-            {c.name}
+            {t3(lang, `color${c.name}`)}
           </button>
         ))}
       </div>
@@ -113,7 +116,7 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
             onClick={() => tapDecoy(d)}
             className="font-heading h-11 rounded-xl border border-dashed border-amber-400/40 bg-amber-400/[0.07] text-sm uppercase tracking-wider text-amber-300/80 transition-all active:scale-95"
           >
-            {d}
+            {t3(lang, `decoy${d}`)}
           </button>
         ))}
       </div>

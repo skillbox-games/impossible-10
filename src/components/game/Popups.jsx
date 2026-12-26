@@ -9,17 +9,21 @@ import { playTone } from "@/lib/sound";
 import { AD_COIN_DAILY_CAP, AD_COIN_REWARD } from "@/lib/rewardedAds";
 import { todayKey } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
+import { ShareSheet } from "./ShareSheet";
+import { inviteText, inviteUrl } from "@/lib/share";
 
 const seenToday = (k) => { try { return localStorage.getItem(k) === todayKey(); } catch { return true; } };
 const markSeen = (k) => { try { localStorage.setItem(k, todayKey()); } catch {} };
 
 function Shell({ title, onClose, children }) {
+  const lang = useLang();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur">
       <div className="panel-cartoon relative max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:max-w-lg sm:p-7">
         <div className="flex items-start justify-between gap-2">
           <h2 className="ribbon text-xl sm:text-2xl">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-[3px] border-white bg-rose-500 font-black text-white shadow-[0_4px_0_#9f1239] active:translate-y-0.5"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} aria-label={t(lang, "closeBtn")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-[3px] border-white bg-rose-500 font-black text-white shadow-[0_4px_0_#9f1239] active:translate-y-0.5"><X className="h-5 w-5" /></button>
         </div>
         {children}
       </div>
@@ -33,9 +37,10 @@ const WHEEL_COLORS = [
   ["#2dd4bf", "#0f766e"], ["#facc15", "#a16207"], ["#e879f9", "#a21caf"],
 ];
 const prizeIcon = (p) => p.coins ? "🪙" : p.gems ? "💎" : p.extra_lives ? "❤️" : "🎨";
-const prizeText = (p) => p.coins ? `${p.coins}` : p.gems ? `${p.gems}` : p.extra_lives ? "HEART" : "SKIN";
+const prizeText = (p, lang) => p.coins ? `${p.coins}` : p.gems ? `${p.gems}` : p.extra_lives ? t(lang, "pop_heart") : t(lang, "pop_skin");
 
 export function WheelPopup({ open, onClose }) {
+  const lang = useLang();
   const { profile, spinWheel } = useProfile();
   const [adOpen, setAdOpen] = useState(false);
   const [deg, setDeg] = useState(0);
@@ -50,7 +55,7 @@ export function WheelPopup({ open, onClose }) {
     if (busy) return;
     setBusy(true); setResult(null);
     const res = await spinWheel(viaAd);
-    if (!res?.ok) { setBusy(false); toast.error("Wheel is recharging — once every 24 hours"); return; }
+    if (!res?.ok) { setBusy(false); toast.error(t(lang, "pop_wheelRecharging")); return; }
     const target = deg + 360 * 7 + ((360 - (res.idx * seg + seg / 2) - (deg % 360)) % 360 + 360) % 360;
     setDeg(target);
     // tick sounds that slow down with the wheel
@@ -63,8 +68,8 @@ export function WheelPopup({ open, onClose }) {
     }, 5400);
   };
   return (
-    <Shell title="🎡 PRIZE WHEEL" onClose={onClose}>
-      <p className="mt-3 text-center text-base font-semibold text-indigo-900/70">One FREE spin every 24 hours!</p>
+    <Shell title={t(lang, "pop_prizeWheel")} onClose={onClose}>
+      <p className="mt-3 text-center text-base font-semibold text-indigo-900/70">{t(lang, "pop_freeSpinSub")}</p>
       <div className="relative mx-auto mt-4 w-[min(84vw,340px)]">
         {/* pointer */}
         <div className="absolute left-1/2 top-[-14px] z-20 -translate-x-1/2 drop-shadow-[0_4px_4px_rgba(0,0,0,.4)]">
@@ -96,7 +101,7 @@ export function WheelPopup({ open, onClose }) {
                     <text textAnchor="middle" y="-8" fontSize="27">{prizeIcon(p)}</text>
                     <text textAnchor="middle" y="17" fontSize="17" fontWeight="800" fill="#fff"
                       stroke="rgba(0,0,0,.45)" strokeWidth="3.5" paintOrder="stroke" fontFamily="'Baloo 2',sans-serif">
-                      {prizeText(p)}
+                      {prizeText(p, lang)}
                     </text>
                   </g>
                 </g>
@@ -110,43 +115,47 @@ export function WheelPopup({ open, onClose }) {
               className={i % 2 ? "bulb" : "bulb-alt"} />;
           })}
           <circle cx={C} cy={C} r="46" fill="url(#hub)" stroke="#fff" strokeWidth="5" />
-          <text x={C} y={C - 2} textAnchor="middle" fontSize="21" fontWeight="800" fill="#713f12" fontFamily="'Baloo 2',sans-serif">FREE</text>
-          <text x={C} y={C + 20} textAnchor="middle" fontSize="15" fontWeight="800" fill="#92400e" fontFamily="'Baloo 2',sans-serif">SPIN</text>
+          <text x={C} y={C - 2} textAnchor="middle" fontSize="21" fontWeight="800" fill="#713f12" fontFamily="'Baloo 2',sans-serif">{t(lang, "pop_free")}</text>
+          <text x={C} y={C + 20} textAnchor="middle" fontSize="15" fontWeight="800" fill="#92400e" fontFamily="'Baloo 2',sans-serif">{t(lang, "pop_spin")}</text>
         </svg>
       </div>
       {result ? (
         <div className="animate-pop-in mt-4 text-center">
-          <span className="ribbon text-2xl">🎉 YOU WON {result.label}!</span>
+          <span className="ribbon text-2xl">{t(lang, "pop_youWon").replace("{prize}", result.coins ? `${result.coins} 🪙` : result.gems ? `${result.gems} 💎` : result.extra_lives ? "❤️ " + t(lang, "pop_heart") : "🎨 " + t(lang, "pop_skin"))}</span>
         </div>
       ) : null}
       <button disabled={!ready || busy || !!result} onClick={() => spin(false)}
         className="btn-3d btn-green mt-5 h-16 w-full text-3xl">
-        {busy ? "SPINNING…" : result ? "COME BACK TOMORROW" : ready ? "🎡 SPIN FREE!" : "RECHARGING… 24H"}
+        {busy ? t(lang, "pop_spinning") : result ? t(lang, "pop_comeBack") : ready ? t(lang, "pop_spinFree") : t(lang, "pop_recharging")}
       </button>
       {!ready && !result && profile?.wheel_ad_date !== todayKey() && (
         <button onClick={() => setAdOpen(true)} disabled={busy}
-          className="btn-3d btn-gold mt-3 h-12 w-full text-lg">📺 WATCH AD = EXTRA SPIN</button>
+          className="btn-3d btn-gold mt-3 h-12 w-full text-lg">{t(lang, "pop_watchAdSpin")}</button>
       )}
       <RewardedHeartModal open={adOpen} onClose={() => setAdOpen(false)} remaining={1}
-        rewardLabel="extra wheel spin 🎡"
+        rewardLabel={t(lang, "pop_extraSpin")}
         onComplete={async () => { setAdOpen(false); spin(true); return true; }} />
     </Shell>
   );
 }
 
 export function InvitePopup({ open, onClose }) {
+  const lang = useLang();
+  const [sheet, setSheet] = useState(false);
   const { profile, claimInviteTier } = useProfile();
   if (!open || !profile) return null;
   const count = profile.invites_count || 0;
   const url = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(profile.nickname)}`;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`Only 1% beat TRAP TOWN 10 💀 10 maps, 100 levels. Join with my link, get 250 free coins: ${url}`); toast.success("Invite link copied!"); }
-    catch { toast.error("Copy failed"); }
+    try { await navigator.clipboard.writeText(t(lang, "pop_inviteShare").replace("{url}", url)); toast.success(t(lang, "pop_inviteCopied")); }
+    catch { toast.error(t(lang, "pop_copyFailed")); }
   };
   return (
-    <Shell title="👥 Invite Friends" onClose={onClose}>
-      <p className="mt-1 text-base text-indigo-900/70">Friends joined: <b className="text-indigo-950">{count}/10</b>. Every friend unlocks a bigger coin reward.</p>
-      <button onClick={copy} className="mt-4 h-14 w-full rounded-2xl bg-cyan-400 text-lg font-bold uppercase tracking-wider text-black">Copy invite link</button>
+    <Shell title={t(lang, "pop_inviteTitle")} onClose={onClose}>
+      <p className="mt-1 text-base text-indigo-900/70">{t(lang, "pop_friendsJoined").replace("{count}", count)}</p>
+      <button onClick={() => setSheet(true)} className="btn-3d btn-green mt-4 h-14 w-full text-xl">📤 {t(lang, "pop_inviteTitle")}</button>
+      <button onClick={copy} className="mt-2 h-12 w-full rounded-2xl bg-cyan-400 text-base font-bold uppercase tracking-wider text-black">🔗 {t(lang, "pop_copyLink")}</button>
+      <ShareSheet open={sheet} onClose={() => setSheet(false)} text={inviteText(profile)} url={inviteUrl(profile.nickname)} />
       <div className="mt-4 grid grid-cols-2 gap-2">
         {INVITE_TIERS.map((reward, i) => {
           const tier = i + 1;
@@ -154,10 +163,10 @@ export function InvitePopup({ open, onClose }) {
           const unlocked = count >= tier;
           return (
             <button key={tier} disabled={!unlocked || claimed}
-              onClick={async () => { const r = await claimInviteTier(tier); if (r?.ok) toast.success(`+${r.reward.toLocaleString()} coins!`); }}
+              onClick={async () => { const r = await claimInviteTier(tier); if (r?.ok) toast.success(t(lang, "pop_coinsToast").replace("{n}", r.reward.toLocaleString())); }}
               className={cn("rounded-xl border px-3 py-3 text-left", claimed ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : unlocked ? "border-amber-400/60 bg-amber-400/15 text-white" : "border-white/10 bg-white/[0.03] text-white/40")}>
-              <span className="block text-sm font-bold">{tier} friend{tier > 1 ? "s" : ""}</span>
-              <span className="block text-base font-bold">🪙 {reward.toLocaleString()} {claimed ? "✓" : unlocked ? "· CLAIM" : "🔒"}</span>
+              <span className="block text-sm font-bold">{t(lang, tier > 1 ? "pop_friends" : "pop_friend").replace("{n}", tier)}</span>
+              <span className="block text-base font-bold">🪙 {reward.toLocaleString()} {claimed ? "✓" : unlocked ? "· " + t(lang, "claimBtn").toUpperCase() : "🔒"}</span>
             </button>
           );
         })}
@@ -167,6 +176,7 @@ export function InvitePopup({ open, onClose }) {
 }
 
 export function HomePopups() {
+  const lang = useLang();
   const { profile } = useProfile();
   const [wheel, setWheel] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -179,7 +189,7 @@ export function HomePopups() {
       else if (!seenToday("imp10_invite_popup")) { markSeen("imp10_invite_popup"); setInvite(true); }
       if ((profile.daily_streak || 0) >= 2 && !seenToday("imp10_streak_popup")) {
         markSeen("imp10_streak_popup");
-        toast(`🔥 ${profile.daily_streak}-day streak!`, { description: "Claim today's reward to keep it alive." });
+        toast(t(lang, "pop_streakToast").replace("{n}", profile.daily_streak), { description: t(lang, "pop_streakDesc") });
       }
     }, 1200);
     return () => clearTimeout(t);
@@ -188,6 +198,7 @@ export function HomePopups() {
 }
 
 export function PromoButtons() {
+  const lang = useLang();
   const { profile, claimAdCoins } = useProfile();
   const [wheel, setWheel] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -198,9 +209,9 @@ export function PromoButtons() {
   return (
     <>
       <div className="grid grid-cols-3 gap-2.5">
-        <button className={btn} onClick={() => setWheel(true)}><span className="text-3xl">🎡</span>Wheel<span className="text-xs font-medium text-white/45">free daily</span></button>
-        <button className={btn} onClick={() => setInvite(true)}><span className="text-3xl">👥</span>Invite<span className="text-xs font-medium text-amber-300">up to 10,000 🪙</span></button>
-        <button className={btn} disabled={!profile || left <= 0} onClick={() => setAd(true)}><span className="text-3xl">📺</span>Watch Ad<span className="text-xs font-medium text-emerald-300">+{AD_COIN_REWARD} 🪙 · {left} left</span></button>
+        <button className={btn} onClick={() => setWheel(true)}><span className="text-3xl">🎡</span>{t(lang, "wheel")}<span className="text-xs font-medium text-white/45">{t(lang, "pop_freeDaily")}</span></button>
+        <button className={btn} onClick={() => setInvite(true)}><span className="text-3xl">👥</span>{t(lang, "pop_inviteBtn")}<span className="text-xs font-medium text-amber-300">{t(lang, "pop_upToCoins")}</span></button>
+        <button className={btn} disabled={!profile || left <= 0} onClick={() => setAd(true)}><span className="text-3xl">📺</span>{t(lang, "pop_watchAd")}<span className="text-xs font-medium text-emerald-300">{t(lang, "pop_adLeft").replace("{reward}", AD_COIN_REWARD).replace("{left}", left)}</span></button>
       </div>
       <WheelPopup open={wheel} onClose={() => setWheel(false)} />
       <InvitePopup open={invite} onClose={() => setInvite(false)} />

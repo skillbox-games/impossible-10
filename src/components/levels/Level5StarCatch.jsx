@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { playTone } from "@/lib/sound";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 // Catch the Star — tap ⭐, never tap 💣. Kid-friendly reflex, no math.
 export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true }) {
+  const lang = useLang();
   const NEED = Math.min(24, 10 + (map - 1) * 2); // stars to catch
   const TOTAL = Math.max(8000, 13000 - (map - 1) * 600);
   const SPAWN = Math.max(300, 620 - (map - 1) * 38); // ms between spawns
@@ -27,7 +30,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const remaining = useCountdown(TOTAL, () => finish(false, "The stars got away! Tap ⭐ faster next time."), true, 0, boost);
+  const remaining = useCountdown(TOTAL, () => finish(false, t3(lang, "l5FailTime")), true, 0, boost);
 
   useEffect(() => {
     const spawn = () => {
@@ -58,7 +61,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
     if (tile.kind === "bomb") {
       setBoom(cell);
       playTone("bomb", soundOn);
-      finish(false, "BOOM! You tapped the bomb 💣 — only tap the stars ⭐.");
+      finish(false, t3(lang, "l5FailBomb"));
       return;
     }
     playTone("star", soundOn);
@@ -70,7 +73,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
   };
 
   return (
-    <LevelFrame prompt="Catch the stars! ⭐" sub={`Tap ${NEED} stars. NEVER tap a bomb 💣`}>
+    <LevelFrame prompt={t3(lang, "catchStars")} sub={t3(lang, "l5Sub").replace("{n}", NEED)}>
       <div className="mb-3 flex items-center justify-between text-base font-bold uppercase tracking-wider text-white/50">
         <span>⭐ {caught} / {NEED}</span>
         <span className="font-mono text-emerald-400">{(remaining / 1000).toFixed(0)}s</span>
@@ -83,7 +86,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
             <button
               key={cell}
               onClick={() => tap(cell)}
-              aria-label={tile ? (tile.kind === "star" ? "star" : "bomb") : "empty"}
+              aria-label={tile ? t3(lang, tile.kind) : t3(lang, "empty")}
               className={cn(
                 "flex aspect-square items-center justify-center rounded-2xl border text-4xl transition-all active:scale-90 sm:text-5xl",
                 boom === cell

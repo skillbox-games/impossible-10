@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 export function PowerUpBar({ profile, meta, onPlus5, onHint, busy }) {
+  const lang = useLang();
   const showPlus = meta?.timed;
   const showHint = meta?.hint;
 
@@ -9,7 +12,7 @@ export function PowerUpBar({ profile, meta, onPlus5, onHint, busy }) {
       {showPlus && (
         <Boost
           icon="⏱"
-          label="+5s"
+          label={t3(lang, "plus5s")}
           count={profile?.plus5s || 0}
           onClick={onPlus5}
           busy={busy}
@@ -19,7 +22,7 @@ export function PowerUpBar({ profile, meta, onPlus5, onHint, busy }) {
       {showHint && (
         <Boost
           icon="💡"
-          label="Hint"
+          label={t3(lang, "hint")}
           count={profile?.hints || 0}
           onClick={onHint}
           busy={busy}
@@ -27,9 +30,9 @@ export function PowerUpBar({ profile, meta, onPlus5, onHint, busy }) {
         />
       )}
       <div className="ml-auto flex items-center gap-2 text-xs tabular-nums text-white/35">
-        <span>⏭ {profile?.skip_tokens || 0}</span>
-        <span>❤️ {profile?.extra_lives || 0}</span>
-        <span>🛡 {profile?.shields || 0}</span>
+        <span title={t3(lang, "skipTokens")}>⏭ {profile?.skip_tokens || 0}</span>
+        <span title={t3(lang, "extraLives")}>❤️ {profile?.extra_lives || 0}</span>
+        <span title={t3(lang, "shields")}>🛡 {profile?.shields || 0}</span>
       </div>
     </div>
   );

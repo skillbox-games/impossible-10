@@ -3,6 +3,8 @@ import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { EMOJI_PAIRS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 const ROUNDS = [
   { size: 4, ms: 3000 },
@@ -12,6 +14,7 @@ const ROUNDS = [
 ];
 
 export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
+  const lang = useLang();
   const ROUNDS2 = ROUNDS.map((r,i)=>({size: Math.min(9, r.size + Math.floor((map-1)/3)), ms: Math.max(1500, r.ms - (map-1)*220)}));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
@@ -37,7 +40,7 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
   const board = boards[round];
   const remaining = useCountdown(
     board.ms,
-    () => finish(false, `Time ran out on round ${round + 1} of ${boards.length}.`),
+    () => finish(false, t3(lang, "l7FailTime").replace("{x}", round + 1).replace("{y}", boards.length)),
     true,
     round,
     boost,
@@ -48,7 +51,7 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
     if (index !== board.oddIndex) {
       return finish(
         false,
-        `Wrong tile on round ${round + 1}: the imposter was the odd one in that ${board.size}×${board.size} grid.`,
+        t3(lang, "l7FailWrong").replace("{x}", round + 1).replaceAll("{n}", board.size),
       );
     }
     if (round === boards.length - 1) return finish(true);
@@ -56,7 +59,7 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
   };
 
   return (
-    <LevelFrame prompt="Find the imposter" sub={`Round ${round + 1} of ${boards.length} — the grid keeps growing.`}>
+    <LevelFrame prompt={t3(lang, "findImposter")} sub={t3(lang, "l7Sub").replace("{x}", round + 1).replace("{y}", boards.length)}>
       <TimerBar remaining={remaining} total={board.ms} className="mb-6" />
       <div
         className="mx-auto grid gap-1.5"

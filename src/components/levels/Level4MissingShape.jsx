@@ -3,10 +3,13 @@ import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { SHAPES } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 
 
 export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }) {
+  const lang = useLang();
   const TOTAL = Math.max(2800, 6000 - (map - 1) * 380);
   const SHOW = Math.max(550, 1600 - (map - 1) * 120);
   const startRef = useRef(performance.now());
@@ -33,7 +36,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
 
   const remaining = useCountdown(
     TOTAL,
-    () => finish(false, `Time ran out. The shape that never appeared was ${missing.glyph}.`),
+    () => finish(false, t3(lang, "l4FailTime").replace("{x}", missing.glyph)),
     phase === "guess",
     0,
     boost,
@@ -41,8 +44,8 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
 
   return (
     <LevelFrame
-      prompt={phase === "show" ? "Watch closely" : "Which shape never appeared?"}
-      sub={phase === "show" ? "6 shapes flash by. Two are missing — pick one." : `${(TOTAL/1000).toFixed(0)} seconds. Think fast.`}
+      prompt={phase === "show" ? t3(lang, "watchClosely") : t3(lang, "whichShape")}
+      sub={phase === "show" ? t3(lang, "l4SubShow") : t3(lang, "l4SubGuess").replace("{s}", (TOTAL / 1000).toFixed(0))}
     >
       {phase === "show" ? (
         <div className="flex justify-center gap-2">
@@ -61,7 +64,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
           <TimerBar remaining={remaining} total={TOTAL} className="mb-3" />
           {hint > 0 && (
             <p className="mb-3 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
-              Hint: it wasn't {options.find((o) => o.id !== missing.id)?.glyph}
+              {t3(lang, "hintWasnt").replace("{x}", options.find((o) => o.id !== missing.id)?.glyph)}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -71,7 +74,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
                 onClick={() =>
                   finish(
                     s.id === missing.id,
-                    s.id === missing.id ? "" : `The shape that never appeared was ${missing.glyph}, not ${s.glyph}.`,
+                    s.id === missing.id ? "" : t3(lang, "l4FailWrong").replace("{x}", missing.glyph).replace("{y}", s.glyph),
                   )
                 }
                 className={cn(

@@ -4,6 +4,7 @@ import { Flame, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
 import { WelcomeGate } from "@/components/game/WelcomeGate";
+import { OnboardingTour } from "@/components/game/OnboardingTour";
 import { HomePopups, WheelPopup, InvitePopup } from "@/components/game/Popups";
 import { BattleCard } from "@/components/game/BattleCards";
 import { RewardedHeartModal } from "@/components/game/RewardedHeartModal";
@@ -13,7 +14,7 @@ import { MissionsCard } from "@/components/home/MissionsCard";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
-import { normalizeNick, prettyDate, todayKey } from "@/lib/gameLogic";
+import { normalizeNick, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
 import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
 import { activeEvent, dailyQuests } from "@/lib/economy";
@@ -34,12 +35,7 @@ export const Route = createFileRoute("/_app/")({
   component: HomePage,
 });
 
-const LINES = [
-  "Only 1% beat Level 10. You look like a 2%.",
-  "Ten traps. Three hearts. Zero mercy.",
-  "Equip your best cards, then blame the traps.",
-  "The PLAY button is right there. So was the trap.",
-];
+const LINE_KEYS = ["home_line1", "home_line2", "home_line3", "home_line4"];
 
 function HomePage() {
   const lang = useLang();
@@ -51,7 +47,7 @@ function HomePage() {
   const [wheel, setWheel] = useState(false);
   const [invite, setInvite] = useState(false);
   const [ad, setAd] = useState(false);
-  const [line] = useState(() => LINES[Math.floor(Math.random() * LINES.length)]);
+  const [lineKey] = useState(() => LINE_KEYS[Math.floor(Math.random() * LINE_KEYS.length)]);
   const [installEvt, setInstallEvt] = useState(null);
   const [queueCount, setQueueCount] = useState(0);
   useEffect(() => {
@@ -67,7 +63,7 @@ function HomePage() {
 
   useEffect(() => {
     setNick(window.localStorage.getItem(NICK_KEY) || "");
-    setToday({ key: todayKey(), label: prettyDate() });
+    setToday({ key: todayKey() });
   }, []);
 
   const goPlay = (search) => navigate({ to: "/play", search });
@@ -77,7 +73,7 @@ function HomePage() {
     if (profile) return goPlay({ nick: profile.nickname, map: profile.current_map || 1 });
     const clean = normalizeNick(nick);
     if (clean.length < 2) {
-      toast.error("Pick a nickname with at least 2 characters");
+      toast.error(t(lang, "home_nickShort"));
       return;
     }
     setBusy(true);
@@ -92,19 +88,21 @@ function HomePage() {
   const onClaimDaily = async () => {
     const res = await claimDaily();
     if (res?.ok) {
-      toast.success(`Day ${res.day} claimed`, {
-        description: `+${res.reward.coins || 0} coins${res.reward.gems ? ` · +${res.reward.gems} gems` : ""}${res.reward.freeze ? ` · +${res.reward.freeze} 🧊` : ""}${res.usedFreeze ? " · Streak Freeze used" : ""}`,
+      toast.success(t(lang, "home_dayClaimed").replace("{n}", res.day), {
+        description: `+${res.reward.coins || 0} ${t(lang, "cur_coins")}${res.reward.gems ? ` · +${res.reward.gems} ${t(lang, "cur_gems")}` : ""}${res.reward.freeze ? ` · +${res.reward.freeze} 🧊` : ""}${res.usedFreeze ? ` · ${t(lang, "home_freezeUsed")}` : ""}`,
       });
     }
   };
 
   const onClaimMission = async (mission) => {
     const res = await claimMission(mission);
-    if (res?.ok) toast.success(`${mission.title} complete`, { description: "Reward added" });
-    else if (res?.reason === "progress") toast.error("Not finished yet");
+    if (res?.ok) {
+      const mt = t(lang, "mission_" + mission.id);
+      toast.success(t(lang, "home_missionComplete").replace("{name}", mt === "mission_" + mission.id ? mission.title : mt), { description: t(lang, "home_rewardAdded") });
+    } else if (res?.reason === "progress") toast.error(t(lang, "home_notFinished"));
   };
 
-  const registered = isRegistered(profile);
+  const registered = isRegistered(profile) || !!user;
   const equipped = profile?.equipped_cards || [];
   const ownedCount = Object.keys(profile?.cards || {}).length;
   const wheelReady = (() => {
@@ -118,13 +116,14 @@ function HomePage() {
   return (
     <div>
       <WelcomeGate />
+      <OnboardingTour />
       <HomePopups />
 
       {/* logo */}
       <header className="relative text-center">
         <div className="animate-wiggle inline-block rounded-full border-[3px] border-white bg-gradient-to-b from-amber-300 to-orange-500 px-4 py-1 shadow-[0_5px_0_#9a3412]">
           <span className="font-heading text-sm font-extrabold tracking-wide text-white text-outline-sm">
-            ⭐ ONLY 1% BEAT LEVEL 10 ⭐
+            {t(lang, "home_only1")}
           </span>
         </div>
         <h1 className="font-heading mt-2 leading-[0.82]">
@@ -143,11 +142,11 @@ function HomePage() {
       {/* hero: side icons + mascot */}
       <section className="relative mt-4 flex items-start justify-between gap-1">
         <div className="flex flex-col gap-2.5 pt-2">
-          <SideIcon emoji="🎡" label={t(lang, "wheel")} badge={wheelReady ? "FREE" : null}
+          <SideIcon emoji="🎡" label={t(lang, "wheel")} badge={wheelReady ? t(lang, "freeBadge") : null}
             bg="linear-gradient(180deg,#f9a8d4,#db2777)" onClick={() => setWheel(true)} />
-          <SideIcon emoji="🎴" label="CARDS" badge={ownedCount > 0 ? ownedCount : "NEW"}
+          <SideIcon emoji="🎴" label={t(lang, "cards").toUpperCase()} badge={ownedCount > 0 ? ownedCount : t(lang, "newBadge")}
             bg="linear-gradient(180deg,#c4b5fd,#7c3aed)" to="/cards" />
-          <SideIcon emoji="🛍️" label="SHOP"
+          <SideIcon emoji="🛍️" label={t(lang, "shop").toUpperCase()}
             bg="linear-gradient(180deg,#fcd34d,#d97706)" to="/shop" />
         </div>
 
@@ -160,11 +159,11 @@ function HomePage() {
             <span className="absolute -right-2 -top-2 rotate-12 text-4xl drop-shadow">👑</span>
           </div>
           <div className="panel-cartoon relative z-10 -mt-3 max-w-[260px] px-4 py-2 text-center">
-            <p className="text-sm font-bold leading-snug text-indigo-950">“{line}”</p>
+            <p className="text-sm font-bold leading-snug text-indigo-950">“{t(lang, lineKey)}”</p>
           </div>
           {profile && (profile.daily_streak || 0) > 0 && (
             <span className="mt-2 rounded-full border-[2.5px] border-white bg-orange-500 px-3 py-0.5 text-sm font-black text-white shadow-[0_4px_0_#9a3412]">
-              🔥 {profile.daily_streak}-day streak
+              {t(lang, "home_dayStreak").replace("{n}", profile.daily_streak)}
             </span>
           )}
         </div>
@@ -172,9 +171,9 @@ function HomePage() {
         <div className="flex flex-col gap-2.5 pt-2">
           <SideIcon emoji="⚔️" label="1v1" badge="VS"
             bg="linear-gradient(180deg,#fca5a5,#dc2626)" to="/friends" />
-          <SideIcon emoji="🏆" label="TOURNEY"
+          <SideIcon emoji="🏆" label={t(lang, "home_tourneyShort")}
             bg="linear-gradient(180deg,#fde68a,#f59e0b)" to="/tournament" />
-          <SideIcon emoji="👑" label="RANKS"
+          <SideIcon emoji="👑" label={t(lang, "ranks")}
             bg="linear-gradient(180deg,#6ee7b7,#059669)" to="/leaderboard" />
         </div>
       </section>
@@ -183,15 +182,15 @@ function HomePage() {
       {!profile && (
         <div className="panel-cartoon mx-auto mt-5 max-w-sm p-4">
           <label htmlFor="nickname" className="font-heading block text-center text-lg font-extrabold text-indigo-950">
-            👋 What's your nickname?
+            👋 {t(lang, "nickname")}
           </label>
           <input
             id="nickname" value={nick} onChange={(e) => setNick(e.target.value)}
-            maxLength={16} placeholder="e.g. NeonThumb" autoComplete="off"
+            maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="off"
             className="mt-2 w-full rounded-2xl border-[3px] border-indigo-200 bg-white px-4 py-3 text-center text-lg font-bold text-indigo-950 placeholder:text-indigo-300 focus:border-pink-400 focus:outline-none"
           />
           <p className="mt-1.5 text-center text-sm font-semibold text-indigo-900/60">
-            No login needed — play as a guest right now!
+            {t(lang, "guest")}
           </p>
         </div>
       )}
@@ -209,41 +208,41 @@ function HomePage() {
             {dailyReady && <span className="badge-dot">!</span>}
           </button>
           <Link to="/map" className="btn-3d btn-blue h-14 text-lg">
-            <MapIcon className="h-5 w-5" /> MAP {profile?.current_map || 1}/10
+            <MapIcon className="h-5 w-5" /> {t(lang, "map")} {profile?.current_map || 1}/10
           </Link>
         </div>
         <p className="mt-2 text-center text-sm font-bold text-white text-outline-sm">
-          Unlimited retries · {today?.label || "today"}
+          {t(lang, "home_unlimitedRetries")} · {today ? new Date().toLocaleDateString(lang, { month: "short", day: "numeric", year: "numeric" }) : t(lang, "home_today")}
         </p>
       </div>
 
       {activeEvent() && (
         <div className="arena-banner mx-auto mt-5 max-w-md px-4 py-3 text-center" role="status">
           <p className="font-heading relative text-xl font-extrabold text-white text-outline">
-            {activeEvent().emoji} {activeEvent().name} — {activeEvent().desc}
+            {activeEvent().emoji} {activeEvent().id === "weekend" ? t(lang, "event_weekend") : activeEvent().name} — {activeEvent().id === "weekend" ? t(lang, "event_weekend_desc") : activeEvent().desc}
           </p>
         </div>
       )}
 
       {/* battle modes */}
-      <section className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-2.5" aria-label="Battle modes">
+      <section className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-2.5" aria-label={t(lang, "home_battleModes")}>
         <Link to="/tournament" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#f59e0b,#db2777)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">🏆</span>
           <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "tournament")}</span>
-          <span className="relative z-10 block text-[11px] font-bold text-white/90">8 players · win 🪙💎</span>
+          <span className="relative z-10 block text-[11px] font-bold text-white/90">{t(lang, "winPrizes")}</span>
         </Link>
         <Link to="/friends" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#ef4444,#7c3aed)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">⚔️</span>
           <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "live")}</span>
-          <span className="relative z-10 block text-[11px] font-bold text-white/90">{queueCount > 0 ? `${queueCount} waiting now!` : "vs real players"}</span>
+          <span className="relative z-10 block text-[11px] font-bold text-white/90">{queueCount > 0 ? t(lang, "home_waitingNow").replace("{n}", queueCount) : t(lang, "vsReal")}</span>
         </Link>
         <Link to="/leaderboard" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#0ea5e9,#059669)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">{leagueFor(profile?.trophies || 0).emoji}</span>
-          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{leagueFor(profile?.trophies || 0).name.toUpperCase()}</span>
-          <span className="relative z-10 block text-[11px] font-bold text-white/90">{profile?.trophies || 0} 🏆 league</span>
+          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{(() => { const lg = leagueFor(profile?.trophies || 0); const s = t(lang, "league_" + lg.id); return (s === "league_" + lg.id ? lg.name : s).toUpperCase(); })()}</span>
+          <span className="relative z-10 block text-[11px] font-bold text-white/90">{t(lang, "home_trophiesLeague").replace("{n}", profile?.trophies || 0)}</span>
         </Link>
       </section>
 
@@ -254,8 +253,8 @@ function HomePage() {
           <Link to="/tournament" className="panel-dark mx-auto mt-4 flex max-w-md items-center gap-3 p-3.5">
             <span className="text-3xl">🏆</span>
             <span className="min-w-0 flex-1">
-              <span className="font-heading block font-extrabold text-white text-outline-sm">Next Trophy Road reward: {next.label}</span>
-              <span className="block text-sm font-bold text-white/70">{next.at - (profile.trophies || 0)} trophies to go — win a tournament!</span>
+              <span className="font-heading block font-extrabold text-white text-outline-sm">{t(lang, "home_nextTrophy").replace("{label}", next.label)}</span>
+              <span className="block text-sm font-bold text-white/70">{t(lang, "home_trophiesToGo").replace("{n}", next.at - (profile.trophies || 0))}</span>
             </span>
             <span className="text-2xl">›</span>
           </Link>
@@ -278,7 +277,7 @@ function HomePage() {
               className="grid min-h-[132px] place-items-center rounded-[20px] border-[3px] border-dashed border-white/50 bg-white/[0.07] text-center active:scale-95">
               <span className="animate-wiggle text-4xl">🎴</span>
               <span className="px-1 text-xs font-bold text-white/80">
-                {ownedCount > 0 ? "Tap to equip!" : "Get your first card!"}
+                {ownedCount > 0 ? t(lang, "home_tapEquip") : t(lang, "home_firstCard")}
               </span>
             </Link>
           ))}
@@ -290,7 +289,7 @@ function HomePage() {
           <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2.5">
             <Stat emoji="🏁" label={t(lang, "bestLevel")} value={profile.best_level || 0} />
             <Stat emoji="⭐" label={t(lang, "bestScore")} value={Number(profile.best_score || 0).toLocaleString("en-US")} />
-            <Stat emoji="🎮" label="Runs" value={profile.games_played || 0} />
+            <Stat emoji="🎮" label={t(lang, "runs")} value={profile.games_played || 0} />
           </div>
 
           <div className="panel-dark mx-auto mt-4 max-w-md p-3">
@@ -300,7 +299,7 @@ function HomePage() {
             <MissionsCard profile={profile} onClaim={onClaimMission} compact />
           </div>
 
-          <section className="panel-dark mx-auto mt-4 max-w-md p-4" aria-label="Daily quests">
+          <section className="panel-dark mx-auto mt-4 max-w-md p-4" aria-label={t(lang, "quests")}>
             <p className="font-heading text-lg font-extrabold text-white text-outline-sm">📜 {t(lang, "quests")}</p>
             <div className="mt-2 space-y-2">
               {dailyQuests(today?.key || "").map((q) => {
@@ -312,13 +311,13 @@ function HomePage() {
                   <div key={q.id} className="flex items-center gap-2 rounded-2xl border-2 border-white/30 bg-black/25 px-3 py-2">
                     <span className="text-xl">{claimed ? "✅" : done ? "🎁" : "🎯"}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-black text-white">{q.title}</span>
+                      <span className="block truncate text-sm font-black text-white">{(() => { const s = t(lang, "quest_" + q.id); return s === "quest_" + q.id ? q.title : s; })()}</span>
                       <span className="block text-xs font-bold text-white/65">{Math.min(val, q.target)}/{q.target} · +{q.coins} 🪙{q.gems ? ` +${q.gems} 💎` : ""}</span>
                     </span>
                     <button disabled={!done || claimed}
-                      onClick={async () => { const r = await claimDailyQuest(q); if (r?.ok) toast.success(`Quest done: +${q.coins} 🪙`); }}
+                      onClick={async () => { const r = await claimDailyQuest(q); if (r?.ok) toast.success(t(lang, "home_questDone").replace("{n}", q.coins)); }}
                       className="btn-3d btn-gold shrink-0 px-3 py-1.5 text-sm disabled:opacity-45">
-                      {claimed ? "DONE" : "CLAIM"}
+                      {claimed ? t(lang, "doneBtn") : t(lang, "claimBtn").toUpperCase()}
                     </button>
                   </div>
                 );
@@ -332,13 +331,13 @@ function HomePage() {
             </button>
             <button onClick={() => setAd(true)} disabled={adLeft <= 0}
               className="btn-3d btn-gold relative h-14 text-base">
-              📺 +{AD_COIN_REWARD} 🪙 FREE
+              📺 +{AD_COIN_REWARD} 🪙 {t(lang, "freeBadge")}
               {adLeft > 0 && <span className="badge-dot">{adLeft}</span>}
             </button>
           </div>
           <Link to="/achievements"
             className="mt-3 block text-center text-base font-bold text-white text-outline-sm">
-            🏅 All missions & badges →
+            {t(lang, "home_allMissions")}
           </Link>
         </>
       )}
@@ -346,18 +345,14 @@ function HomePage() {
       {!registered && (
         <div className="mx-auto mt-4 max-w-md">
           <RegisterPrompt
-            context={
-              user
-                ? "Finish setting up your account to save progress and enter the tournament."
-                : "Guests play free forever. Register to save progress, enter the tournament and get 10% off the shop for 48 hours."
-            }
+            context={user ? t(lang, "home_regFinish") : t(lang, "home_regGuest")}
           />
         </div>
       )}
 
       {installEvt && (
         <button onClick={async () => { installEvt.prompt(); await installEvt.userChoice; setInstallEvt(null); }}
-          className="btn-3d btn-blue mx-auto mt-4 flex px-8 py-3 text-lg">📲 INSTALL THE APP</button>
+          className="btn-3d btn-blue mx-auto mt-4 flex px-8 py-3 text-lg">{t(lang, "home_install")}</button>
       )}
 
       {registered && (
@@ -365,10 +360,10 @@ function HomePage() {
           <span className="text-2xl">✅</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-extrabold text-indigo-950">
-              {profile?.email || user?.email || "Account linked"}
+              {profile?.email || user?.email || t(lang, "home_accountLinked")}
             </p>
             <p className="text-xs font-bold uppercase tracking-wide text-emerald-600">
-              Progress saved · tournament unlocked
+              {t(lang, "home_progressSaved")}
             </p>
           </div>
         </div>

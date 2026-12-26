@@ -28,6 +28,7 @@ export function resultShareText({
   dailyStreak = 0,
   won = false,
   roast = "",
+  nickname = "",
 }) {
   const lines = [];
   lines.push(won ? "TRAP TOWN 10 — I BEAT IT 👑" : `TRAP TOWN 10 — died at Level ${level} 💀`);
@@ -40,7 +41,7 @@ export function resultShareText({
     }`,
   );
   if (!won) lines.push("Only 1% beat Level 10. Can you?");
-  lines.push(GAME_URL);
+  lines.push(inviteUrl(nickname));
   return lines.join("\n");
 }
 
@@ -58,3 +59,22 @@ export async function shareResult(text, title = GAME_TITLE) {
   const copied = await copyToClipboard(text);
   return { ok: copied, method: copied ? "copy" : "failed" };
 }
+export const inviteUrl = (nickname) => GAME_URL + (nickname ? `?ref=${encodeURIComponent(nickname)}` : "");
+export function inviteText(profile) {
+  const nick = profile?.nickname || "";
+  const best = profile?.best_level || 0;
+  return [
+    `🦊 TRAP TOWN 10 — only 1% beat Level 10!`,
+    best ? `I'm at Level ${best}${profile?.best_score ? ` · ${Number(profile.best_score).toLocaleString("en-US")} pts` : ""}. Can you beat me?` : "10 maps, 100 traps, battle cards. Can you beat Level 10?",
+    `🎁 Join with my link and get 250 free coins${nick ? ` (code: ${nick})` : ""}:`,
+    inviteUrl(nick),
+  ].join("\n");
+}
+export const shareLinks = (text, url = GAME_URL) => [
+  { id: "whatsapp", label: "WhatsApp", emoji: "💬", href: `https://wa.me/?text=${encodeURIComponent(text)}` },
+  { id: "telegram", label: "Telegram", emoji: "✈️", href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}` },
+  { id: "x", label: "X", emoji: "𝕏", href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}` },
+  { id: "facebook", label: "Facebook", emoji: "👍", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}` },
+  { id: "sms", label: "SMS", emoji: "📱", href: `sms:?&body=${encodeURIComponent(text)}` },
+  { id: "email", label: "Email", emoji: "📧", href: `mailto:?subject=${encodeURIComponent(GAME_TITLE)}&body=${encodeURIComponent(text)}` },
+];

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 
 
 export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
+  const lang = useLang();
   const LENGTH = Math.min(12, 7 + Math.floor(map / 2));
   const TOTAL = Math.max(4500, 10000 - (map - 1) * 650);
   const SHOW = Math.max(800, 2000 - (map - 1) * 140);
@@ -31,7 +34,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
 
   const remaining = useCountdown(
     TOTAL,
-    () => finish(false, `Time ran out. The code was ${code}.`),
+    () => finish(false, t3(lang, "l3FailTime").replace("{code}", code)),
     phase === "type",
     0,
     boost,
@@ -46,15 +49,15 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
         finish(true);
       } else {
         setShake(true);
-        finish(false, `The code was ${code} — you typed ${next}.`);
+        finish(false, t3(lang, "l3FailWrong").replace("{code}", code).replace("{entry}", next));
       }
     }
   };
 
   return (
-    <LevelFrame prompt={phase === "show" ? "Memorize this" : "Type the code"} sub={phase === "show" ? `${LENGTH} digits, ${(SHOW/1000).toFixed(1)} seconds. No screenshots.` : `From memory. You have ${(TOTAL/1000).toFixed(0)}s.`}>
+    <LevelFrame prompt={phase === "show" ? t3(lang, "memorize") : t3(lang, "typeCode")} sub={phase === "show" ? t3(lang, "l3SubShow").replace("{n}", LENGTH).replace("{s}", (SHOW / 1000).toFixed(1)) : t3(lang, "l3SubType").replace("{s}", (TOTAL / 1000).toFixed(0))}>
       {phase === "show" ? (
-        <div className="flex justify-center gap-2">
+        <div dir="ltr" className="flex justify-center gap-2">
           {code.split("").map((d, i) => (
             <span
               key={i}
@@ -69,10 +72,10 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
           <TimerBar remaining={remaining} total={TOTAL} className="mb-5" />
           {hint > 0 && (
             <p className="mb-3 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
-              Hint: starts with {code.slice(0, 2)}
+              {t3(lang, "hintStartsWith").replace("{x}", code.slice(0, 2))}
             </p>
           )}
-          <div className="mb-5 flex justify-center gap-2">
+          <div dir="ltr" className="mb-5 flex justify-center gap-2">
             {Array.from({ length: LENGTH }).map((_, i) => (
               <span
                 key={i}
@@ -87,7 +90,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
               </span>
             ))}
           </div>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div dir="ltr" className="grid grid-cols-3 gap-2.5">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
               <Key key={d} onClick={() => press(d)}>
                 {d}
@@ -98,7 +101,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
             </Key>
             <Key onClick={() => press("0")}>0</Key>
             <Key onClick={() => setEntry("")} muted>
-              CLR
+              {t3(lang, "clear")}
             </Key>
           </div>
         </div>

@@ -31,5 +31,5 @@ export function formatDiscountTimer(ms) {
 }
 
 export function isRegistered(profile) {
-  return Boolean(profile?.user_id);
+  return Boolean(profile?.user_id || profile?.registered);
 }

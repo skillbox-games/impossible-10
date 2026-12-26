@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { CHEST_ODDS, CHEST_PRICE } from "@/lib/economy";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 export function ChestModal({ open, onClose, onRoll, canAfford }) {
+  const lang = useLang();
+  const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const [phase, setPhase] = useState("idle");
   const [result, setResult] = useState(null);
 
@@ -30,15 +33,15 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
         {phase !== "done" ? (
           <>
             <p className="text-xs font-bold uppercase tracking-[0.3em] text-fuchsia-300/80">
-              Mystery Chest
+              {t(lang, "shop_mysteryChest")}
             </p>
             <div className={cn("my-5 text-7xl", phase === "opening" ? "animate-chest" : "animate-float")}>
               🎁
             </div>
             <div className="grid gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-              {CHEST_ODDS.map((o) => (
+              {CHEST_ODDS.map((o, i) => (
                 <div key={o.label} className="flex items-center justify-between text-sm">
-                  <span className={o.color}>{o.label}</span>
+                  <span className={o.color}>{tr("chestOdds_" + i, o.label)}</span>
                   <span className="font-bold tabular-nums text-white/60">{o.chance}%</span>
                 </div>
               ))}
@@ -49,19 +52,19 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
               className="mt-5 h-12 w-full rounded-xl bg-fuchsia-500 text-sm font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-40"
             >
               {phase === "opening"
-                ? "Opening…"
+                ? t(lang, "shop_opening")
                 : canAfford
-                  ? `Open · ${CHEST_PRICE} 🪙`
-                  : "Not enough coins"}
+                  ? t(lang, "shop_openPrice").replace("{price}", CHEST_PRICE)
+                  : t(lang, "shop_notEnoughCoins")}
             </button>
             <button onClick={close} className="mt-3 text-xs text-white/40 underline-offset-4 hover:underline">
-              Close
+              {t(lang, "closeBtn")}
             </button>
           </>
         ) : (
           <>
             <p className="text-xs font-bold uppercase tracking-[0.3em] text-emerald-300">
-              You got
+              {t(lang, "shop_youGot")}
             </p>
             <div className="animate-pop-in my-4 text-6xl">{result?.icon || "🎉"}</div>
             <p className="font-heading text-2xl text-white">{result?.title}</p>
@@ -70,7 +73,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
               onClick={close}
               className="mt-6 h-12 w-full rounded-xl bg-emerald-400 text-sm font-bold uppercase tracking-wider text-[#0a0714] transition-all active:scale-95"
             >
-              Nice
+              {t(lang, "shop_nice")}
             </button>
           </>
         )}

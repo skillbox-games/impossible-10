@@ -7,6 +7,8 @@ import { fetchTop } from "@/lib/leaderboard";
 import { leagueFor } from "@/lib/tournaments";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 
 export const Route = createFileRoute("/_app/leaderboard")({
   head: () => ({
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/_app/leaderboard")({
 });
 
 function RanksPage() {
+  const lang = useLang();
   const { profile } = useProfile();
   const [entries, setEntries] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -50,27 +53,27 @@ function RanksPage() {
     <div>
       <header className="arena-banner px-4 py-5 text-center">
         <div className="animate-bounce-soft relative text-5xl">👑</div>
-        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">RANKS</h1>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">{t(lang, "ranks")}</h1>
         <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
-          {leagueFor(profile?.trophies || 0).emoji} {leagueFor(profile?.trophies || 0).name} League · {profile?.trophies || 0} 🏆
+          {leagueFor(profile?.trophies || 0).emoji} {t2(lang, "leagueLine", { name: t2(lang, "league_" + leagueFor(profile?.trophies || 0).id), n: profile?.trophies || 0 })}
         </p>
-        <Link to="/tournament" className="btn-3d btn-gold relative mt-3 px-6 py-2.5">🏆 WIN TROPHIES IN TOURNAMENTS</Link>
+        <Link to="/tournament" className="btn-3d btn-gold relative mt-3 px-6 py-2.5">{t2(lang, "winTrophies")}</Link>
       </header>
 
       <div className="mt-3 flex items-center justify-between">
-        <span className="text-xs uppercase tracking-[0.16em] text-white/30">Top 20</span>
+        <span className="text-xs uppercase tracking-[0.16em] text-white/30">{t2(lang, "top20")}</span>
         <button
           onClick={() => setNonce((n) => n + 1)}
           className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/40"
         >
-          <RefreshCw className="h-3 w-3" /> Refresh
+          <RefreshCw className="h-3 w-3" /> {t2(lang, "refresh")}
         </button>
       </div>
 
       <div className="mt-2 grid gap-1.5">
-        {status === "loading" && <p className="py-8 text-center text-xs text-white/35">Loading…</p>}
+        {status === "loading" && <p className="py-8 text-center text-xs text-white/35">{t2(lang, "loading")}</p>}
         {status === "error" && (
-          <p className="py-8 text-center text-xs text-rose-300">Couldn't load the board.</p>
+          <p className="py-8 text-center text-xs text-rose-300">{t2(lang, "boardError")}</p>
         )}
         {status === "ready" &&
           merged.map((e, i) => {
@@ -96,17 +99,17 @@ function RanksPage() {
                     <span className="truncate">{e.nickname}</span>
                     {e.isBot && (
                       <span className="shrink-0 rounded bg-white/10 px-1 text-[8px] font-bold uppercase tracking-wider text-white/40">
-                        Bot
+                        {t2(lang, "bot")}
                       </span>
                     )}
                     {mine && (
                       <span className="shrink-0 rounded bg-emerald-400/20 px-1 text-[8px] font-bold uppercase tracking-wider text-emerald-300">
-                        You
+                        {t2(lang, "you")}
                       </span>
                     )}
                   </p>
                   <p className="text-xs text-white/30">
-                    {e.isBot ? "Simulated rival" : e.mode === "daily" ? "Daily run" : "Classic run"} · Lvl {e.level}
+                    {e.isBot ? t2(lang, "simulatedRival") : e.mode === "daily" ? t2(lang, "dailyRun") : t2(lang, "classicRun")} · {t2(lang, "lvlN", { n: e.level })}
                   </p>
                 </div>
                 <span className="shrink-0 text-sm font-bold tabular-nums text-white/80">
@@ -119,10 +122,10 @@ function RanksPage() {
 
       <section className="mt-6">
         <h2 className="flex items-center gap-1.5 font-heading text-xs uppercase tracking-[0.22em] text-white/45">
-          <Swords className="h-3.5 w-3.5" /> Challenge a bot
+          <Swords className="h-3.5 w-3.5" /> {t2(lang, "challengeBot")}
         </h2>
         <p className="mt-1 text-sm text-white/35">
-          Beat their level or score in a run to earn +200 coins and mission credit.
+          {t2(lang, "challengeBotDesc")}
         </p>
         <div className="mt-2 grid gap-1.5">
           {bots.map((bot) => (
@@ -134,7 +137,7 @@ function RanksPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-white">{bot.nickname}</p>
                 <p className="text-xs text-white/30">
-                  Level {bot.level} · {Number(bot.score).toLocaleString("en-US")} pts
+                  {t2(lang, "levelPts", { a: bot.level, b: Number(bot.score).toLocaleString("en-US") })}
                 </p>
               </div>
               <button
@@ -143,7 +146,7 @@ function RanksPage() {
                 }
                 className="shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300 active:scale-95"
               >
-                Challenge
+                {t2(lang, "challenge")}
               </button>
             </div>
           ))}

@@ -9,12 +9,13 @@ import { mergeTournamentBots } from "@/lib/bots";
 import { fetchTournament } from "@/lib/profileApi";
 import { formatCountdown, isoWeekKey, msUntilReset, weekProgress } from "@/lib/week";
 import {
-  LEAGUES, ROUND_NAMES, TROPHY_ROAD, buildBracket, fetchEntries, joinTournament,
+  LEAGUES, TROPHY_ROAD, buildBracket, fetchEntries, joinTournament,
   leagueFor, leaveTournament, localStartedAt, markStarted, myStanding, tournamentDefs,
 } from "@/lib/tournaments";
 import { loadSocial, saveSocial } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 
 export const Route = createFileRoute("/_app/tournament")({
   head: () => ({ meta: [{ title: "Tournaments — TRAP TOWN 10" }] }),
@@ -79,9 +80,9 @@ function TournamentPage() {
       await setPref("tourney_claimed", [...(profile.tourney_claimed || []), def.key]);
       if (standing.state === "champion") {
         confetti({ particleCount: 220, spread: 110, origin: { y: 0.35 } });
-        toast.success(`🏆 CHAMPION! +${prize.coins} 🪙 +${prize.gems} 💎 +${prize.trophies} 🏆`);
+        toast.success(t2(lang, "championToast", { a: prize.coins, b: prize.gems, c: prize.trophies }));
       } else {
-        toast(`Tournament over — place #${standing.placement}: +${prize.coins} 🪙 +${prize.trophies} 🏆`);
+        toast(t2(lang, "tourneyOver", { n: standing.placement, a: prize.coins, b: prize.trophies }));
       }
     })();
   }, [profile, joined, standing.state, standing.placement, def, addCurrency, setPref]);
@@ -90,11 +91,11 @@ function TournamentPage() {
     if (!profile || busy) return;
     setBusy(true);
     const ok = await spend({ coins: def.entry });
-    if (!ok) { setBusy(false); toast.error(`Entry is ${def.entry} coins 🪙`); return; }
+    if (!ok) { setBusy(false); toast.error(t2(lang, "entryCoins", { n: def.entry })); return; }
     await joinTournament(def.key, profile.nickname);
     await refresh();
     setBusy(false);
-    toast.success(`You're in the ${def.name}! ${def.emoji}`);
+    toast.success(t2(lang, "youreInCup", { name: t2(lang, "cup_" + def.id + "_name"), emoji: def.emoji }));
   };
 
   const startNow = () => { markStarted(def.key); setNow(Date.now()); refresh(); };
@@ -108,7 +109,7 @@ function TournamentPage() {
         oppIsBot: !!standing.opponent?.isBot,
       },
     });
-    toast(`⚔️ ${ROUND_NAMES[standing.round]} vs ${standing.opponent?.nickname || "???"} — one run, best score wins!`);
+    toast(t2(lang, "matchToast", { round: t2(lang, "round_" + standing.round), name: standing.opponent?.nickname || "???" }));
     navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
   };
 
@@ -118,7 +119,7 @@ function TournamentPage() {
     if ((profile.trophy_road_claimed || []).includes(step.at)) return;
     await addCurrency({ coins: step.coins, gems: step.gems || 0 });
     await setPref("trophy_road_claimed", [...(profile.trophy_road_claimed || []), step.at]);
-    toast.success(`🏆 Trophy Road: ${step.label}`);
+    toast.success(t2(lang, "trophyRoadToast", { label: step.label }));
   };
 
   const countdown = formatCountdown(msUntilReset(new Date(now)));
@@ -130,13 +131,13 @@ function TournamentPage() {
         <div className="animate-bounce-soft relative text-6xl drop-shadow-[0_8px_10px_rgba(0,0,0,.45)]">🏆</div>
         <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">🏆 {t(lang, "tournament")}</h1>
         <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
-          8 players · knockout bracket · winner takes the cup
+          {t2(lang, "tourneySub")}
         </p>
         <p className="relative text-xs font-semibold text-white/70">
-          Real registered players{cloud ? " (live)" : ""} · empty slots fill with labeled BOTs · prizes are in-game only
+          {t2(lang, "tourneySub2", { live: cloud ? t2(lang, "liveSuffix") : "" })}
         </p>
         <p className="relative mt-2 inline-block rounded-full border-2 border-white/70 bg-black/35 px-3 py-1 text-xs font-black text-amber-200">
-          ⚡ Daily cup resets at midnight · 🏆 Weekly resets in {countdown?.label || "—"}
+          {t2(lang, "resetInfo", { x: countdown?.label || "—" })}
         </p>
       </header>
 
@@ -146,18 +147,18 @@ function TournamentPage() {
           <span className="league-badge" style={{ background: league.grad }}>{league.emoji}</span>
           <div className="min-w-0 flex-1">
             <p className="font-heading text-lg font-extrabold leading-tight text-white text-outline-sm">
-              {league.name} League · {profile?.trophies || 0} 🏆
+              {t2(lang, "leagueLine", { name: t2(lang, "league_" + league.id), n: profile?.trophies || 0 })}
             </p>
             <div className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-white/70 bg-black/40">
               <div className="h-full rounded-full transition-all duration-700"
                 style={{ width: `${Math.round(league.progress * 100)}%`, background: league.grad }} />
             </div>
             <p className="mt-1 text-xs font-bold text-white/70">
-              {league.next ? `${league.next.min - (profile?.trophies || 0)} 🏆 to ${league.next.name} ${league.next.emoji}` : "Top league. Legend status 👑"}
+              {league.next ? t2(lang, "toNextLeague", { n: league.next.min - (profile?.trophies || 0), name: t2(lang, "league_" + league.next.id), emoji: league.next.emoji }) : t2(lang, "topLeague")}
             </p>
           </div>
         </div>
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" aria-label="Trophy road">
+        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" aria-label={t2(lang, "trophyRoad")}>
           {TROPHY_ROAD.map((s) => {
             const claimed = (profile?.trophy_road_claimed || []).includes(s.at);
             const ready = (profile?.trophies || 0) >= s.at && !claimed;
@@ -174,7 +175,7 @@ function TournamentPage() {
         </div>
         <div className="mt-2 flex justify-center gap-2">
           {LEAGUES.map((l) => (
-            <span key={l.id} title={`${l.name} · ${l.min} trophies`}
+            <span key={l.id} title={t2(lang, "trophiesTitle", { name: t2(lang, "league_" + l.id), n: l.min })}
               className={cn("grid h-9 w-9 place-items-center rounded-full border-2 text-base",
                 l.id === league.id ? "border-amber-200 ring-2 ring-amber-300" : "border-white/40 opacity-60")}
               style={{ background: l.grad }}>{l.emoji}</span>
@@ -184,33 +185,33 @@ function TournamentPage() {
 
       {!isRegistered(profile) && (
         <div className="mt-4">
-          <RegisterPrompt context="Register free so real players can find you in tournaments. Guests can still enter a local bracket vs BOTs." />
+          <RegisterPrompt context={t2(lang, "registerTourneyContext")} />
         </div>
       )}
 
       {/* tournament picker */}
-      <div className="mt-4 grid grid-cols-2 gap-3" role="tablist" aria-label="Choose tournament">
+      <div className="mt-4 grid grid-cols-2 gap-3" role="tablist" aria-label={t2(lang, "chooseTournament")}>
         {defs.map((d) => (
           <button key={d.id} role="tab" aria-selected={activeId === d.id} onClick={() => setActiveId(d.id)}
             className={cn("tourney-card p-3 text-left", activeId === d.id && "tourney-card-active")}>
             <span className="text-3xl">{d.emoji}</span>
-            <span className="font-heading block text-base font-extrabold leading-tight text-white text-outline-sm">{d.name}</span>
-            <span className="block text-xs font-bold text-amber-200">Entry {d.entry} 🪙 · win {d.prizes[0].coins} 🪙 + {d.prizes[0].gems} 💎</span>
+            <span className="font-heading block text-base font-extrabold leading-tight text-white text-outline-sm">{t2(lang, "cup_" + d.id + "_name")}</span>
+            <span className="block text-xs font-bold text-amber-200">{t2(lang, "entryWin", { a: d.entry, b: d.prizes[0].coins, c: d.prizes[0].gems })}</span>
           </button>
         ))}
       </div>
 
       <section className="panel-dark mt-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-heading text-xl font-extrabold text-white text-outline-sm">{def.emoji} {def.name}</h2>
+          <h2 className="font-heading text-xl font-extrabold text-white text-outline-sm">{def.emoji} {t2(lang, "cup_" + def.id + "_name")}</h2>
           <span className="rounded-full border-2 border-white/60 bg-black/35 px-2.5 py-0.5 text-xs font-black text-white">
-            {bracket.realCount}/8 real players
+            {t2(lang, "realPlayers", { n: bracket.realCount })}
           </span>
         </div>
-        <p className="mt-0.5 text-sm font-semibold text-white/75">{def.tagline}</p>
+        <p className="mt-0.5 text-sm font-semibold text-white/75">{t2(lang, "cup_" + def.id + "_tag")}</p>
 
         <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
-          {["🥇", "🥈", "🥉", "4th"].map((m, i) => (
+          {["🥇", "🥈", "🥉", t2(lang, "fourth")].map((m, i) => (
             <div key={m} className="rounded-2xl border-2 border-white/35 bg-black/30 px-1 py-2">
               <p className="text-lg leading-none">{m}</p>
               <p className="mt-1 text-xs font-black text-amber-200">{def.prizes[i].coins} 🪙</p>
@@ -220,59 +221,59 @@ function TournamentPage() {
         </div>
 
         <button onClick={async () => {
-            const text = `🏆 Join the ${def.name} in TRAP TOWN 10! 8 players, knockout bracket, winner takes ${def.prizes[0].coins} coins 🪙 ${window.location.origin}${window.location.pathname}#/tournament`;
-            try { await navigator.clipboard.writeText(text); toast.success("Invite copied — send it to real players!"); }
-            catch { toast.error("Copy failed"); }
-          }} className="btn-3d btn-blue mt-3 w-full py-2.5 text-base">📣 INVITE REAL PLAYERS</button>
-        {!profile && <p className="mt-4 text-center font-bold text-white/80">Pick a nickname on the home screen first 👋</p>}
+            const text = t2(lang, "inviteTextTourney", { name: t2(lang, "cup_" + def.id + "_name"), n: def.prizes[0].coins, url: `${window.location.origin}${window.location.pathname}#/tournament` });
+            try { await navigator.clipboard.writeText(text); toast.success(t2(lang, "inviteTourneyCopied")); }
+            catch { toast.error(t2(lang, "copyFailed")); }
+          }} className="btn-3d btn-blue mt-3 w-full py-2.5 text-base">{t2(lang, "inviteReal")}</button>
+        {!profile && <p className="mt-4 text-center font-bold text-white/80">{t2(lang, "pickNickname")}</p>}
         {profile && !joined && (
           <button onClick={join} disabled={busy} className="btn-3d btn-gold mt-4 h-14 w-full text-xl">
-            {busy ? "JOINING…" : `ENTER FOR ${def.entry} 🪙`}
+            {busy ? t2(lang, "joining") : t2(lang, "enterFor", { n: def.entry })}
           </button>
         )}
         {profile && joined && !started && (
           <div className="mt-4 text-center">
             <p className="font-heading animate-pulse text-lg font-extrabold text-white text-outline-sm">
-              ⏳ Waiting for players… {bracket.realCount}/8
+              {t2(lang, "waitingPlayers", { n: bracket.realCount })}
             </p>
-            <p className="text-sm font-semibold text-white/70">Bracket starts at 8 players, or BOTs fill in after 10 minutes.</p>
+            <p className="text-sm font-semibold text-white/70">{t2(lang, "bracketStarts")}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <button onClick={startNow} className="btn-3d btn-pink px-8 py-3 text-lg">START NOW (fill with BOTs)</button>
+              <button onClick={startNow} className="btn-3d btn-pink px-8 py-3 text-lg">{t2(lang, "startNow")}</button>
               <button onClick={async () => {
                   await leaveTournament(def.key, profile.nickname);
                   await addCurrency({ coins: def.entry });
                   await refresh();
-                  toast(`Left the cup — ${def.entry} 🪙 refunded`);
-                }} className="btn-3d btn-blue px-6 py-3">LEAVE & REFUND</button>
+                  toast(t2(lang, "leftCupRefund", { n: def.entry }));
+                }} className="btn-3d btn-blue px-6 py-3">{t2(lang, "leaveRefund")}</button>
             </div>
           </div>
         )}
         {standing.state === "play" && (
           <button onClick={playMatch} className="btn-3d btn-green animate-play mt-4 h-16 w-full text-2xl">
-            ⚔️ PLAY {ROUND_NAMES[standing.round].toUpperCase()} vs {standing.opponent?.nickname}
+            {t2(lang, "playVs", { round: t2(lang, "round_" + standing.round).toUpperCase(), name: standing.opponent?.nickname })}
             {standing.opponent?.isBot ? " (BOT)" : ""}
           </button>
         )}
         {standing.state === "waiting-opponent" && (
           <p className="mt-4 text-center font-heading text-lg font-extrabold text-amber-200 text-outline-sm">
-            ✅ You scored {standing.myScore}. Waiting for {standing.opponent?.nickname} to play…
+            {t2(lang, "scoredWaiting", { score: standing.myScore, name: standing.opponent?.nickname })}
           </p>
         )}
         {standing.state === "champion" && (
           <div className="mt-4 text-center">
-            <p className="font-heading text-2xl font-extrabold text-amber-300 text-outline">👑 YOU ARE THE CHAMPION!</p>
+            <p className="font-heading text-2xl font-extrabold text-amber-300 text-outline">{t2(lang, "championYou")}</p>
             <button onClick={async () => {
-                const text = `👑 I won the ${def.name} in TRAP TOWN 10! Think you can beat me? ${window.location.origin}${window.location.pathname}#/tournament`;
+                const text = t2(lang, "championShareText", { name: t2(lang, "cup_" + def.id + "_name"), url: `${window.location.origin}${window.location.pathname}#/tournament` });
                 try {
-                  if (navigator.share) await navigator.share({ title: "TRAP TOWN 10 Champion", text });
-                  else { await navigator.clipboard.writeText(text); toast.success("Champion post copied!"); }
+                  if (navigator.share) await navigator.share({ title: t2(lang, "championShareTitle"), text });
+                  else { await navigator.clipboard.writeText(text); toast.success(t2(lang, "championPostCopied")); }
                 } catch { /* user cancelled */ }
-              }} className="btn-3d btn-gold mt-3 px-8 py-3 text-lg">📣 SHARE MY WIN</button>
+              }} className="btn-3d btn-gold mt-3 px-8 py-3 text-lg">{t2(lang, "shareWin")}</button>
           </div>
         )}
         {standing.state === "eliminated" && (
           <p className="mt-4 text-center font-heading text-lg font-extrabold text-white text-outline-sm">
-            Knocked out in the {ROUND_NAMES[standing.round]} — place #{standing.placement}. Next cup, revenge 😤
+            {t2(lang, "knockedOut", { round: t2(lang, "round_" + standing.round), n: standing.placement })}
           </p>
         )}
 
@@ -282,7 +283,7 @@ function TournamentPage() {
             {["qf", "sf", "f"].map((round) => (
               <div key={round}>
                 <h3 className="font-heading text-center text-sm font-extrabold uppercase tracking-widest text-amber-200 text-outline-sm">
-                  {round === "f" ? "🏆 FINAL" : ROUND_NAMES[round] + "s"}
+                  {round === "f" ? "🏆 " + t2(lang, "round_f") : t2(lang, "round_" + round + "_plural")}
                 </h3>
                 <div className={cn("mt-2 grid gap-2", round === "qf" ? "sm:grid-cols-2" : round === "sf" ? "sm:grid-cols-2" : "mx-auto max-w-sm")}>
                   {bracket.rounds[round].map((m, i) => (
@@ -293,7 +294,7 @@ function TournamentPage() {
             ))}
             {bracket.champion && (
               <p className="text-center font-heading text-xl font-extrabold text-amber-300 text-outline-sm">
-                👑 Champion: {bracket.champion.nickname}{bracket.champion.isBot ? " (BOT)" : ""}
+                {t2(lang, "championLine", { name: bracket.champion.nickname })}{bracket.champion.isBot ? " (BOT)" : ""}
               </p>
             )}
           </div>
@@ -302,7 +303,7 @@ function TournamentPage() {
           <div className="mt-4 flex flex-wrap justify-center gap-1.5">
             {entries.map((e) => (
               <span key={e.nickname} className="rounded-full border-2 border-white/50 bg-indigo-950/60 px-2.5 py-1 text-xs font-black text-white">
-                🦊 {e.nickname}{e.nickname === profile?.nickname ? " (you)" : ""}
+                🦊 {e.nickname}{e.nickname === profile?.nickname ? " " + t2(lang, "youParen") : ""}
               </span>
             ))}
           </div>
@@ -310,8 +311,8 @@ function TournamentPage() {
       </section>
 
       {(profile?.tourney_claimed || []).length > 0 && (
-        <section className="panel-dark mt-4 p-4" aria-label="Tournament history">
-          <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">🏅 MY CUPS</h2>
+        <section className="panel-dark mt-4 p-4" aria-label={t2(lang, "tourneyHistory")}>
+          <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">{t2(lang, "myCups")}</h2>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {[...(profile.tourney_claimed || [])].slice(-12).reverse().map((k) => (
               <span key={k} className="rounded-full border-2 border-amber-300/60 bg-amber-400/15 px-2.5 py-1 text-xs font-black text-amber-200">
@@ -325,8 +326,8 @@ function TournamentPage() {
       {/* weekly score board */}
       <section className="panel-dark mt-4 p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">📅 Weekly Score Board</h2>
-          <span className="text-xs font-black text-cyan-200">resets in {countdown?.label || "—"}</span>
+          <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">{t2(lang, "weeklyBoard")}</h2>
+          <span className="text-xs font-black text-cyan-200">{t2(lang, "resetsIn", { x: countdown?.label || "—" })}</span>
         </div>
         <div className="mt-2 space-y-1.5">
           {board.slice(0, 8).map((e, i) => (
@@ -336,12 +337,12 @@ function TournamentPage() {
               <span className="w-7 text-center font-black text-white">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span>
               <span className="min-w-0 flex-1 truncate font-bold text-white">
                 {e.emoji || "🦊"} {e.nickname}
-                {e.isBot && <span className="ml-1 rounded bg-white/20 px-1 text-[9px] font-black uppercase">Bot</span>}
+                {e.isBot && <span className="ml-1 rounded bg-white/20 px-1 text-[9px] font-black uppercase">{t2(lang, "bot")}</span>}
               </span>
               <span className="font-black tabular-nums text-amber-200">{Number(e.score || 0).toLocaleString("en-US")}</span>
             </div>
           ))}
-          {board.length === 0 && <p className="py-4 text-center font-bold text-white/60">No scores yet this week. Be first!</p>}
+          {board.length === 0 && <p className="py-4 text-center font-bold text-white/60">{t2(lang, "noScores")}</p>}
         </div>
       </section>
     </div>
@@ -349,6 +350,7 @@ function TournamentPage() {
 }
 
 function MatchCard({ m, me }) {
+  const lang = useLang();
   const row = (p, score) => {
     const isMe = p && p.nickname === me;
     const won = m.winner && p && m.winner.nickname === p.nickname;
@@ -359,9 +361,9 @@ function MatchCard({ m, me }) {
         lost && "opacity-45")}>
         <span className="text-lg leading-none">{p ? (p.emoji || "🦊") : "❓"}</span>
         <span className="min-w-0 flex-1 truncate text-sm font-black text-white">
-          {p ? p.nickname : "Waiting…"}
-          {p?.isBot && <span className="ml-1 rounded bg-white/25 px-1 text-[9px] font-black uppercase">Bot</span>}
-          {isMe && <span className="ml-1 rounded bg-emerald-400 px-1 text-[9px] font-black uppercase text-emerald-950">You</span>}
+          {p ? p.nickname : t2(lang, "waitingEllipsis")}
+          {p?.isBot && <span className="ml-1 rounded bg-white/25 px-1 text-[9px] font-black uppercase">{t2(lang, "bot")}</span>}
+          {isMe && <span className="ml-1 rounded bg-emerald-400 px-1 text-[9px] font-black uppercase text-emerald-950">{t2(lang, "you")}</span>}
         </span>
         <span className="font-black tabular-nums text-amber-200">{score == null ? "—" : score.toLocaleString("en-US")}</span>
         {won && <span>👑</span>}
@@ -371,7 +373,7 @@ function MatchCard({ m, me }) {
   return (
     <div className="bracket-match space-y-1.5 p-2">
       {row(m.a, m.scoreA)}
-      <p className="text-center text-[10px] font-black uppercase tracking-widest text-white/50">vs</p>
+      <p className="text-center text-[10px] font-black uppercase tracking-widest text-white/50">{t2(lang, "vs")}</p>
       {row(m.b, m.scoreB)}
     </div>
   );

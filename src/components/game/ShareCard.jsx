@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import { emojiGrid, resultShareText, shareResult } from "@/lib/share";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
-function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
+function drawCard(canvas, { nickname, level, score, rank, streak, won }, lang) {
   const w = 1080;
   const h = 1350;
   canvas.width = w;
@@ -34,18 +36,18 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
 
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
-  ctx.fillText("ONLY 1% BEAT LEVEL 10", w / 2, 196);
+  ctx.fillText(t3(lang, "onlyOneBeat"), w / 2, 196);
 
   ctx.fillStyle = won ? "#ffd23b" : "#ffffff";
   ctx.font = "900 104px 'Archivo Black', Impact, sans-serif";
-  ctx.fillText(won ? "THE 1%" : `LEVEL ${level}`, w / 2, 340);
+  ctx.fillText(won ? t3(lang, "theOnePercent") : t3(lang, "levelCap").replace("{n}", level), w / 2, 340);
 
   ctx.fillStyle = "#e840ff";
   ctx.font = "900 58px 'Archivo Black', Impact, sans-serif";
   ctx.fillText(String(score).toLocaleString("en-US"), w / 2, 420);
   ctx.fillStyle = "rgba(255,255,255,0.4)";
   ctx.font = "500 22px 'Space Grotesk', sans-serif";
-  ctx.fillText("POINTS", w / 2, 456);
+  ctx.fillText(t3(lang, "points"), w / 2, 456);
 
   ctx.fillStyle = "#00e58a";
   ctx.font = "700 44px 'Archivo Black', Impact, sans-serif";
@@ -59,7 +61,7 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
   ctx.fillText(nickname, w / 2, 712);
   ctx.fillStyle = "rgba(255,255,255,0.35)";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
-  ctx.fillText(`best streak ×${streak}`, w / 2, 752);
+  ctx.fillText(t3(lang, "bestStreakX").replace("{n}", streak), w / 2, 752);
 
   const boxY = 830;
   ctx.fillStyle = "rgba(255,255,255,0.05)";
@@ -68,10 +70,10 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
   ctx.strokeRect(120, boxY, w - 240, 250);
   ctx.fillStyle = "#ffffff";
   ctx.font = "700 40px 'Archivo Black', Impact, sans-serif";
-  ctx.fillText(won ? "BEAT THE IMPOSSIBLE" : "CAN YOU BEAT IT?", w / 2, boxY + 96);
+  ctx.fillText(won ? t3(lang, "beatImpossible") : t3(lang, "canYouBeat"), w / 2, boxY + 96);
   ctx.fillStyle = "rgba(255,255,255,0.5)";
   ctx.font = "500 26px 'Space Grotesk', sans-serif";
-  ctx.fillText("10 maps · tournaments vs real players · free", w / 2, boxY + 152);
+  ctx.fillText(t3(lang, "shareCardSub"), w / 2, boxY + 152);
   ctx.fillStyle = "#00e58a";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
   ctx.fillText("skillbox-games.github.io/trap-town-10", w / 2, boxY + 204);
@@ -82,12 +84,13 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
 }
 
 export function ShareCard({ open, onClose, data }) {
+  const lang = useLang();
   const canvasRef = useRef(null);
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    if (open && canvasRef.current) drawCard(canvasRef.current, data);
-  }, [open, data]);
+    if (open && canvasRef.current) drawCard(canvasRef.current, data, lang);
+  }, [open, data, lang]);
 
   if (!open) return null;
 
@@ -103,7 +106,7 @@ export function ShareCard({ open, onClose, data }) {
   const share = async () => {
     const res = await shareResult(resultShareText(data));
     if (res.method === "native") return;
-    setNote(res.ok ? "Copied!" : "Copy failed");
+    setNote(res.ok ? t3(lang, "copied") : t3(lang, "copyFailed"));
     window.setTimeout(() => setNote(""), 2000);
   };
 
@@ -116,16 +119,16 @@ export function ShareCard({ open, onClose, data }) {
             onClick={share}
             className="flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 text-sm font-bold uppercase tracking-wider text-[#0a0714] active:scale-95"
           >
-            <Share2 className="h-4 w-4" /> {note || "Share result"}
+            <Share2 className="h-4 w-4" /> {note || t3(lang, "shareResult")}
           </button>
           <button
             onClick={download}
             className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
           >
-            <Download className="h-4 w-4" /> Download card
+            <Download className="h-4 w-4" /> {t3(lang, "downloadCard")}
           </button>
           <button onClick={onClose} className="h-9 text-xs text-white/40">
-            Close
+            {t3(lang, "close")}
           </button>
         </div>
       </div>

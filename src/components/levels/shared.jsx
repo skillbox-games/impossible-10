@@ -37,16 +37,22 @@ export function useCountdown(totalMs, onExpire, running = true, resetKey = 0, bo
 
 export function TimerBar({ remaining, total, className }) {
   const pct = Math.max(0, Math.min(1, remaining / total));
-  const urgent = pct < 0.3;
+  const secs = Math.max(0, remaining / 1000);
+  const urgent = secs <= 3;
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/10", className)}>
-      <div
-        className={cn(
-          "relative h-full overflow-hidden rounded-full transition-[width] duration-100 ease-linear",
-          urgent ? "bg-rose-500" : "bg-emerald-400 bar-shine",
-        )}
-        style={{ width: `${pct * 100}%` }}
-      />
+    <div className={cn("w-full", className)} dir="ltr" aria-label={`${secs.toFixed(1)} seconds left`}>
+      <div className="mb-1 flex items-center justify-between">
+        <span className={cn("font-heading text-2xl font-extrabold tabular-nums text-outline-sm", urgent ? "animate-pulse text-rose-400" : "text-white")}>
+          ⏱️ {secs.toFixed(1)}s
+        </span>
+        {urgent && <span className="animate-pulse text-2xl">⚠️</span>}
+      </div>
+      <div className="h-4 w-full overflow-hidden rounded-full border-2 border-white/40 bg-black/40">
+        <div
+          className={cn("h-full rounded-full transition-[width] duration-100 ease-linear", urgent ? "bg-rose-500" : pct < 0.5 ? "bg-amber-400 bar-shine" : "bg-emerald-400 bar-shine")}
+          style={{ width: `${pct * 100}%` }}
+        />
+      </div>
     </div>
   );
 }

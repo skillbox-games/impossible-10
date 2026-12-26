@@ -1,8 +1,11 @@
 import { Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 /** Daily login streak, visible on the home screen. */
 export function StreakFlame({ streak = 0, claimedToday = false, className }) {
+  const lang = useLang();
   return (
     <div
       className={cn(
@@ -21,10 +24,10 @@ export function StreakFlame({ streak = 0, claimedToday = false, className }) {
       />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold leading-tight text-white">
-          {streak > 0 ? `${streak}-day streak` : "Start a streak"}
+          {streak > 0 ? t3(lang, "dayStreak").replace("{n}", streak) : t3(lang, "startStreak")}
         </p>
         <p className="text-xs leading-tight text-white/40">
-          {claimedToday ? "Claimed today · keep it alive" : "Claim your daily reward below"}
+          {claimedToday ? t3(lang, "claimedToday") : t3(lang, "claimDaily")}
         </p>
       </div>
     </div>

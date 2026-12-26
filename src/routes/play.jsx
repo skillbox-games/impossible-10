@@ -5,6 +5,8 @@ import { GameEngine } from "@/components/game/GameEngine";
 import { Starfield } from "@/components/layout/Starfield";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey } from "@/lib/gameLogic";
+import { getLang, useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (search) => ({
@@ -13,11 +15,12 @@ export const Route = createFileRoute("/play")({
     bot: typeof search.bot === "string" ? search.bot : "",
     map: Number(search.map) || 0,
   }),
-  head: () => ({ meta: [{ title: "Playing — TRAP TOWN 10" }] }),
+  head: () => ({ meta: [{ title: `${t3(getLang() || "en", "playing")} — TRAP TOWN 10` }] }),
   component: PlayPage,
 });
 
 function PlayPage() {
+  const lang = useLang();
   const { nick, daily, bot, map } = Route.useSearch();
   const [storedNick, setStoredNick] = useState("");
 
@@ -25,7 +28,7 @@ function PlayPage() {
     setStoredNick(window.localStorage.getItem(NICK_KEY) || "");
   }, []);
 
-  const name = normalizeNick(nick) || normalizeNick(storedNick) || "Anonymous";
+  const name = normalizeNick(nick) || normalizeNick(storedNick) || t3(lang, "anonymous");
   const isDaily = Boolean(daily);
   const dateKey = daily || todayKey();
 
@@ -36,10 +39,10 @@ function PlayPage() {
           to="/"
           className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white/70"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Home
+          <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" /> {t3(lang, "home")}
         </Link>
         <span className="text-xs font-bold uppercase tracking-[0.18em] text-white/25">
-          {isDaily ? `daily · ${dateKey}` : "classic run"}
+          {isDaily ? t3(lang, "dailyDate").replace("{date}", dateKey) : t3(lang, "classicRun")}
         </span>
       </div>
       <GameEngine

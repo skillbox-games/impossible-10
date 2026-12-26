@@ -15,11 +15,11 @@ function CardsPage() {
       <header className="text-center">
         <span className="ribbon text-2xl">🎴 {t(lang, "battleCards")}</span>
         <p className="mt-3 text-base font-semibold text-white text-outline-sm">
-          Collect boosters, equip 3, and crush the traps!<br />
-          Rarer card = stronger power ⭐
+          {t(lang, "cards_collect")}<br />
+          {t(lang, "cards_rarer")}
         </p>
       </header>
-      <div className="mt-4"><Mascot mood="shop" message="A MYTHIC card? In THIS economy? Open a pack and prove me wrong." /></div>
+      <div className="mt-4"><Mascot mood="shop" message={t(lang, "cards_mascot")} /></div>
       <div className="mt-5"><CardsSection /></div>
     </div>
   );

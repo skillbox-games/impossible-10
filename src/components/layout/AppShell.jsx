@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { CookieConsent } from "@/components/legal/LegalPages";
 import { leagueFor } from "@/lib/tournaments";
 import { applyDir, getLang, t, useLang } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 import { LanguageGate } from "@/components/game/LanguagePicker";
 
 const NAV = [
@@ -46,7 +47,7 @@ export function AppShell({ children }) {
       <LanguageGate />
       {!online && (
         <div role="alert" className="sticky top-0 z-40 bg-rose-600 px-3 py-2 text-center text-sm font-black text-white">
-          📴 You're offline — guest play still works, tournaments need internet.
+          {t2(lang, "offline")}
         </div>
       )}
       {/* top bar */}
@@ -61,10 +62,10 @@ export function AppShell({ children }) {
             </span>
             <span className="min-w-0">
               <span className="font-heading block truncate text-sm font-extrabold leading-tight text-white text-outline-sm">
-                {profile ? profile.nickname : "Guest"}
+                {profile ? profile.nickname : t2(lang, "guest")}
               </span>
               <span className="block text-[11px] font-bold leading-tight text-amber-300">
-                {profile ? `${leagueFor(profile.trophies || 0).emoji} ${leagueFor(profile.trophies || 0).name} · Map ${profile.current_map || 1}` : "tap PLAY!"}
+                {profile ? `${leagueFor(profile.trophies || 0).emoji} ${t2(lang, "league_" + leagueFor(profile.trophies || 0).id)} · ${t2(lang, "mapN", { n: profile.current_map || 1 })}` : t2(lang, "tapPlay")}
               </span>
             </span>
           </Link>
@@ -73,7 +74,7 @@ export function AppShell({ children }) {
             <Pill icon="🪙" value={profile?.coins || 0} />
             <Pill icon="💎" value={profile?.gems || 0} />
             <Pill icon="🏆" value={profile?.trophies || 0} />
-            <Link to="/settings" aria-label="Settings"
+            <Link to="/settings" aria-label={t(lang, "settings")}
               className="grid h-10 w-10 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
               <Settings className="h-5 w-5" />
             </Link>
@@ -85,13 +86,13 @@ export function AppShell({ children }) {
         {children}
         <footer className="mt-10 border-t-2 border-white/25 pt-4 text-center text-sm font-semibold leading-loose text-white/85 text-outline-sm">
           <div className="flex flex-wrap justify-center gap-x-3">
-            <Link to="/privacy" className="hover:text-amber-300">Privacy</Link>
-            <Link to="/terms" className="hover:text-amber-300">Terms</Link>
-            <Link to="/cookies" className="hover:text-amber-300">Cookies</Link>
-            <Link to="/deletion" className="hover:text-amber-300">Delete account</Link>
-            <Link to="/contact" className="hover:text-amber-300">Contact</Link>
+            <Link to="/privacy" className="hover:text-amber-300">{t2(lang, "privacy")}</Link>
+            <Link to="/terms" className="hover:text-amber-300">{t2(lang, "terms")}</Link>
+            <Link to="/cookies" className="hover:text-amber-300">{t2(lang, "cookies")}</Link>
+            <Link to="/deletion" className="hover:text-amber-300">{t2(lang, "deleteAccount")}</Link>
+            <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
           </div>
-          <p>TRAP TOWN 10 · v11.3 · skillbox@muse.ai</p>
+          <p>TRAP TOWN 10 · v12.0 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />
@@ -102,11 +103,11 @@ export function AppShell({ children }) {
         <div className="relative mx-auto flex items-end justify-between rounded-[26px] border-[3px] border-white bg-indigo-950/70 px-2 pb-2 pt-2 shadow-[0_8px_0_rgba(30,27,75,.6),0_20px_36px_rgba(0,0,0,.4)] backdrop-blur-xl">
           {NAV.slice(0, 2).map((item) => <NavItem key={item.to} item={item} active={pathname === item.to}
             badge={item.to === "/cards" && ownedCards > 0 ? ownedCards : null} />)}
-          <Link to="/" aria-label="Play"
+          <Link to="/" aria-label={t2(lang, "playCaps")}
             className="btn-3d btn-green animate-play -mt-9 h-[74px] w-[74px] shrink-0 !rounded-full">
             <span className="flex flex-col items-center leading-none">
               <Play className="h-8 w-8 fill-white" />
-              <span className="text-[11px] font-black tracking-wide">PLAY</span>
+              <span className="text-[11px] font-black tracking-wide">{t2(lang, "playCaps")}</span>
             </span>
             {wheelReady && <span className="badge-dot">!</span>}
           </Link>

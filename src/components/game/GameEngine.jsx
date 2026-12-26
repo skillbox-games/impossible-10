@@ -18,17 +18,19 @@ import Level5StarCatch from "@/components/levels/Level5StarCatch";
 import { playTone } from "@/lib/sound";
 import { cardEffects } from "@/lib/cards";
 import { loadSocial, saveSocial } from "@/lib/social";
-import { ROUND_NAMES, submitTourneyScore } from "@/lib/tournaments";
+import { submitTourneyScore } from "@/lib/tournaments";
 import Level6GreenLight from "@/components/levels/Level6GreenLight";
 import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
 import Level8HigherLower from "@/components/levels/Level8HigherLower";
 import Level9Backwards from "@/components/levels/Level9Backwards";
 import Level10Boss from "@/components/levels/Level10Boss";
-import { BEST_KEY, FAIL_ROASTS, LEVEL_META, roastFor } from "@/lib/gameData";
+import { BEST_KEY, FAIL_ROASTS, LEVEL_META } from "@/lib/gameData";
 import { levelPoints, makeRng } from "@/lib/gameLogic";
 import { LEVEL_COINS, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { mapMeta } from "@/lib/maps";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 const LEVEL_COMPONENTS = [
   Level1Timing,
@@ -47,6 +49,7 @@ const LEVEL_COMPONENTS = [
 const BREATHER_AFTER = new Set([5, 6, 7, 8, 9]);
 
 export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
+  const lang = useLang();
   const theme = mapMeta(map);
   const { profile, consumeItem, spend, recordRun, claimRewardedRevive, addCurrency } = useProfile();
   const fx = cardEffects(profile);
@@ -67,7 +70,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const [skipsUsed, setSkipsUsed] = useState(0);
   const [phase, setPhase] = useState("intro");
   const [attempt, setAttempt] = useState(0);
-  const [roast, setRoast] = useState("");
+  const [roastIdx, setRoastIdx] = useState(0);
   const [reason, setReason] = useState("");
   const [shielded, setShielded] = useState(false);
   const [end, setEnd] = useState(null);
@@ -144,8 +147,9 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       if (tourney && profile?.nickname) {
         saveSocial({ pendingTourney: null });
         const submitted = await submitTourneyScore(tourney.key, profile.nickname, tourney.round, finalScore);
-        toast.success(`🏆 ${ROUND_NAMES[tourney.round]} score submitted: ${submitted}`, {
-          description: `vs ${tourney.opponent}${tourney.oppIsBot ? " (BOT)" : ""} — check the bracket for the result!`,
+        const roundName = t3(lang, tourney.round === "qf" ? "roundQf" : tourney.round === "sf" ? "roundSf" : "roundF");
+        toast.success(t3(lang, "tourneySubmitted").replace("{round}", roundName).replace("{n}", submitted), {
+          description: t3(lang, "tourneyDesc").replace("{name}", () => tourney.opponent).replace("{bot}", tourney.oppIsBot ? t3(lang, "botTag") : ""),
         });
       }
     } catch { /* ignore */ }
@@ -157,16 +161,16 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           const pot = pending.stake * 2;
           const steal = Math.round(pot * fx.stealPct / 100);
           addCurrency({ coins: pot + steal });
-          toast.success(`⚔️ YOU BEAT ${pending.from}! +${pot + steal} coins${steal ? " (incl. pirate steal 🏴‍☠️)" : ""}`);
+          toast.success(t3(lang, "beatChallenge").replace("{name}", () => pending.from).replace("{n}", pot + steal) + (steal ? t3(lang, "pirateSteal") : ""));
           fireConfetti();
         } else {
-          toast.error(`⚔️ ${pending.from} wins this time — ${finalScore} vs ${pending.target}`, {
-            action: { label: "REMATCH", onClick: () => navigate({ to: "/friends" }) },
+          toast.error(t3(lang, "challengeWins").replace("{name}", () => pending.from).replace("{x}", finalScore).replace("{y}", pending.target), {
+            action: { label: t3(lang, "rematch"), onClick: () => navigate({ to: "/friends" }) },
           });
         }
       }
     } catch { /* ignore */ }
-    if (botBeaten) toast.success(`You beat ${botTarget.nickname}`, { description: "+200 coins" });
+    if (botBeaten) toast.success(t3(lang, "youBeatBot").replace("{name}", () => botTarget.nickname), { description: t3(lang, "plusCoins").replace("{n}", 200) });
     const res = await recordRun({
       level: levelReached,
       score: finalScore,
@@ -217,7 +221,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     }
 
     playTone("fail", soundOn);
-    setRoast(roastFor(level, Math.floor(Math.random() * FAIL_ROASTS.length)));
+    setRoastIdx(Math.floor(Math.random() * FAIL_ROASTS.length));
     setReason(failReason);
     setFlash(true);
     window.setTimeout(() => setFlash(false), 420);
@@ -226,7 +230,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       cardShields.current -= 1;
       setShielded(true);
       setPhase("fail");
-      toast.success("🛡️ Battle card shield absorbed the fail!");
+      toast.success(t3(lang, "shieldCardToast"));
       return;
     }
     if ((profile?.shields || 0) > 0) {
@@ -234,7 +238,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       consumeItem("shields").finally(() => setBusy(false));
       setShielded(true);
       setPhase("fail");
-      toast.success("Shield absorbed the fail — no heart lost");
+      toast.success(t3(lang, "shieldToast"));
       return;
     }
 
@@ -247,7 +251,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       setLives(1);
       setShielded(true);
       setPhase("fail");
-      toast.success("🪶 Phoenix card revived you with 1 heart!");
+      toast.success(t3(lang, "phoenixToast"));
       return;
     }
     if (newLives <= 0) {
@@ -297,23 +301,23 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setBusy(false);
     if (!ok) return;
     resumeRun(1);
-    toast.success("Revived with 1 heart");
+    toast.success(t3(lang, "revivedHeart"));
   };
 
   const skipLevel = async () => {
     if (level >= 10) {
-      toast.error("The Final Boss can never be skipped");
+      toast.error(t3(lang, "bossNoSkip"));
       return;
     }
     if (skipsUsed >= MAX_SKIPS) {
-      toast.error("Max 2 skips per run");
+      toast.error(t3(lang, "maxSkips"));
       return;
     }
     if (freeSkips.current > 0) {
       freeSkips.current -= 1;
       setSkipsUsed((s) => s + 1); setStreak(0); setShielded(false); setBreather(false);
       setAttempt(0); setPhase("intro"); setLevel((l) => l + 1);
-      toast("🪂 Trap Skipper card used — free skip!");
+      toast(t3(lang, "skipperCard"));
       return;
     }
     setBusy(true);
@@ -323,8 +327,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         : await spend({ coins: SKIP_PRICE(level, map) });
     setBusy(false);
     if (!ok) {
-      toast.error("Can't afford the skip", {
-        description: `Need ${SKIP_PRICE(level, map)} coins or a skip token. Earn coins from runs, missions and daily rewards.`,
+      toast.error(t3(lang, "cantAffordSkip"), {
+        description: t3(lang, "needCoins").replace("{n}", SKIP_PRICE(level, map)),
       });
       return;
     }
@@ -335,30 +339,30 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setAttempt(0);
     setPhase("intro");
     setLevel((l) => l + 1);
-    toast("Level skipped", { description: "0 points and your streak resets." });
+    toast(t3(lang, "levelSkipped"), { description: t3(lang, "skippedDesc") });
   };
 
   const usePlus5 = async () => {
     if ((profile?.plus5s || 0) < 1) {
-      toast.error("No +5s tokens", { description: "Buy them in the shop." });
+      toast.error(t3(lang, "noPlus5"), { description: t3(lang, "buyShop") });
       return;
     }
     const ok = await consumeItem("plus5s");
     if (ok) {
       setBoost((b) => b + 1);
-      toast.success("+5 seconds");
+      toast.success(t3(lang, "plus5sec"));
     }
   };
 
   const useHint = async () => {
     if ((profile?.hints || 0) < 1) {
-      toast.error("No hints", { description: "Buy them in the shop." });
+      toast.error(t3(lang, "noHints"), { description: t3(lang, "buyShop") });
       return;
     }
     const ok = await consumeItem("hints");
     if (ok) {
       setHint((h) => h + 1);
-      toast.success("Hint revealed");
+      toast.success(t3(lang, "hintRevealed"));
     }
   };
 
@@ -398,6 +402,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   };
 
   const LevelComponent = LEVEL_COMPONENTS[level - 1];
+  const roast = t3(lang, `roast${roastIdx}`).replace("{n}", level);
 
   return (
     <div className={`relative min-h-screen overflow-x-hidden bg-gradient-to-b ${theme.grad}`}>
@@ -408,10 +413,10 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
             onClick={exitRun}
             className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/50 active:scale-95"
           >
-            <X className="h-3 w-3" /> Exit
+            <X className="h-3 w-3" /> {t3(lang, "exit")}
           </button>
           <span className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.16em] text-white/30">
-            {theme.icon} Map {map} · {theme.name} · {nick}{botTarget ? ` vs ${botTarget.nickname}` : daily ? " · daily" : ""}
+            {theme.icon} {t3(lang, "mapN").replace("{n}", map)} · {t3(lang, `mapName${map}`)} · {nick}{botTarget ? ` ${t3(lang, "vs")} ${botTarget.nickname}` : daily ? ` · ${t3(lang, "daily")}` : ""}
           </span>
         </div>
 
@@ -453,7 +458,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           <LevelIntro level={level} breather={breather} onSkip={() => setPhase("play")} />
           {botTarget && (
             <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
-              Beat {botTarget.nickname}: Lvl {botTarget.level} / {botTarget.score.toLocaleString("en-US")}
+              {t3(lang, "beatBot").replace("{n}", botTarget.level).replace("{name}", () => botTarget.nickname).replace("{score}", botTarget.score.toLocaleString("en-US"))}
             </div>
           )}
         </>
@@ -477,6 +482,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           skipsLeft={MAX_SKIPS - skipsUsed}
           skipTokens={profile?.skip_tokens || 0}
           busy={busy}
+          profile={profile}
         />
       )}
 

@@ -3,6 +3,8 @@ import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { STROOP_COLORS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 
 
@@ -18,6 +20,7 @@ function nextQuestion(rng) {
 }
 
 export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
+  const lang = useLang();
   const TOTAL = Math.max(5500, 12000 - (map - 1) * 750);
   const NEEDED = Math.min(9, 5 + Math.floor((map - 1) / 2));
   const startRef = useRef(performance.now());
@@ -37,7 +40,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
     () =>
       finish(
         false,
-        `Time ran out at ${streak}/${NEEDED} in a row. The trap: answer with the INK color, never the word.`,
+        t3(lang, "l2Fail").replace("{x}", streak).replace("{y}", NEEDED),
       ),
     true,
     0,
@@ -60,7 +63,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
   };
 
   return (
-    <LevelFrame prompt="Tap the INK color" sub={`Not the word. The ink. ${NEEDED} in a row. ${(TOTAL/1000).toFixed(0)} seconds.`}>
+    <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l2Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))}>
     <TimerBar remaining={remaining} total={TOTAL} className="mb-6" />
       <div className="flex items-center justify-center gap-1.5">
         {Array.from({length:NEEDED}).map((i) => (
@@ -84,7 +87,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
           className="font-heading text-7xl font-black uppercase tracking-tight sm:text-8xl"
           style={{ color: q.ink.hex, WebkitTextStroke: "3px rgba(255,255,255,.9)", textShadow: "0 5px 0 rgba(0,0,0,.45)" }}
         >
-          {q.word.name}
+          {t3(lang, `color${q.word.name}`)}
         </span>
       </div>
 
@@ -96,7 +99,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
             className="font-heading h-20 rounded-2xl border-4 border-white text-2xl font-black uppercase tracking-wide shadow-[0_6px_0_rgba(30,27,75,.55)] transition-all active:translate-y-1 active:scale-95"
             style={{ background: c.hex, color: c.name === "YELLOW" || c.name === "GREEN" ? "#1e1b4b" : "#ffffff", textShadow: "0 2px 0 rgba(0,0,0,.35)" }}
           >
-            {c.name}
+            {t3(lang, `color${c.name}`)}
           </button>
         ))}
       </div>

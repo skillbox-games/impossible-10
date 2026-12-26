@@ -2,10 +2,13 @@ import { Check, Lock, ShoppingCart } from "lucide-react";
 import { RARITY, isOwned } from "@/lib/economy";
 import { discountedPrice } from "@/lib/discount";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 const KIND_ICON = { skin: "🎨", frame: "🖼", effect: "✨", powerup: "⚡" };
 
 export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
+  const lang = useLang();
+  const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const rarity = RARITY[item.rarity] || RARITY.common;
   const maxHearts = profile?.max_hearts || 3;
   const owned = isOwned(profile, item);
@@ -29,16 +32,16 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <p className="truncate text-sm font-bold text-white">{item.name}</p>
+            <p className="truncate text-sm font-bold text-white">{tr("item_" + item.id, item.name)}</p>
             {count > 0 && (
               <span className="rounded-full bg-emerald-400/20 px-1.5 text-xs font-bold text-emerald-300">
                 ×{count}
               </span>
             )}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-white/45">{item.desc}</p>
+          <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-white/45">{tr("itemDesc_" + item.id, item.desc)}</p>
           <p className={cn("mt-1 text-sm font-bold uppercase tracking-[0.16em]", rarity.text)}>
-            {rarity.label}
+            {tr("rarity_" + item.rarity, rarity.label)}
           </p>
         </div>
       </div>
@@ -47,11 +50,11 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
         {item.kind === "upgrade" ? (
           maxHearts >= item.to ? (
             <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300">
-              <Check className="h-3.5 w-3.5" /> Active
+              <Check className="h-3.5 w-3.5" /> {t(lang, "shop_active")}
             </div>
           ) : maxHearts !== item.from ? (
             <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/35">
-              <Lock className="h-3.5 w-3.5" /> Needs previous tier
+              <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_needsTier")}
             </div>
           ) : (
             <button
@@ -64,30 +67,30 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
           )
         ) : item.bossOnly ? (
           <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-bold uppercase tracking-wider text-amber-300">
-            <Lock className="h-3.5 w-3.5" /> Beat Level 10
+            <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_beatLevel10")}
           </div>
         ) : item.tournamentOnly ? (
           <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-bold uppercase tracking-wider text-amber-300">
-            <Lock className="h-3.5 w-3.5" /> Tournament only
+            <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_tournamentOnly")}
           </div>
         ) : item.chestOnly ? (
           <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/50">
-            <Lock className="h-3.5 w-3.5" /> Chest exclusive
+            <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_chestExclusive")}
           </div>
         ) : item.starter ? (
           <div className="flex h-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold uppercase tracking-wider text-white/40">
-            Starter item
+            {t(lang, "shop_starterItem")}
           </div>
         ) : equipped ? (
           <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300">
-            <Check className="h-3.5 w-3.5" /> Equipped
+            <Check className="h-3.5 w-3.5" /> {t(lang, "shop_equippedBtn")}
           </div>
         ) : owned ? (
           <button
             onClick={() => onEquip(item)}
             className="h-9 w-full rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300 transition-all active:scale-95"
           >
-            Equip
+            {t(lang, "shop_equip")}
           </button>
         ) : (
           <button
@@ -122,6 +125,7 @@ function Price({ item, profile }) {
 }
 
 export function ChestCard({ profile, onOpen, busy }) {
+  const lang = useLang();
   const price = discountedPrice(250, profile);
   const owned = (profile?.coins || 0) >= price;
   return (
@@ -130,8 +134,8 @@ export function ChestCard({ profile, onOpen, busy }) {
       <div className="relative flex items-center gap-3">
         <span className="animate-float text-4xl">🎁</span>
         <div className="min-w-0 flex-1">
-          <p className="font-heading text-base text-white">Mystery Chest</p>
-          <p className="text-sm text-white/50">Coins only · {price} 🪙 · exact odds shown</p>
+          <p className="font-heading text-base text-white">{t(lang, "shop_mysteryChest")}</p>
+          <p className="text-sm text-white/50">{t(lang, "shop_chestCardSub").replace("{price}", price)}</p>
         </div>
       </div>
       <button
@@ -144,7 +148,7 @@ export function ChestCard({ profile, onOpen, busy }) {
             : "border border-white/10 bg-white/5 text-white/35",
         )}
       >
-        {owned ? `Open chest · ${price} 🪙` : `Need ${price} coins`}
+        {owned ? t(lang, "shop_openChest").replace("{price}", price) : t(lang, "shop_needCoins").replace("{price}", price)}
       </button>
     </div>
   );

@@ -8,10 +8,10 @@ export function DefaultCatchBoundary({ error }) {
       if (!sessionStorage.getItem("tt_recovered")) {
         sessionStorage.setItem("tt_recovered", "1");
         Object.keys(localStorage)
-          .filter((k) => k.startsWith("imp10_") && k !== "imp10_lang")
+          .filter((k) => k.startsWith("imp10_") && !["imp10_lang","imp10_nickname","imp10_pending_reg","imp10_marketing_opt_in"].includes(k))
           .forEach((k) => localStorage.removeItem(k));
         const u = new URL(window.location.href);
-        u.searchParams.set("v", "113");
+        u.searchParams.set("v", "120");
         window.location.replace(u.toString());
       }
     } catch { /* ignore */ }
@@ -25,7 +25,7 @@ export function DefaultCatchBoundary({ error }) {
       </p>
       {error?.message && <p className="max-w-full break-words text-xs text-white/50">{String(error.message).slice(0, 200)}</p>}
       <div className="flex gap-3">
-        <button onClick={() => { window.location.href = window.location.pathname + "?v=113"; }} className="btn-3d btn-green px-6 py-3 text-lg">↻ RELOAD</button>
+        <button onClick={() => { window.location.href = window.location.pathname + "?v=120"; }} className="btn-3d btn-green px-6 py-3 text-lg">↻ RELOAD</button>
         <Link to="/" className="btn-3d btn-blue px-6 py-3 text-lg">🏠 HOME</Link>
       </div>
     </div>

@@ -1,8 +1,10 @@
 import { DAILY_REWARDS } from "@/lib/economy";
 import { todayKey } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 export function DailyRewardCard({ profile, onClaim, busy }) {
+  const lang = useLang();
   const last = profile?.last_daily_claim || "";
   const streak = profile?.daily_streak || 0;
   const today = todayKey();
@@ -18,14 +20,14 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/40">
-            Daily reward
+            {t(lang, "daily_title")}
           </p>
           <p className="font-heading mt-0.5 text-base text-white">
-            Day {day} of 7
+            {t(lang, "daily_dayOf").replace("{day}", day)}
           </p>
         </div>
         <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
-          Streak {streak}
+          {t(lang, "daily_streak").replace("{n}", streak)}
         </span>
       </div>
 
@@ -68,7 +70,7 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
             : "bg-emerald-400 text-[#0a0714] shadow-[0_0_24px_-6px_rgba(0,255,190,0.9)]",
         )}
       >
-        {claimedToday ? "Claimed today — come back tomorrow" : "Claim reward"}
+        {claimedToday ? t(lang, "daily_claimed") : t(lang, "daily_claimBtn")}
       </button>
     </section>
   );

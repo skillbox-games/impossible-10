@@ -105,60 +105,68 @@ export function ProfileProvider({ children }) {
   // local guest profile into the cloud on first sign-in.
   const cloudCheckedFor = useRef("");
   const cloudLoadedFor = useRef("");
+  const [cloudTick, setCloudTick] = useState(0);
   useEffect(() => {
-    if (!user || cloudCheckedFor.current === user.id) return;
-    cloudCheckedFor.current = user.id;
+    if (!user || !ready) return;
+    const key = user.id + ":" + (profile?.nickname || "");
+    if (cloudCheckedFor.current === key) return;
+    cloudCheckedFor.current = key;
     (async () => {
       try {
         const cloud = await fetchCloudProfile(user.id);
         if (cloud?.progress?.nickname) {
-          const restored = { ...cloud.progress, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
+          const local = ref.current;
+          // Merge: never lose newer local progress (coins/best) on restore.
+          const merged = { ...cloud.progress };
+          if (local && local.nickname === cloud.nickname) {
+            for (const f of ["coins","gems","best_level","best_score","games_played","trophies"]) merged[f]=Math.max(Number(merged[f]||0),Number(local[f]||0));
+          }
+          const restored = { ...merged, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
           const p = await restoreProfileSnapshot(restored);
           if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); }
           clearPendingRegistration();
           cloudLoadedFor.current = user.id;
+          upsertCloudProfile(user, restored).catch(()=>{});
           return;
         }
-      } catch (e) { console.error("cloud profile load failed", e); }
-      cloudLoadedFor.current = user.id;
-      // First sign-in (magic link may land on a fresh device with no local
-      // profile): rebuild from the pending registration saved before sending.
+      } catch (e) { console.error("cloud profile load failed", e); cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
       const pending = loadPendingRegistration();
       let cur = ref.current;
       if (!cur && pending?.nickname) {
         cur = await load(pending.nickname);
         if (cur) window.localStorage.setItem(NICK_KEY, cur.nickname);
       }
-      if (!cur || cur.user_id === user.id) { clearPendingRegistration(); return; }
+      if (!cur) {
+        const base = normalizeNick((user.email||"player").split("@")[0]) || "player";
+        cur = await load(base.length>=2?base:"player");
+        if (cur) window.localStorage.setItem(NICK_KEY, cur.nickname);
+      }
+      if (!cur) return;
       let optIn = Boolean(pending?.optIn);
       try { optIn = optIn || window.localStorage.getItem(MARKETING_KEY) === "1"; } catch { /* storage unavailable */ }
-      const patchObj = {
-        user_id: user.id,
-        email: user.email || "",
-        registered: true,
-        marketing_opt_in: Boolean(optIn || cur.marketing_opt_in),
-      };
+      const patchObj = { user_id: user.id, email: user.email || "", registered: true, marketing_opt_in: Boolean(optIn || cur.marketing_opt_in) };
       if (!cur.shop_discount_until) patchObj.shop_discount_until = new Date(Date.now() + DISCOUNT_MS).toISOString();
       const next = await patch(patchObj);
       if (next) {
-        upsertCloudProfile(user, next).catch((e) => console.error("cloud save failed", e));
-        // Long thank-you letter on first registration.
-        sendRegistrationEmail({ nickname: next.nickname, email: user.email || next.email, optIn }).catch(() => {});
-        toast.success("You're in! Thank-you email sent - tournament + 10% off unlocked.");
+        try { await upsertCloudProfile(user, next); cloudLoadedFor.current = user.id; }
+        catch(e){ console.error("cloud save failed",e); cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
+        if (pending) { sendRegistrationEmail({ nickname: next.nickname, email: user.email || next.email, optIn }).catch(() => {}); toast.success("You're in! Thank-you email sent - tournament + 10% off unlocked."); }
       }
       clearPendingRegistration();
     })();
-  }, [user, patch, load]);
+  }, [user, ready, profile?.nickname, patch, load, cloudTick]);
 
   // Debounced cloud sync: every progress change is saved to the account,
   // localStorage stays as the on-device cache.
   useEffect(() => {
     if (!user || !profile || profile.user_id !== user.id) return;
     if (cloudLoadedFor.current !== user.id) return;
-    const t = window.setTimeout(() => {
-      upsertCloudProfile(user, profile).catch((e) => console.error("cloud sync failed", e));
-    }, 800);
-    return () => window.clearTimeout(t);
+    const save = () => upsertCloudProfile(user, profile).catch((e) => console.error("cloud sync failed", e));
+    const t = window.setTimeout(save, 800);
+    const onHide = () => { if (document.visibilityState === "hidden") save(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", save);
+    return () => { window.clearTimeout(t); document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", save); };
   }, [user, profile]);
 
   /** Optional rewarded-video revive. Counts against the daily cap, never blocks play. */

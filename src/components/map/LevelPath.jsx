@@ -1,5 +1,6 @@
 import { LEVEL_META } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 const POINTS = LEVEL_META.map((_, i) => ({
   x: 160 + 100 * Math.sin(i * 1.15),
@@ -13,6 +14,7 @@ const PATH = POINTS.reduce((acc, p, i) => {
 }, "");
 
 export function LevelPath({ best = 0, selected, onSelect }) {
+  const lang = useLang();
   return (
     <div className="relative mx-auto" style={{ width: 320, height: 600 }}>
       <svg
@@ -39,6 +41,7 @@ export function LevelPath({ best = 0, selected, onSelect }) {
         return (
           <button
             key={n}
+            aria-label={t(lang, "cards_levelAria").replace("{n}", n)}
             onClick={() => onSelect(n)}
             style={{ left: p.x, top: p.y }}
             className={cn(

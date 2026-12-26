@@ -2,8 +2,11 @@ import { Heart } from "lucide-react";
 import { CountUp } from "./CountUp";
 import { LEVEL_META } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3 }) {
+  const lang = useLang();
   const meta = LEVEL_META[Math.min(level, 10) - 1];
   const heartSlots = Math.max(maxLives, lives, 3);
   return (
@@ -26,7 +29,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em]">
           {daily && (
             <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-fuchsia-300">
-              Daily
+              {t3(lang, "daily")}
             </span>
           )}
           {streak > 1 && (
@@ -34,7 +37,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
               ×{streak}
             </span>
           )}
-          <span className="text-white/40">Lvl {level}/10</span>
+          <span className="text-white/40">{t3(lang, "lvl")} {level}/10</span>
         </div>
 
         <div className="text-right">
@@ -42,7 +45,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
             <CountUp value={score} />
           </p>
           <p className="text-sm uppercase tracking-[0.2em] text-white/30">
-            {runCoins > 0 ? `+${runCoins} 🪙` : "score"}
+            {runCoins > 0 ? `+${runCoins} 🪙` : t3(lang, "score")}
           </p>
         </div>
       </div>
@@ -54,7 +57,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
         />
       </div>
       <p className="mt-2 text-center text-xs font-bold uppercase tracking-[0.24em] text-white/30">
-        {meta ? meta.name : ""}
+        {meta ? t3(lang, `levelName${meta.n}`) : ""}
       </p>
     </div>
   );

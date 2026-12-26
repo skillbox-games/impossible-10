@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LEVEL_META } from "@/lib/gameData";
 import { levelHow, t, useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 import { cn } from "@/lib/utils";
 
 // 5-second visual intro before every level: big icon, one-line how-to in
@@ -26,7 +27,7 @@ export function LevelIntro({ level, breather = false, onSkip }) {
       style={{ background: boss
         ? "linear-gradient(180deg,#450a0a,#7f1d1d 55%,#312e81)"
         : "linear-gradient(180deg,#312e81,#5b21b6 52%,#2563eb)" }}
-      role="dialog" aria-label={`${t(lang, "level")} ${level}: ${meta.name}`}>
+      role="dialog" aria-label={`${t(lang, "level")} ${level}: ${t3(lang, `levelName${level}`)}`}>
       <div className="rays pointer-events-none absolute left-1/2 top-[38%] h-96 w-96 -translate-x-1/2 -translate-y-1/2" />
       <p className={cn("font-heading relative text-base font-extrabold uppercase tracking-[0.35em] text-outline-sm",
         boss ? "text-rose-300" : "text-amber-300")}>
@@ -36,7 +37,7 @@ export function LevelIntro({ level, breather = false, onSkip }) {
         {meta.icon}
       </div>
       <h2 className="font-heading text-outline relative mt-4 text-center text-4xl font-extrabold uppercase text-white">
-        {meta.name}
+        {t3(lang, `levelName${level}`)}
       </h2>
       <div className="panel-cartoon relative mt-3 max-w-sm px-5 py-3.5 text-center">
         <p className="text-lg font-extrabold leading-snug text-indigo-950">{levelHow(lang, level)}</p>

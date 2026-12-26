@@ -1,14 +1,17 @@
 import { Check, Gift } from "lucide-react";
 import { MISSIONS, missionProgress } from "@/lib/economy";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 export function MissionsCard({ profile, onClaim, compact }) {
+  const lang = useLang();
+  const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const list = compact ? MISSIONS.slice(0, 3) : MISSIONS;
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
       <div className="flex items-center gap-2">
         <Gift className="h-4 w-4 text-fuchsia-300" />
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/40">Missions</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/40">{t(lang, "mis_title")}</p>
       </div>
       <div className="mt-3 grid gap-2.5">
         {list.map((m) => {
@@ -20,8 +23,8 @@ export function MissionsCard({ profile, onClaim, compact }) {
             <div key={m.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-white">{m.title}</p>
-                  <p className="truncate text-xs text-white/40">{m.desc}</p>
+                  <p className="truncate text-xs font-bold text-white">{tr("mission_" + m.id, m.title)}</p>
+                  <p className="truncate text-xs text-white/40">{tr("missionDesc_" + m.id, m.desc)}</p>
                 </div>
                 <span className="shrink-0 text-xs font-bold text-amber-300">
                   {m.coins ? `+${m.coins}🪙` : ""}
@@ -54,7 +57,7 @@ export function MissionsCard({ profile, onClaim, compact }) {
                         : "bg-white/5 text-white/25",
                   )}
                 >
-                  {claimed ? <Check className="h-3 w-3" /> : "Claim"}
+                  {claimed ? <Check className="h-3 w-3" /> : t(lang, "claimBtn")}
                 </button>
               </div>
             </div>

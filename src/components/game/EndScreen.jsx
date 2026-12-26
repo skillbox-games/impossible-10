@@ -20,15 +20,14 @@ import { Mascot } from "@/components/game/Mascot";
 import { RANKS, rankFor } from "@/lib/gameData";
 import { todayKey } from "@/lib/gameLogic";
 import { rewardedRemaining } from "@/lib/rewardedAds";
-import { formatDuration, resultShareText, shareResult } from "@/lib/share";
+import { formatDuration, inviteUrl, resultShareText } from "@/lib/share";
+import { ShareSheet } from "@/components/game/ShareSheet";
 import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
-const BOSS_VICTIM = {
-  title: "Boss Victim",
-  sub: "You reached the boss. The boss reached back.",
-  color: "text-rose-300",
-};
+const BOSS_VICTIM = { min: -1, color: "text-rose-300" };
 
 export function EndScreen({
   level,
@@ -46,29 +45,20 @@ export function EndScreen({
   onPlayAgain,
   busy,
 }) {
+  const lang = useLang();
   const [cardOpen, setCardOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [shareState, setShareState] = useState("");
+  const [sheet, setSheet] = useState(false);
 
   const rank = won ? RANKS[0] : level >= 10 ? BOSS_VICTIM : rankFor(level);
+  const rankTitle = rank.min < 0 ? t3(lang, "bossVictimTitle") : t3(lang, `rank${rank.min}Title`);
+  const rankSub = rank.min < 0 ? t3(lang, "bossVictimSub") : t3(lang, `rank${rank.min}Sub`);
   const registered = isRegistered(profile);
   const videoLeft = rewardedRemaining(profile, todayKey());
 
-  const share = async () => {
-    const res = await shareResult(
-      resultShareText({
-        level,
-        score,
-        streak: bestStreak,
-        dailyStreak: profile?.daily_streak || 0,
-        won,
-        roast,
-      }),
-    );
-    if (res.method === "native") return;
-    setShareState(res.ok ? "Copied!" : "Copy failed");
-    window.setTimeout(() => setShareState(""), 2200);
-  };
+  const share = () => setSheet(true);
+  const shareText = resultShareText({ level, score, streak: bestStreak, dailyStreak: profile?.daily_streak || 0, won, roast, nickname: profile?.nickname || "" });
 
   return (
     <div
@@ -82,32 +72,32 @@ export function EndScreen({
           <>
             <div className="animate-win-glow mx-auto text-6xl">👑</div>
             <p className="mt-2 text-xs font-bold uppercase tracking-[0.34em] text-amber-300">
-              Level 10 destroyed
+              {t3(lang, "level10Destroyed")}
             </p>
             <h2 className="font-heading mt-2 text-[2.4rem] leading-[0.9] text-emerald-400 neon-text">
-              YOU ARE
-              <span className="block text-white">THE 1%</span>
+              {t3(lang, "youAre")}
+              <span className="block text-white">{t3(lang, "theOnePercent")}</span>
             </h2>
             <p className="mt-2 text-sm text-white/55">
-              Only 1% beat Level 10. You just did.
+              {t3(lang, "onlyOneDid")}
             </p>
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-              <Crown className="h-3.5 w-3.5" /> Crown of the 1% frame unlocked
+              <Crown className="h-3.5 w-3.5" /> {t3(lang, "crownUnlocked")}
             </div>
           </>
         ) : (
           <>
             <p className="text-xs font-bold uppercase tracking-[0.34em] text-white/35">
-              Run over
+              {t3(lang, "runOver")}
             </p>
             <h2 className="font-heading mt-2 text-[2.2rem] leading-[0.92] text-rose-500 neon-text">
-              YOU DIED
-              <span className="block text-[1.5rem] text-rose-200/90">AT LEVEL {level}</span>
+              {t3(lang, "youDied")}
+              <span className="block text-[1.5rem] text-rose-200/90">{t3(lang, "atLevel").replace("{n}", level)}</span>
             </h2>
             {reason && (
               <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/[0.09] p-3 text-left">
                 <p className="text-sm font-bold uppercase tracking-[0.2em] text-amber-300">
-                  Why you failed
+                  {t3(lang, "whyFailed")}
                 </p>
                 <p className="mt-1 break-words text-[13px] font-medium leading-snug text-white/90">
                   {reason}
@@ -123,13 +113,13 @@ export function EndScreen({
         )}
 
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-          <p className={cn("font-heading text-lg", rank.color)}>{rank.title}</p>
-          <p className="mt-0.5 text-sm text-white/45">{rank.sub}</p>
+          <p className={cn("font-heading text-lg", rank.color)}>{rankTitle}</p>
+          <p className="mt-0.5 text-sm text-white/45">{rankSub}</p>
 
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
-            <Mini label="Score" value={Number(score || 0).toLocaleString("en-US")} accent="text-emerald-300" />
-            <Mini label="Time" value={formatDuration(durationMs)} />
-            <Mini label="Streak" value={`×${bestStreak || 0}`} />
+            <Mini label={t3(lang, "score")} value={Number(score || 0).toLocaleString("en-US")} accent="text-emerald-300" />
+            <Mini label={t3(lang, "time")} value={formatDuration(durationMs)} />
+            <Mini label={t3(lang, "streak")} value={`×${bestStreak || 0}`} />
           </div>
         </div>
 
@@ -163,24 +153,24 @@ export function EndScreen({
         <div className="mt-4 grid gap-2.5">
           <NeonButton onClick={share} size="lg" className="w-full">
             {shareState ? <Check className="h-5 w-5" /> : <Share2 className="h-5 w-5" />}
-            {shareState || (won ? "SHARE MY CROWN" : "SHARE THIS RESULT")}
+            {shareState || (won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult"))}
           </NeonButton>
 
           {!won && (
             <NeonButton onClick={onPlayAgain} variant="danger" className="w-full">
-              <RotateCcw className="h-4 w-4" /> RETRY FROM LEVEL 1
+              <RotateCcw className="h-4 w-4" /> {t3(lang, "retryFrom1")}
             </NeonButton>
           )}
           {won && (
             <NeonButton onClick={onPlayAgain} variant="accent" className="w-full">
-              <RotateCcw className="h-4 w-4" /> PLAY AGAIN
+              <RotateCcw className="h-4 w-4" /> {t3(lang, "playAgain")}
             </NeonButton>
           )}
 
           {!won && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left">
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/35">
-                Optional revives — never required
+                {t3(lang, "optionalRevives")}
               </p>
               <button
                 onClick={() => setVideoOpen(true)}
@@ -188,7 +178,7 @@ export function EndScreen({
                 className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300 active:scale-95 disabled:opacity-40"
               >
                 <Play className="h-4 w-4" />
-                {videoLeft > 0 ? `Watch video · +1 ❤️ (${videoLeft}/5)` : "Video revive used up today"}
+                {videoLeft > 0 ? t3(lang, "watchVideo").replace("{n}", videoLeft) : t3(lang, "videoUsedUp")}
               </button>
               {reviveAvailable && (
                 <button
@@ -196,26 +186,26 @@ export function EndScreen({
                   disabled={busy}
                   className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-400/50 bg-rose-500/15 text-sm font-bold uppercase tracking-wider text-rose-200 active:scale-95 disabled:opacity-40"
                 >
-                  <Heart className="h-4 w-4" /> Revive · use Extra Life
+                  <Heart className="h-4 w-4" /> {t3(lang, "reviveExtraLife")}
                 </button>
               )}
               <p className="mt-2 text-center text-xs text-white/30">
-                Or just hit retry — every run is free and unlimited.
+                {t3(lang, "orRetry")}
               </p>
             </div>
           )}
 
           <NeonButton onClick={() => setCardOpen(true)} variant="ghost" className="w-full">
-            <Sparkles className="h-4 w-4" /> Share card image
+            <Sparkles className="h-4 w-4" /> {t3(lang, "shareCardImage")}
           </NeonButton>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <Link to="/tournament" className="btn-3d btn-gold flex h-12 w-full text-lg">🏆 PLAY A TOURNAMENT vs REAL PLAYERS</Link>
+            <Link to="/tournament" className="btn-3d btn-gold flex h-12 w-full text-lg">{t3(lang, "playTournament")}</Link>
             <NeonButton as={Link} to="/leaderboard" variant="ghost" className="w-full">
-              <Trophy className="h-4 w-4" /> Ranks
+              <Trophy className="h-4 w-4" /> {t3(lang, "ranks")}
             </NeonButton>
             <NeonButton as={Link} to="/" variant="ghost" className="w-full">
-              Home
+              {t3(lang, "home")}
             </NeonButton>
           </div>
         </div>
@@ -224,9 +214,7 @@ export function EndScreen({
           <div className="mt-4">
             <RegisterPrompt
               context={
-                won
-                  ? "Save this crown to your account, enter the tournament and win prizes."
-                  : "Keep your progress, enter the weekly tournament and win prizes."
+                won ? t3(lang, "registerWon") : t3(lang, "registerLost")
               }
             />
           </div>
@@ -234,19 +222,20 @@ export function EndScreen({
 
         <p className="mt-4 flex items-center justify-center gap-1 text-xs text-white/30">
           <Timer className="h-3 w-3" />
-          {won ? "Result saved to the leaderboard" : "Saved to the leaderboard"}
-          {registered ? " and this week's tournament." : "."}
+          {won ? t3(lang, "savedWon") : t3(lang, "savedLost")}
+          {registered ? t3(lang, "andTournament") : "."}
         </p>
       </div>
 
+      <ShareSheet open={sheet} onClose={() => setSheet(false)} text={shareText} url={inviteUrl(profile?.nickname || "")} />
       <ShareCard
         open={cardOpen}
         onClose={() => setCardOpen(false)}
         data={{
-          nickname: profile?.nickname || "Player",
+          nickname: profile?.nickname || t3(lang, "player"),
           level,
           score,
-          rank: rank.title,
+          rank: rankTitle,
           streak: bestStreak,
           dailyStreak: profile?.daily_streak || 0,
           won,

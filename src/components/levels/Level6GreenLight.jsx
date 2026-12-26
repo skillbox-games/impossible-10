@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { LevelFrame } from "./shared";
+import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t3 } from "@/lib/i18n3";
 
 // Fake flashes are NEVER green — green always means TAP.
 const FAKE_COLORS = ["#ff3b5c", "#38bdf8", "#ffd23b", "#a855f7", "#fb923c", "#f472b6"];
 
 export default function Level6GreenLight({ rng, onDone, map = 1 }) {
+  const lang = useLang();
   const LIMIT = Math.max(280, 750 - (map - 1) * 52); // generous early, tightens per map
   const startRef = useRef(performance.now());
   const greenAt = useRef(0);
@@ -13,6 +16,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
   const [phase, setPhase] = useState("wait");
   const [flash, setFlash] = useState(null);
   const [reaction, setReaction] = useState(null);
+  const [greenKey, setGreenKey] = useState(0);
 
   useEffect(() => {
     const timers = [];
@@ -28,7 +32,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
       window.setTimeout(() => {
         setFlash(null);
         setPhase("green");
-        greenAt.current = performance.now();
+        greenAt.current = performance.now(); setGreenKey((k) => k + 1);
       }, t + 320),
     );
     return () => timers.forEach((id) => window.clearTimeout(id));
@@ -40,27 +44,29 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
+  const greenRemaining = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green", greenKey);
   const tap = () => {
     if (doneRef.current) return;
     if (phase !== "green") {
       setPhase("early");
       finish(
         false,
-        "Too early! That flash was NOT green. WAIT… and tap only when the whole screen turns GREEN.",
+        t3(lang, "l6FailEarly"),
       );
       return;
     }
     const ms = performance.now() - greenAt.current;
     setReaction(ms);
     setPhase("done");
-    if (ms > LIMIT) finish(false, `You tapped on green, but ${Math.round(ms)}ms was too slow — tap within ${LIMIT}ms next time.`);
+    if (ms > LIMIT) finish(false, t3(lang, "l6FailSlow").replace("{x}", Math.round(ms)).replace("{y}", LIMIT));
     else finish(true);
   };
 
   const bg = phase === "green" ? "#00e58a" : flash;
 
   return (
-    <LevelFrame prompt="✋ WAIT… TAP on GREEN!" sub={`Do NOT tap on red/blue/yellow flashes. When it turns GREEN, tap within ${LIMIT}ms.`}>
+    <LevelFrame prompt={t3(lang, "l6Prompt")} sub={t3(lang, "l6Sub").replace("{n}", LIMIT)}>
+      {phase === "green" && <TimerBar remaining={greenRemaining} total={LIMIT} className="mb-3" />}
       <button
         onClick={tap}
         disabled={phase === "done"}
@@ -74,12 +80,12 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
       >
         <span className="text-outline-sm text-5xl font-extrabold uppercase tracking-tight">
           {phase === "green"
-            ? "🟢 TAP NOW!"
+            ? t3(lang, "tapNow")
             : phase === "early"
-              ? "✋ TOO EARLY!"
+              ? t3(lang, "tooEarly")
               : phase === "done"
-                ? "✅ NICE!"
-                : "✋ WAIT…"}
+                ? t3(lang, "niceBang")
+                : t3(lang, "wait")}
         </span>
         <span
           className={cn(
@@ -88,12 +94,12 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
           )}
         >
           {phase === "green"
-            ? "NOW"
+            ? t3(lang, "now")
             : phase === "early"
-              ? "You tapped a lie"
+              ? t3(lang, "tappedLie")
               : phase === "done"
-                ? `${Math.round(reaction || 0)} ms reaction`
-                : "do NOT tap yet"}
+                ? t3(lang, "reactionMs").replace("{n}", Math.round(reaction || 0))
+                : t3(lang, "doNotTap")}
         </span>
         {phase === "wait" && (
           <span className="absolute bottom-6 text-2xl opacity-40">🫥</span>
@@ -101,7 +107,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
       </button>
       {phase === "done" && reaction && (
         <p className="animate-pop-in mt-4 text-center text-sm text-emerald-300">
-          {reaction < 300 ? "Inhuman. Respect." : reaction < 550 ? "Sharp reflexes." : "You hesitated. It counted."}
+          {reaction < 300 ? t3(lang, "inhuman") : reaction < 550 ? t3(lang, "sharpReflexes") : t3(lang, "hesitated")}
         </p>
       )}
     </LevelFrame>

@@ -27,14 +27,16 @@ export const Route = createFileRoute("/_app/shop")({
 });
 
 const TABS = [
-  { id: "power", label: "Power-Ups" },
-  { id: "style", label: "Skins & Style" },
-  { id: "cards", label: "🎴 Cards" },
-  { id: "premium", label: "Premium" },
+  { id: "power", labelKey: "shop_tabPower" },
+  { id: "style", labelKey: "shop_tabStyle" },
+  { id: "cards", labelKey: "cards" },
+  { id: "premium", labelKey: "shop_tabPremium" },
 ];
 
 function ShopPage() {
   const lang = useLang();
+  const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
+  const itemName = (item) => tr("item_" + item.id, item.name);
   const { profile, buyItem, equip, spend, addCurrency, addItem, grantCosmetic } = useProfile();
   const [tab, setTab] = useState("power");
   const [busy, setBusy] = useState(false);
@@ -47,50 +49,47 @@ function ShopPage() {
     const res = await buyItem(item);
     setBusy(false);
     if (res.ok) {
-      toast.success(`${item.name} unlocked`);
+      toast.success(t(lang, "shop_unlocked").replace("{name}", itemName(item)));
     } else if (res.reason === "funds") {
-      toast.error("Not enough currency", {
-        description:
-          res.field === "gems"
-            ? "Earn gems from milestones, tournaments and chests."
-            : "Play runs, finish missions and claim daily rewards for coins.",
+      toast.error(t(lang, "shop_notEnoughCurrency"), {
+        description: res.field === "gems" ? t(lang, "shop_earnGems") : t(lang, "shop_earnCoins"),
       });
     } else if (res.reason === "owned") {
-      toast("You already own that");
+      toast(t(lang, "shop_alreadyOwn"));
     } else if (res.reason === "locked") {
-      toast.error("Buy the previous heart tier first");
+      toast.error(t(lang, "shop_buyPrevTier"));
     } else {
-      toast.error("That item can't be bought here");
+      toast.error(t(lang, "shop_cantBuy"));
     }
   };
 
   const handleEquip = async (item) => {
     await equip(item);
-    toast.success(`${item.name} equipped`);
+    toast.success(t(lang, "shop_equippedToast").replace("{name}", itemName(item)));
   };
 
   const roll = async () => {
     const ok = await spend({ coins: chestPrice });
     if (!ok) {
-      toast.error("Not enough coins for a chest");
-      return { icon: "🪙", title: "No coins", sub: "" };
+      toast.error(t(lang, "shop_notEnoughCoinsChest"));
+      return { icon: "🪙", title: t(lang, "shop_noCoins"), sub: "" };
     }
     const r = rollChest();
     if (r.type === "coins") {
       await addCurrency({ coins: r.amount });
-      return { icon: "🪙", title: `+${r.amount} coins`, sub: "Straight back into your pocket." };
+      return { icon: "🪙", title: t(lang, "shop_plusCoins").replace("{n}", r.amount), sub: t(lang, "shop_chestCoinsSub") };
     }
     if (r.type === "gems") {
       await addCurrency({ gems: r.amount });
-      return { icon: "💎", title: `+${r.amount} gems`, sub: "Rare drop. Don't spend it all at once." };
+      return { icon: "💎", title: t(lang, "shop_plusGems").replace("{n}", r.amount), sub: t(lang, "shop_chestGemsSub") };
     }
     if (r.type === "powerup") {
       const item = SHOP_INDEX[r.id];
       await addItem(item.field, 1);
-      return { icon: item.icon, title: item.name, sub: "Added to your inventory." };
+      return { icon: item.icon, title: itemName(item), sub: t(lang, "shop_addedInventory") };
     }
     await grantCosmetic(r.id);
-    return { icon: "🎨", title: r.name, sub: "New cosmetic unlocked." };
+    return { icon: "🎨", title: tr("item_" + r.id, r.name), sub: t(lang, "shop_newCosmetic") };
   };
 
   return (
@@ -99,30 +98,30 @@ function ShopPage() {
         <div className="animate-bounce-soft relative text-5xl">🛍️</div>
         <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">🛒 {t(lang, "shop")}</h1>
         <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
-          Coins and gems only. No real money, no cards.
+          {t(lang, "shop_headerSub")}
         </p>
       </header>
 
       <DiscountBanner profile={profile} className="mt-4" />
 
       <div className="mt-4 flex gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">
-        {TABS.map((t) => (
+        {TABS.map((tb) => (
           <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
+            key={tb.id}
+            onClick={() => setTab(tb.id)}
             className={cn(
               "flex-1 rounded-lg px-2 py-2 text-sm font-bold uppercase tracking-wider transition-colors",
-              tab === t.id ? "bg-white text-[#0a0714]" : "text-white/50",
+              tab === tb.id ? "bg-white text-[#0a0714]" : "text-white/50",
             )}
           >
-            {t.label}
+            {tb.id === "cards" ? "🎴 " : ""}{t(lang, tb.labelKey)}
           </button>
         ))}
       </div>
 
       {isDiscountActive(profile) && (
         <p className="mt-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-300">
-          Registration discount applied to every price below
+          {t(lang, "shop_discountApplied")}
         </p>
       )}
 
@@ -158,9 +157,9 @@ function ShopPage() {
 
       {tab === "style" && (
         <div className="mt-4 grid gap-5">
-          <Section title="Themes" note="Changes the whole app glow." items={SKINS} {...{ profile, handleBuy, handleEquip, busy }} />
-          <Section title="Avatar frames" items={FRAMES} {...{ profile, handleBuy, handleEquip, busy }} />
-          <Section title="Victory effects" note="Confetti style on a win." items={EFFECTS} {...{ profile, handleBuy, handleEquip, busy }} />
+          <Section title={t(lang, "shop_themes")} note={t(lang, "shop_themesNote")} items={SKINS} {...{ profile, handleBuy, handleEquip, busy }} />
+          <Section title={t(lang, "shop_frames")} items={FRAMES} {...{ profile, handleBuy, handleEquip, busy }} />
+          <Section title={t(lang, "shop_effects")} note={t(lang, "shop_effectsNote")} items={EFFECTS} {...{ profile, handleBuy, handleEquip, busy }} />
         </div>
       )}
 
@@ -168,11 +167,10 @@ function ShopPage() {
         <div className="mt-4 grid gap-3">
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] p-4">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
-              Coming soon
+              {t(lang, "shop_comingSoon")}
             </p>
             <p className="mt-1 text-xs text-white/60">
-              Real-money packs are switched off for now — they need payment setup that isn't
-              enabled. Nothing here charges you, and the game never asks for card details.
+              {t(lang, "shop_premiumNote")}
             </p>
           </div>
           {PREMIUM_PACKS.map((pack) => (
@@ -181,13 +179,13 @@ function ShopPage() {
               className={cn("rounded-2xl border border-white/12 bg-gradient-to-br p-4", pack.accent)}
             >
               <div className="flex items-center justify-between">
-                <p className="font-heading text-lg text-white">{pack.name}</p>
+                <p className="font-heading text-lg text-white">{tr("premium_" + pack.id, pack.name)}</p>
                 <span className="text-sm font-bold text-white/70">{pack.price}</span>
               </div>
               <ul className="mt-2 grid gap-1">
-                {pack.perks.map((perk) => (
+                {pack.perks.map((perk, i) => (
                   <li key={perk} className="text-sm text-white/55">
-                    • {perk}
+                    • {tr("premiumPerk_" + pack.id + "_" + i, perk)}
                   </li>
                 ))}
               </ul>
@@ -195,12 +193,12 @@ function ShopPage() {
                 disabled
                 className="mt-3 h-10 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/35"
               >
-                Coming soon
+                {t(lang, "shop_comingSoon")}
               </button>
             </div>
           ))}
           <p className="pb-2 text-center text-xs text-white/30">
-            Chests and tournaments use game currency only — never real money.
+            {t(lang, "shop_premiumFooter")}
           </p>
         </div>
       )}
