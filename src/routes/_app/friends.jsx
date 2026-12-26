@@ -102,7 +102,7 @@ function FriendsPage() {
     markChallengePlayed(ch.code); // single-use: burned at accept, quit or not
     saveSocial({ pendingChallenge: { code: ch.code, from: ch.from, stake: ch.stake, target: ch.target, acceptor: profile.nickname, verified: true } });
     toast.success(t2(lang, "matchedVs", { name: ch.from, a: ch.target, b: ch.stake * 2 }));
-    navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+    navigate({ to: "/play", search: { nick: profile.nickname, map: 1 } }); // fair: Map 1 for both sides
   };
 
   const copy = async (text, msg) => {
@@ -169,7 +169,7 @@ function FriendsPage() {
       markChallengePlayed(ch.code); // burned at accept: quit/reload cannot replay
       saveSocial({ pendingChallenge: { ...ch, acceptor: profile.nickname, verified } });
       toast.success(t2(lang, "battleOn", { a: ch.target, b: ch.stake * 2 }));
-      navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+      navigate({ to: "/play", search: { nick: profile.nickname, map: 1 } }); // fair: Map 1 for both sides
     } finally { setChallengeBusy(false); }
   };
 

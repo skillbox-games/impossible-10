@@ -112,7 +112,7 @@ function TournamentPage() {
       },
     });
     toast(t2(lang, "matchToast", { round: t2(lang, "round_" + standing.round), name: standing.opponent?.nickname || "???" }));
-    navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+    navigate({ to: "/play", search: { nick: profile.nickname, map: 1 } }); // fair: Map 1 for both sides
   };
 
   const roadClaimRef = useRef(new Set());
