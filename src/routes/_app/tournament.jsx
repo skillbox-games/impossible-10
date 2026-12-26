@@ -249,7 +249,16 @@ function TournamentPage() {
           </p>
         )}
         {standing.state === "champion" && (
-          <p className="mt-4 text-center font-heading text-2xl font-extrabold text-amber-300 text-outline">👑 YOU ARE THE CHAMPION!</p>
+          <div className="mt-4 text-center">
+            <p className="font-heading text-2xl font-extrabold text-amber-300 text-outline">👑 YOU ARE THE CHAMPION!</p>
+            <button onClick={async () => {
+                const text = `👑 I won the ${def.name} in IMPOSSIBLE 10! Think you can beat me? ${window.location.origin}${window.location.pathname}#/tournament`;
+                try {
+                  if (navigator.share) await navigator.share({ title: "IMPOSSIBLE 10 Champion", text });
+                  else { await navigator.clipboard.writeText(text); toast.success("Champion post copied!"); }
+                } catch { /* user cancelled */ }
+              }} className="btn-3d btn-gold mt-3 px-8 py-3 text-lg">📣 SHARE MY WIN</button>
+          </div>
         )}
         {standing.state === "eliminated" && (
           <p className="mt-4 text-center font-heading text-lg font-extrabold text-white text-outline-sm">
