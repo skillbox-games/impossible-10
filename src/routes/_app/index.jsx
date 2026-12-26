@@ -15,7 +15,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, prettyDate, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
-import { leagueFor } from "@/lib/tournaments";
+import { TROPHY_ROAD, leagueFor } from "@/lib/tournaments";
 import { activeEvent, dailyQuests } from "@/lib/economy";
 import { cn } from "@/lib/utils";
 
@@ -239,6 +239,21 @@ function HomePage() {
           <span className="relative z-10 block text-[11px] font-bold text-white/90">{profile?.trophies || 0} 🏆 league</span>
         </Link>
       </section>
+
+      {profile && (() => {
+        const next = TROPHY_ROAD.find((r) => (profile.trophies || 0) < r.at);
+        if (!next) return null;
+        return (
+          <Link to="/tournament" className="panel-dark mx-auto mt-4 flex max-w-md items-center gap-3 p-3.5">
+            <span className="text-3xl">🏆</span>
+            <span className="min-w-0 flex-1">
+              <span className="font-heading block font-extrabold text-white text-outline-sm">Next Trophy Road reward: {next.label}</span>
+              <span className="block text-sm font-bold text-white/70">{next.at - (profile.trophies || 0)} trophies to go — win a tournament!</span>
+            </span>
+            <span className="text-2xl">›</span>
+          </Link>
+        );
+      })()}
 
       {/* equipped cards */}
       <section className="panel-dark mx-auto mt-5 max-w-md p-4">
