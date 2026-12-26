@@ -41,6 +41,9 @@ contact: { title: "التواصل والإبلاغ (ملخص)", sections: [
 ["التواصل", "البريد: {contact} — للأسئلة وطلبات الخصوصية والبيانات وحذف الحساب وتقارير الأخطاء والغش وحقوق النشر والسلامة."],
 ["الإبلاغ عن مشكلة", "اذكر اسمك المستعار والجهاز والمتصفح وما حدث والمستوى أو الشاشة، ولقطة شاشة إن أمكن. لا ترسل أبدًا كلمات مرور أو رموز تسجيل دخول؛ لن نطلبها أبدًا."],
 ["الرد", "نقرأ التقارير ونصلح المشكلات الحقيقية. لا يُنشر عنوان بريدي تجاري؛ البريد الإلكتروني هو قناة التواصل."]] },
+accessibility: { title: "بيان إمكانية الوصول (ملخص)", sections: [
+["♿", "ما يعمل اليوم: اللعب بلوحة المفاتيح (Tab وEnter والمسافة والأسهم ومفاتيح 1–9 للاختيار)، مؤشر تركيز واضح، تسميات لقارئات الشاشة على الأزرار والروابط، تقليل الحركة من إعدادات الجهاز أو اللعبة، خيار نص كبير في الإعدادات يُحفظ على الجهاز، أهداف لمس لا تقل عن 44 بكسل، وروابط تخطٍّ إلى المحتوى. النصوص الرئيسية فُحص تباينها مقابل الخلفيات الداكنة للعبة."],
+["⚠️", "حدود معروفة بصدق: بعض المستويات تعتمد على سرعة رد الفعل أو الألوان أو الإيموجي، وهي بصرية بطبيعتها وقد لا تعمل جيدًا مع قارئ الشاشة وحده. هذا البيان وصف لما بنيناه، وليس ادعاء امتثال قانوني أو شهادة WCAG. وجدت عائقًا؟ راسلنا على {contact} وسنحاول إصلاحه."]] },
 },
 ru: {
 privacy: { title: "Политика конфиденциальности (краткая версия)", sections: [
@@ -65,6 +68,9 @@ contact: { title: "Контакт и сообщения (краткая верс
 ["Контакт", "Email: {contact} — вопросы, запросы о конфиденциальности и данных, удаление аккаунта, сообщения об ошибках и читах, авторских правах и безопасности."],
 ["Сообщить о проблеме", "Укажите ник, устройство и браузер, что произошло, уровень или экран и, если возможно, скриншот. Никогда не отправляйте пароли или коды входа: мы никогда их не попросим."],
 ["Ответ", "Мы читаем сообщения и исправляем настоящие проблемы. Почтовый адрес бизнеса не публикуется; канал связи — email."]] },
+accessibility: { title: "Заявление о доступности (краткая версия)", sections: [
+["♿", "Что работает сейчас: игра с клавиатуры (Tab, Enter, пробел, стрелки и клавиши 1–9 для выбора), видимый фокус, подписи для программ чтения с экрана у кнопок и ссылок, уменьшение движения из настроек устройства или игры, крупный текст в Настройках (сохраняется на устройстве), цели касания не меньше 44 px и ссылка «перейти к содержимому». Контраст основного текста проверен на тёмных фонах игры."],
+["⚠️", "Честные ограничения: часть уровней зависит от скорости реакции, цветов или эмодзи — они визуальны по природе и могут плохо работать только с программой чтения с экрана. Это заявление описывает сделанное и не является заявлением о юридическом соответствии или сертификате WCAG. Нашли барьер? Напишите на {contact} — постараемся исправить."]] },
 },
 es: {
 privacy: { title: "Política de privacidad (resumen)", sections: [
@@ -89,6 +95,9 @@ contact: { title: "Contacto e informes (resumen)", sections: [
 ["Contacto", "Correo: {contact} — preguntas, solicitudes de privacidad y datos, eliminación de cuenta, informes de errores o trampas y asuntos de derechos de autor o seguridad."],
 ["Informar de un problema", "Incluye tu apodo, dispositivo y navegador, qué pasó, nivel o pantalla y una captura si es posible. Nunca envíes contraseñas ni códigos de acceso: nunca te los pediremos."],
 ["Respuesta", "Leemos los informes y corregimos los problemas reales. No se publica ninguna dirección postal comercial; el correo es el canal de contacto."]] },
+accessibility: { title: "Declaración de accesibilidad (resumen)", sections: [
+["♿", "Qué funciona hoy: juego con teclado (Tab, Enter, espacio, flechas y teclas 1–9 para elegir), foco visible, etiquetas para lectores de pantalla en botones y enlaces, reducción de movimiento desde los ajustes del dispositivo o del juego, texto grande en Ajustes (se guarda en el dispositivo), objetivos táctiles de al menos 44 px y enlace para saltar al contenido. El contraste del texto principal se comprobó sobre los fondos oscuros del juego."],
+["⚠️", "Límites honestos: algunos niveles dependen de reflejos, colores o emojis; son visuales por naturaleza y pueden no funcionar bien solo con un lector de pantalla. Esta declaración describe lo construido; no es una afirmación de cumplimiento legal ni una certificación WCAG. ¿Encontraste una barrera? Escribe a {contact} e intentaremos corregirla."]] },
 },
 pt: {
 privacy: { title: "Política de Privacidade (resumo)", sections: [
@@ -113,6 +122,9 @@ contact: { title: "Contato e relatos (resumo)", sections: [
 ["Contato", "E-mail: {contact} — dúvidas, pedidos de privacidade e dados, exclusão de conta, relatos de bugs ou trapaças e questões de direitos autorais ou segurança."],
 ["Relatar um problema", "Inclua seu apelido, dispositivo e navegador, o que aconteceu, nível ou tela e uma captura de tela, se possível. Nunca envie senhas nem códigos de acesso: nunca vamos pedi-los."],
 ["Resposta", "Lemos os relatos e corrigimos problemas reais. Nenhum endereço postal comercial é publicado; o e-mail é o canal de contato."]] },
+accessibility: { title: "Declaração de acessibilidade (resumo)", sections: [
+["♿", "O que funciona hoje: jogo pelo teclado (Tab, Enter, espaço, setas e teclas 1–9 para escolher), foco visível, rótulos para leitores de tela em botões e links, redução de movimento pelas configurações do dispositivo ou do jogo, texto grande em Configurações (salvo no dispositivo), alvos de toque de pelo menos 44 px e link para pular ao conteúdo. O contraste do texto principal foi verificado sobre os fundos escuros do jogo."],
+["⚠️", "Limites honestos: alguns níveis dependem de reflexos, cores ou emojis; são visuais por natureza e podem não funcionar bem só com leitor de tela. Esta declaração descreve o que construímos; não é uma afirmação de conformidade legal nem certificação WCAG. Encontrou uma barreira? Escreva para {contact} e tentaremos corrigir."]] },
 },
 fr: {
 privacy: { title: "Politique de confidentialité (résumé)", sections: [
@@ -137,6 +149,9 @@ contact: { title: "Contact et signalements (résumé)", sections: [
 ["Contact", "E-mail : {contact} — questions, demandes de confidentialité et de données, suppression de compte, signalements de bugs ou de triche, droits d'auteur ou sécurité."],
 ["Signaler un problème", "Indique ton pseudo, ton appareil et ton navigateur, ce qui s'est passé, le niveau ou l'écran et une capture d'écran si possible. N'envoie jamais de mots de passe ni de codes de connexion : nous ne te les demanderons jamais."],
 ["Réponse", "Nous lisons les signalements et corrigeons les vrais problèmes. Aucune adresse postale commerciale n'est publiée ; l'e-mail est le canal de contact."]] },
+accessibility: { title: "Déclaration d'accessibilité (résumé)", sections: [
+["♿", "Ce qui fonctionne aujourd'hui : jeu au clavier (Tab, Entrée, espace, flèches et touches 1–9 pour choisir), focus visible, étiquettes pour lecteurs d'écran sur les boutons et liens, réduction des animations depuis les réglages de l'appareil ou du jeu, texte agrandi dans les Réglages (enregistré sur l'appareil), cibles tactiles d'au moins 44 px et lien d'accès direct au contenu. Le contraste du texte principal a été vérifié sur les fonds sombres du jeu."],
+["⚠️", "Limites honnêtes : certains niveaux reposent sur les réflexes, les couleurs ou les emojis ; ils sont visuels par nature et peuvent mal fonctionner avec un lecteur d'écran seul. Cette déclaration décrit ce que nous avons construit ; ce n'est ni une affirmation de conformité légale ni une certification WCAG. Un obstacle ? Écris à {contact}, nous essaierons de le corriger."]] },
 },
 de: {
 privacy: { title: "Datenschutzerklärung (Kurzfassung)", sections: [
@@ -161,6 +176,9 @@ contact: { title: "Kontakt und Meldungen (Kurzfassung)", sections: [
 ["Kontakt", "E-Mail: {contact} – Fragen, Datenschutz- und Datenanfragen, Kontolöschung, Bug- und Schummelberichte, Urheberrecht oder Sicherheit."],
 ["Problem melden", "Gib Spitzname, Gerät und Browser, was passiert ist, Level oder Bildschirm und wenn möglich einen Screenshot an. Sende nie Passwörter oder Anmeldecodes – wir fragen nie danach."],
 ["Antwort", "Wir lesen Meldungen und beheben echte Probleme. Es wird keine geschäftliche Postadresse veröffentlicht; E-Mail ist der Kontaktkanal."]] },
+accessibility: { title: "Erklärung zur Barrierefreiheit (Zusammenfassung)", sections: [
+["♿", "Was heute funktioniert: Spielen mit der Tastatur (Tab, Enter, Leertaste, Pfeile und Tasten 1–9 zum Auswählen), sichtbarer Fokus, Beschriftungen für Screenreader an Buttons und Links, reduzierte Bewegung über Geräte- oder Spieleinstellungen, große Schrift in den Einstellungen (auf dem Gerät gespeichert), Touch-Ziele von mindestens 44 px und ein Link zum Überspringen zum Inhalt. Der Kontrast der Haupttexte wurde auf den dunklen Spielhintergründen geprüft."],
+["⚠️", "Ehrliche Grenzen: Manche Level hängen von Reaktion, Farben oder Emojis ab; sie sind von Natur aus visuell und funktionieren mit einem Screenreader allein möglicherweise schlecht. Diese Erklärung beschreibt das Gebaute und ist keine Behauptung rechtlicher Konformität oder WCAG-Zertifizierung. Barriere gefunden? Schreib an {contact} — wir versuchen, sie zu beheben."]] },
 },
 hi: {
 privacy: { title: "प्राइवेसी पॉलिसी (सारांश)", sections: [
@@ -185,6 +203,9 @@ contact: { title: "संपर्क और रिपोर्ट (सारा
 ["संपर्क", "ईमेल: {contact} — सवाल, प्राइवेसी और डेटा माँग, अकाउंट हटाना, बग या धोखाधड़ी रिपोर्ट, कॉपीराइट या सुरक्षा चिंताएँ।"],
 ["समस्या बताओ", "अपना निकनेम, डिवाइस और ब्राउज़र, क्या हुआ, लेवल या स्क्रीन और हो सके तो स्क्रीनशॉट शामिल करो। पासवर्ड या साइन-इन कोड कभी न भेजो — हम कभी नहीं माँगेंगे।"],
 ["जवाब", "हम रिपोर्ट पढ़ते हैं और असली समस्याएँ ठीक करते हैं। कोई व्यावसायिक डाक पता प्रकाशित नहीं है; ईमेल ही संपर्क माध्यम है।"]] },
+accessibility: { title: "एक्सेसिबिलिटी स्टेटमेंट (सारांश)", sections: [
+["♿", "आज क्या काम करता है: कीबोर्ड से खेल (Tab, Enter, स्पेस, तीर और चुनने के लिए 1–9 कुंजियाँ), दिखने वाला फ़ोकस, बटनों और लिंक पर स्क्रीन रीडर लेबल, डिवाइस या गेम सेटिंग से कम मोशन, सेटिंग में बड़ा टेक्स्ट (डिवाइस पर सेव), कम से कम 44 px टच टारगेट और कंटेंट पर जाने का लिंक। मुख्य टेक्स्ट का कंट्रास्ट गेम की गहरी पृष्ठभूमि पर जाँचा गया है।"],
+["⚠️", "ईमानदार सीमाएँ: कुछ लेवल रिफ़्लेक्स, रंगों या इमोजी पर निर्भर हैं; वे स्वभाव से दृश्य हैं और केवल स्क्रीन रीडर से ठीक से काम नहीं कर सकते। यह स्टेटमेंट बनाए गए काम का विवरण है, कानूनी अनुपालन का दावा या WCAG प्रमाणन नहीं। कोई बाधा मिली? {contact} पर लिखें, हम ठीक करने की कोशिश करेंगे।"]] },
 },
 tr: {
 privacy: { title: "Gizlilik Politikası (özet)", sections: [
@@ -209,5 +230,8 @@ contact: { title: "İletişim ve Bildirim (özet)", sections: [
 ["İletişim", "E-posta: {contact} — sorular, gizlilik ve veri istekleri, hesap silme, hata veya hile bildirimleri, telif hakkı veya güvenlik endişeleri."],
 ["Sorun bildir", "Takma adını, cihazını ve tarayıcını, ne olduğunu, seviyeyi veya ekranı ve mümkünse ekran görüntüsünü ekle. Asla şifre veya giriş kodu gönderme; bunları asla istemeyiz."],
 ["Yanıt", "Bildirimleri okur ve gerçek sorunları düzeltiriz. Ticari posta adresi yayımlanmaz; iletişim kanalı e-postadır."]] },
+accessibility: { title: "Erişilebilirlik bildirimi (özet)", sections: [
+["♿", "Bugün çalışanlar: klavyeyle oyun (Tab, Enter, boşluk, oklar ve seçmek için 1–9 tuşları), görünür odak, düğme ve bağlantılarda ekran okuyucu etiketleri, cihaz veya oyun ayarlarından azaltılmış hareket, Ayarlar'da büyük metin (cihazda saklanır), en az 44 px dokunma hedefleri ve içeriğe atlama bağlantısı. Ana metinlerin kontrastı oyunun koyu arka planlarında kontrol edildi."],
+["⚠️", "Dürüst sınırlar: bazı seviyeler reflekse, renklere veya emojilere dayanır; doğası gereği görseldir ve yalnızca ekran okuyucuyla iyi çalışmayabilir. Bu bildirim yaptıklarımızı anlatır; yasal uyum iddiası veya WCAG sertifikası değildir. Bir engel buldun mu? {contact} adresine yaz, düzeltmeye çalışalım."]] },
 },
 };

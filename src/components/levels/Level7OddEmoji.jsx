@@ -67,6 +67,9 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
         {Array.from({ length: board.total }).map((_, i) => (
           <button
             key={`${round}-${i}`}
+            data-kbd
+            {...(i < 9 ? { "aria-keyshortcuts": String(i + 1) } : {})}
+            aria-label={`${i === board.oddIndex ? board.odd : board.base} ${i + 1}`}
             onClick={() => tap(i)}
             className={cn(
               "flex aspect-square items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]",

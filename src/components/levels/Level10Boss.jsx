@@ -80,8 +80,8 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {q.options.map((c) => (
-          <button key={c.name} onClick={() => pickColor(c)}
+        {q.options.map((c, i) => (
+          <button key={c.name} data-kbd aria-keyshortcuts={String(i + 1)} onClick={() => pickColor(c)}
             className={cn("font-heading h-[clamp(2.4rem,6.5dvh,3.25rem)] rounded-xl border-2 bg-white/[0.04] text-sm transition-transform active:scale-95", hit === c.name && "animate-shake opacity-60")}
             style={{ borderColor: c.hex, color: c.hex }}>
             {t3(lang, `color${c.name}`)}
@@ -89,8 +89,8 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
         ))}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        {q.decoys.map((d) => (
-          <button key={d} onClick={() => tapDecoy(d)}
+        {q.decoys.map((d, i) => (
+          <button key={d} data-kbd aria-keyshortcuts={String(q.options.length + i + 1)} onClick={() => tapDecoy(d)}
             className="font-heading h-[clamp(2rem,5.5dvh,2.6rem)] rounded-xl border border-dashed border-amber-400/40 bg-amber-400/[0.07] text-sm uppercase tracking-wider text-amber-300/80 transition-transform active:scale-95">
             {t3(lang, `decoy${d}`)}
           </button>

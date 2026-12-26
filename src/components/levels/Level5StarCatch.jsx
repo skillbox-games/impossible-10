@@ -88,6 +88,8 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
           return (
             <button
               key={cell}
+              data-kbd
+              {...(cell < 9 ? { "aria-keyshortcuts": String(cell + 1) } : {})}
               onClick={() => tap(cell)}
               aria-label={tile ? t3(lang, tile.kind) : t3(lang, "empty")}
               className={cn(

@@ -132,7 +132,7 @@ export function EndScreen({
               {t2(lang, "newBest")}
             </p>
           )}
-          <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">{t4(lang, "run_grid")}</p>
+          <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-white/75">{t4(lang, "run_grid")}</p>
           <p className="mt-0.5 text-xl leading-none tracking-[0.18em]" dir="ltr" aria-hidden="true">{emojiGrid(level, won)}</p>
           {!won && prevBestScore > score && score > 0 && (
             <p className="mt-2 text-sm font-black text-amber-300">{t4(lang, "end_toBeatBest", { n: (prevBestScore - score + 1).toLocaleString("en-US") })}</p>

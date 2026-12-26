@@ -47,6 +47,13 @@ contact:{en:{title:"CONTACT & REPORT",sections:[
 ["Report a problem","Include: your nickname, device/browser, what happened, level/screen, and a screenshot if possible. Never send passwords or sign-in codes — we will never ask for them."],
 ["Response","We read reports and fix real issues. No business postal address is published; email is the contact channel."]]},
 he:{title:"יצירת קשר (תקציר)",sections:[["מייל",CONTACT+" — שאלות, מחיקת מידע, באגים ודיווחים. לא לשלוח סיסמאות/קודים."]]}},
+accessibility:{en:{title:"ACCESSIBILITY STATEMENT",sections:[
+["Our aim","TRAP TOWN 10 should be playable by as many people as possible. This statement describes, honestly, what we have built so far and where the game still falls short. It is not a claim of legal compliance, WCAG certification or approval by any authority."],
+["What works today","• Keyboard play: Tab/Shift+Tab moves, Enter/Space activates, arrow keys move between choices, number keys 1–9 pick a choice in choice levels, Space taps in the timing/reaction levels, and digits/Backspace work in the memory-code level.\n• Visible focus: a high-contrast double ring shows where keyboard focus is.\n• Screen readers: icon buttons and links have text labels, dialogs are labelled, the timer/progress/lives are announced as values, and pages set language and direction (including RTL).\n• Reduced motion: the game honours your device's prefers-reduced-motion setting and the Animations toggle in Settings — confetti, shaking and decorative animation turn off.\n• Large text: Settings → Large text makes text bigger across the game and is remembered on this device (and in your profile when signed in).\n• Touch targets are at least 44px for main controls, and there is a skip-to-content link.\n• Contrast: main text colours were checked against the game's dark panels (body text at least 4.5:1 on panels; large button text at least 4.5:1 after the v22.4 darkening)."],
+["Known limits","Some traps are visual or reflex-based by design: the colour-word levels (2 and 10), the odd-emoji level (7), the star-catch grid (5) and the reaction/timing levels (1 and 6) may be hard or impossible with a screen reader alone or with limited reaction speed, and timers cannot be extended. Emoji and shape choices are labelled, but the label can reveal the answer in the odd-one-out level. We have not done a full screen-reader playthrough of every screen, and the non-English versions of this statement are summaries."],
+["Feedback","Found a barrier, or need the game in another format? Email "+CONTACT+" with your device, browser and what happened. We read reports and fix real barriers where we can; we cannot promise a fix date."],
+["Review","We revisit accessibility as the game changes and update this page (with its date) when support materially changes."]]},
+he:{title:"הצהרת נגישות (תקציר)",sections:[["מה עובד היום","משחק במקלדת (Tab, Enter, רווח, חצים ומקשי 1–9 לבחירה), סימון פוקוס ברור, תוויות לקוראי מסך בכפתורים ובקישורים, הפחתת תנועה מהגדרות המכשיר או מהמשחק, טקסט גדול בהגדרות שנשמר במכשיר, יעדי מגע של 44px לפחות וקישור דילוג לתוכן. ניגודיות הטקסט העיקרי נבדקה על הפאנלים הכהים של המשחק."],["מגבלות ידועות","חלק מהשלבים מבוססים על צבעים, אימוג'י או מהירות תגובה ועשויים להיות קשים או בלתי אפשריים עם קורא מסך בלבד, ואי אפשר להאריך את הטיימרים. ההצהרה מתארת את מה שבנינו ואינה טענת עמידה בחוק או אישור WCAG. מצאת חסם? כתוב ל-"+CONTACT+" וננסה לתקן."]]}},
 };
 
 // Merge the 8 summary translations into each page (en/he defined above).
@@ -68,7 +75,7 @@ export function LegalPage({ page }) {
   const d = PAGES[page][lang] || PAGES[page].en;
   const ui = uiFor(lang);
   const updated = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(UPDATED);
-  return <article dir={dirFor(lang)} lang={lang} className="pb-6 text-[13px] leading-relaxed text-white/65">
+  return <article dir={dirFor(lang)} lang={lang} className="panel-dark p-4 pb-6 text-sm leading-relaxed text-white/85 sm:p-5">
     <header className="text-center"><p className="text-xs font-bold uppercase tracking-[0.3em] text-white/70">{ui.legal} · {updated}</p>
     <h1 className="font-heading mt-1 text-2xl text-white">{d.title}</h1>
     <div className="mt-3 flex flex-wrap justify-center gap-1.5">
@@ -79,7 +86,7 @@ export function LegalPage({ page }) {
     </div></header>
     {d.sections.map(([t, b]) => <section key={t} className="mt-5"><h2 className="font-heading text-sm uppercase tracking-[0.14em] text-white">{t}</h2>
       {fill(b).split("\n").map((line, i) => <p key={i} className="mt-1.5 whitespace-pre-line">{line}</p>)}</section>)}
-    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/70">{ui.contact}: <span dir="ltr">{CONTACT}</span></p>
+    <p className="mt-6 rounded-xl border border-white/15 bg-white/[0.05] p-3 text-sm text-white/85">{ui.contact}: <span dir="ltr">{CONTACT}</span></p>
   </article>;
 }
 export function CookieConsent() {

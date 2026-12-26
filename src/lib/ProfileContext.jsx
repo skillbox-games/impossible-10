@@ -725,6 +725,7 @@ export function ProfileProvider({ children }) {
     fresh.mascot_on = cur.mascot_on !== false;
     fresh.animations_on = cur.animations_on !== false;
     fresh.sound_on = cur.sound_on !== false;
+    fresh.large_text = cur.large_text === true;
     fresh.group_code = cur.group_code || "";
     if (cur.user_id) {
       fresh.user_id = cur.user_id;
@@ -737,7 +738,7 @@ export function ProfileProvider({ children }) {
 
   const PREF_FIELDS = ["cards", "equipped_cards", "trophies", "tourney_claimed",
     "trophy_road_claimed", "group_code", "team_box_claimed",
-    "mascot_on", "animations_on", "sound_on"];
+    "mascot_on", "animations_on", "sound_on", "large_text"];
   const setPref = useCallback((key, value) => {
     if (!PREF_FIELDS.includes(key)) return null;
     return patch({ [key]: value });

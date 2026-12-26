@@ -154,7 +154,7 @@ check("seeded rng deterministic", rngOk);
   const uiOk = langs.every((l) => LEGAL_UI[l]
     && Object.keys(LEGAL_UI[l]).sort().join(",") === uiKeys
     && Object.values(LEGAL_UI[l]).every((v) => typeof v === "string" && v.length > 0));
-  const pages = ["privacy", "terms", "cookies", "deletion", "contact"];
+  const pages = ["privacy", "terms", "cookies", "deletion", "contact", "accessibility"];
   const trOk = langs.slice(2).every((l) => LEGAL_TRANSLATIONS[l]
     && pages.every((p) => LEGAL_TRANSLATIONS[l][p]));
   check("legal translations parity", uiOk && trOk, "LEGAL_UI x10, summaries x8");
@@ -211,7 +211,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
 // 10. Every pure lib module imports cleanly in Node (top-level errors,
 // circular-import breakage) — browser-only modules excluded.
 {
-  const pure = ["bots", "cards", "discount", "economy", "gameData", "gameLogic",
+  const pure = ["a11y", "bots", "cards", "discount", "economy", "gameData", "gameLogic",
     "i18n", "i18n2", "i18n3", "i18n4", "maps", "profileApi", "registrationEmail",
     "share", "tournaments", "utils", "version", "week"];
   let bad = [];
@@ -345,12 +345,12 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
   const gated = ["components/game/Popups.jsx", "components/game/BattleCards.jsx",
     "routes/_app/tournament.jsx", "components/shop/ChestModal.jsx"]
-    .every((f) => readSrc(f).includes("animations_on"));
+    .every((f) => readSrc(f).includes("motionOk(profile)"));
   const sound = readSrc("lib/sound.js");
   const tw = readFileSync(new URL("../tailwind.config.js", import.meta.url), "utf8");
   check("juice gated by settings + css scan scoped",
     gated && sound.includes("coin:") && tw.includes("./src/components/ui/sonner.jsx") && !tw.includes("./src/**/*"),
-    "confetti/sound honour toggles; ui kit excluded from CSS");
+    "confetti honours toggle+OS reduced-motion; ui kit excluded from CSS");
 }
 
 // 17. Viral share hooks: result/daily share text must always carry the
@@ -369,6 +369,60 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && daily.includes(emojiGrid(5, false)) && daily.includes("?ref=Tester")
     && parts.url.includes("?ref=Tester") && !parts.text.includes("http"),
     "result+won+daily share text");
+}
+
+// 18. Accessibility round (v22.4): keyboard play hooks, large-text
+// persistence, reduced-motion gates, focus ring, statement page, and
+// WCAG contrast ratios for the main text/button colours on dark panels.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const css = readSrc("index.css");
+  const engine = readSrc("components/game/GameEngine.jsx");
+  const a11y = readSrc("lib/a11y.js");
+  const settings = readSrc("routes/_app/settings.jsx");
+  const shell = readSrc("components/layout/AppShell.jsx");
+  const legal = readSrc("components/legal/LegalPages.jsx");
+  const kbdLevels = ["Level2Stroop", "Level4MissingShape", "Level5StarCatch",
+    "Level7OddEmoji", "Level10Boss"].every((f) =>
+    readSrc(`components/levels/${f}.jsx`).includes("data-kbd"));
+  const primaryLevels = ["Level1Timing", "Level6GreenLight"].every((f) =>
+    readSrc(`components/levels/${f}.jsx`).includes("data-kbd-primary"));
+  check("a11y: keyboard play + focus + reduced motion",
+    kbdLevels && primaryLevels
+    && engine.includes("[data-kbd]") && engine.includes("ArrowRight")
+    && engine.includes("motionOk(profile)")
+    && css.includes(":focus-visible") && css.includes("prefers-reduced-motion")
+    && css.includes('html[data-text="large"]')
+    && a11y.includes("imp10_large_text") && a11y.includes("prefers-reduced-motion"),
+    "digits/arrows/space, double focus ring, OS motion honoured");
+  check("a11y: large text + statement linked",
+    settings.includes("a11y_largeText") && settings.includes('setPref("large_text"')
+    && settings.includes('role="switch"')
+    && shell.includes('to="/accessibility"')
+    && legal.includes("ACCESSIBILITY STATEMENT")
+    && legal.includes("not a claim of legal compliance"),
+    "settings toggle persisted; footer+settings link; truthful statement");
+  // Contrast: relative-luminance ratios, body text >= 4.5 on dark panels,
+  // white button text >= 4.5 on every btn-3d top colour.
+  const lum = ([r, g, b]) => [r, g, b].map((c) => {
+    c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }).reduce((acc, c, i) => acc + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const hx = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const ratio = (a, b) => {
+    const [la, lb] = [lum(a), lum(b)];
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  };
+  const blendWhite = (bg, a) => bg.map((c) => 255 * a + c * (1 - a));
+  const panel = hx("5620ae"); // panel-dark lightest top stop over indigo-950 (worst case)
+  const bodyOk = ratio(blendWhite(panel, 0.7), panel) >= 4.5
+    && ratio(blendWhite(panel, 0.85), panel) >= 4.5;
+  const btnTops = [...css.matchAll(/\.btn-(\w+)\{--btn-top:#([0-9a-f]{6})/g)]
+    .filter((m) => m[1] !== "gold")
+    .map((m) => [m[1], ratio([255, 255, 255], hx(m[2]))]);
+  check("a11y: contrast ratios >= 4.5",
+    bodyOk && btnTops.length >= 5 && btnTops.every(([, r]) => r >= 4.5),
+    `body70=${ratio(blendWhite(panel, 0.7), panel).toFixed(2)} `
+    + btnTops.map(([n, r]) => `${n}=${r.toFixed(2)}`).join(" "));
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

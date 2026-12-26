@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motionOk } from "@/lib/a11y";
 import { toast } from "sonner";
 import { X } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
@@ -64,7 +65,7 @@ export function WheelPopup({ open, onClose }) {
     setTimeout(tick, 60);
     setTimeout(() => {
       setResult(res.prize); setBusy(false); playTone("coin", profile?.sound_on !== false);
-      if (profile?.animations_on !== false) confetti({ particleCount: 160, spread: 110, origin: { y: 0.4 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+      if (motionOk(profile)) confetti({ particleCount: 160, spread: 110, origin: { y: 0.4 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
     }, 5400);
   };
   return (

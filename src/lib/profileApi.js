@@ -72,6 +72,7 @@ export function defaultProfile(nickname, refBy = "") {
     mascot_on: true,
     animations_on: true,
     sound_on: true,
+    large_text: false,
   };
 }
 
@@ -127,6 +128,7 @@ export function normalizeProfile(raw, nicknameHint = "") {
   out.ref_bonus_claimed = Boolean(src.ref_bonus_claimed); out.referral_claimed = Boolean(src.referral_claimed);
   out.mascot_on = src.mascot_on !== false; out.animations_on = src.animations_on !== false;
   out.sound_on = src.sound_on !== false;
+  out.large_text = src.large_text === true;
   out.ref_by = normalizeNick(out.ref_by);
   // Only real group codes keep group benefits (Team Banner multiplier).
   if (!/^GRP-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/.test(out.group_code)) out.group_code = "";

@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import { RouterProvider, createRouter, createHashHistory } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
+import { applyA11yPrefs } from "./lib/a11y";
+applyA11yPrefs();
 // v12.0 cache recovery: kill any stale SW/caches from older builds
 try { navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.unregister())); } catch { /* ignore */ }
 try { window.caches?.keys?.().then((ks) => ks.forEach((k) => caches.delete(k))); } catch { /* ignore */ }

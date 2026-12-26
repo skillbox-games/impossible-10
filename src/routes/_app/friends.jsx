@@ -344,7 +344,7 @@ function FriendsPage() {
             <div key={ch.code} className="flex items-center gap-2 rounded-2xl border-2 border-white/40 bg-black/30 px-3 py-2">
               <span className="text-xl">🦊</span>
               <span className="min-w-0 flex-1 truncate font-black text-white"><span className="inline-flex items-center gap-1">{ch.from}<VerifiedBadge show={isVerified(ch.from)} /></span>
-                <span className="block text-xs font-bold text-white/65">{t2(lang, "beatPtsPot", { a: ch.target, b: ch.stake * 2 })}</span>
+                <span className="block text-xs font-bold text-white/80">{t2(lang, "beatPtsPot", { a: ch.target, b: ch.stake * 2 })}</span>
               </span>
               <button onClick={() => acceptQueued(ch)} disabled={queueBusy}
                 className="btn-3d btn-gold shrink-0 px-4 py-2 text-sm">{t2(lang, "fight", { n: ch.stake })}</button>

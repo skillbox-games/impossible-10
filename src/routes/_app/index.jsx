@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motionOk } from "@/lib/a11y";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Flame, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -103,7 +104,7 @@ function HomePage() {
 
   const claimFx = () => {
     playTone("coin", profile?.sound_on !== false);
-    if (profile?.animations_on !== false) {
+    if (motionOk(profile)) {
       confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
     }
   };

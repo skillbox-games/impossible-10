@@ -121,6 +121,8 @@ export default function Level1Timing({ onDone, map = 1 }) {
         </div>
 
         <button
+          data-kbd-primary
+          aria-keyshortcuts="Space"
           onClick={() => tap()}
           disabled={phase === "result"}
           className={cn(

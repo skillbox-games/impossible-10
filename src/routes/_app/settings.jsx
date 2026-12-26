@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { LogOut, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,8 @@ import { hasKnownAccount } from "@/lib/account";
 import { LanguageGrid } from "@/components/game/LanguagePicker";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
+import { getLargeText, setLargeText } from "@/lib/a11y";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { isRegistered } from "@/lib/discount";
@@ -24,6 +26,8 @@ function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const lang = useLang();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [largeText, setLargeTextState] = useState(() => getLargeText() || profile?.large_text === true);
+  useEffect(() => { if (profile?.large_text === true) setLargeTextState(true); }, [profile?.large_text]);
 
   const registered = isRegistered(profile);
 
@@ -142,6 +146,17 @@ function SettingsPage() {
           on={profile?.animations_on !== false}
           onClick={() => toggle("animations_on")}
         />
+        <Toggle
+          label={t4(lang, "a11y_largeText")}
+          desc={t4(lang, "a11y_largeTextDesc")}
+          on={largeText}
+          onClick={() => {
+            const next = !largeText;
+            setLargeTextState(next);
+            setLargeText(next);
+            if (profile) setPref("large_text", next);
+          }}
+        />
       </div>
 
       <div className="mt-4 grid gap-2">
@@ -201,6 +216,13 @@ function SettingsPage() {
         >
           {t2(lang, "termsOfService")}
         </Link>
+        <Link
+          to="/accessibility"
+          className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
+        >
+          <span className="block text-sm font-bold text-white">{t4(lang, "a11y_statement")}</span>
+          <span className="block text-sm text-white/70">{t4(lang, "a11y_statementDesc")}</span>
+        </Link>
       </div>
 
       <button
@@ -250,6 +272,9 @@ function Toggle({ label, desc, on, onClick }) {
   return (
     <button
       onClick={onClick}
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
       className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
     >
       <div className="min-w-0 flex-1">

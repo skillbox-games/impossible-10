@@ -58,10 +58,10 @@ export function MissionsCard({ profile, onClaim, compact }) {
                   className={cn(
                     "flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-bold uppercase tracking-wider transition-all",
                     claimed
-                      ? "bg-white/5 text-white/55"
+                      ? "bg-white/5 text-white/70"
                       : done
                         ? "bg-emerald-400 text-[#0a0714]"
-                        : "bg-white/5 text-white/55",
+                        : "bg-white/5 text-white/70",
                   )}
                 >
                   {claimed ? <Check className="h-3 w-3" /> : t(lang, "claimBtn")}

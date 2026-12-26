@@ -4,6 +4,7 @@ import { LEVEL_META } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { t4 } from "@/lib/i18n4";
 
 export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3 }) {
   const lang = useLang();
@@ -12,7 +13,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
   return (
     <div className="w-full">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-0.5" role="img" aria-label={t4(lang, "a11y_lives", { n: lives })}>
           {Array.from({ length: heartSlots }).map((_, i) => (
             <Heart
               key={i}

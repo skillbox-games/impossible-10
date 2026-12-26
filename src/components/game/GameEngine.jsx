@@ -16,6 +16,7 @@ import Level3Memory from "@/components/levels/Level3Memory";
 import Level4MissingShape from "@/components/levels/Level4MissingShape";
 import Level5StarCatch from "@/components/levels/Level5StarCatch";
 import { playTone } from "@/lib/sound";
+import { motionOk } from "@/lib/a11y";
 import { cardEffects } from "@/lib/cards";
 import { loadSocial, saveSocial, markChallengePlayed } from "@/lib/social";
 import { submitTourneyScore, settleChallenge } from "@/lib/tournaments";
@@ -111,7 +112,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     return () => window.clearTimeout(t);
   }, [phase, level, attempt, breather]);
 
-  const animationsOn = profile?.animations_on !== false;
+  const animationsOn = motionOk(profile);
   const soundOn = profile?.sound_on !== false;
 
   const fireConfetti = (small = false) => {
@@ -488,16 +489,44 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   };
 
   // Keyboard: Space/Enter skips the intro, retries after a fail, and
-  // restarts from the end screen. Never hijack typing or focused buttons.
+  // restarts from the end screen. In play: 1-9 picks a choice button
+  // ([data-kbd] in DOM order), arrows move focus between choices, and
+  // Space taps the big primary button (timing/reaction levels).
+  // Never hijack typing, modifiers, or a focused button/link.
   const keyHandlerRef = useRef(null);
   keyHandlerRef.current = (e) => {
-    if (e.code !== "Space" && e.code !== "Enter") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return;
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if (phase === "play" && !typing) {
+      const choices = [...document.querySelectorAll("[data-kbd]:not(:disabled)")];
+      if (/^[1-9]$/.test(e.key) && choices[Number(e.key) - 1]) {
+        e.preventDefault(); choices[Number(e.key) - 1].click(); return;
+      }
+      if (e.key.startsWith("Arrow") && choices.length) {
+        e.preventDefault();
+        const cur = choices.indexOf(document.activeElement);
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
+        const next = cur < 0 ? 0 : (cur + step + choices.length) % choices.length;
+        choices[next].focus(); return;
+      }
+      if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {
+        const primary = document.querySelector("[data-kbd-primary]:not(:disabled)");
+        if (primary) { e.preventDefault(); primary.click(); return; }
+      }
+    }
+    if (e.code !== "Space" && e.code !== "Enter") return;
+    if (typing || tag === "BUTTON" || tag === "A") return;
     if (phase === "intro") { e.preventDefault(); setPhase("play"); }
     else if (phase === "fail" && !busy) { e.preventDefault(); retry(); }
     else if (phase === "end" && !busy) { e.preventDefault(); playAgain(); }
   };
+  // Keyboard users land on the level prompt (announced, Tab reaches the
+  // choices); touch/mouse users never have focus stolen.
+  useEffect(() => {
+    if (phase !== "play" || document.documentElement.dataset.kbd !== "1") return;
+    document.querySelector(".level-prompt")?.focus({ preventScroll: true });
+  }, [phase, level, attempt, runId]);
   useEffect(() => {
     const onKey = (e) => keyHandlerRef.current?.(e);
     window.addEventListener("keydown", onKey);

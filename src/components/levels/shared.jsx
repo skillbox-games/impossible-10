@@ -171,7 +171,7 @@ export function LevelFrame({ prompt, sub, children, className }) {
   return (
     <div className={cn("flex h-full min-h-0 w-full flex-col items-center", className)}>
       {prompt && (
-        <h2 className="level-prompt font-heading max-w-md shrink-0 text-center text-[clamp(1.3rem,3.6dvh,1.7rem)] leading-tight text-white">
+        <h2 tabIndex={-1} className="level-prompt font-heading max-w-md shrink-0 text-center text-[clamp(1.3rem,3.6dvh,1.7rem)] leading-tight text-white outline-none">
           {prompt}
         </h2>
       )}

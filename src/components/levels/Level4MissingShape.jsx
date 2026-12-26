@@ -73,9 +73,12 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
             </p>
           )}
           <div className="grid grid-cols-2 gap-2.5">
-            {options.map((s) => (
+            {options.map((s, i) => (
               <button
                 key={s.id}
+                data-kbd
+                aria-keyshortcuts={String(i + 1)}
+                aria-label={`${s.glyph} ${i + 1}`}
                 onClick={() =>
                   finish(
                     s.id === missing.id,

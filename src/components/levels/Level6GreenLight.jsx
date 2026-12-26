@@ -68,6 +68,8 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
     <LevelFrame prompt={t3(lang, "l6Prompt")} sub={t3(lang, "l6Sub").replace("{n}", LIMIT)}>
       <div className="mb-3 flex h-[clamp(2.6rem,7dvh,3.4rem)] shrink-0 items-start">{phase === "green" && <TimerBar timer={timer} />}</div>
       <button
+        data-kbd-primary
+        aria-keyshortcuts="Space"
         onClick={tap}
         disabled={phase === "done"}
         className={cn(

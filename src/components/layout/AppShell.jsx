@@ -7,6 +7,8 @@ import { CookieConsent } from "@/components/legal/LegalPages";
 import { leagueFor } from "@/lib/tournaments";
 import { applyDir, getLang, t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
+import { prefersReducedMotion, setLargeText } from "@/lib/a11y";
 import { LanguageGate } from "@/components/game/LanguagePicker";
 import { supabase } from "@/lib/supabase";
 import { APP_VERSION } from "@/lib/version";
@@ -53,8 +55,9 @@ export function AppShell({ children }) {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.skin = profile?.equipped_skin || "neon";
-    root.dataset.motion = profile?.animations_on === false ? "off" : "on";
-  }, [profile?.equipped_skin, profile?.animations_on]);
+    root.dataset.motion = profile?.animations_on === false || prefersReducedMotion() ? "off" : "on";
+    if (profile?.large_text === true) setLargeText(true);
+  }, [profile?.equipped_skin, profile?.animations_on, profile?.large_text]);
 
   return (
     <div className="relative min-h-screen">
@@ -102,13 +105,14 @@ export function AppShell({ children }) {
 
       <main id="tt-main" tabIndex={-1} className="mx-auto w-full max-w-md px-4 pb-32 pt-4 outline-none sm:max-w-2xl lg:max-w-4xl">
         {children}
-        <footer className="mt-10 border-t-2 border-white/25 pt-4 text-center text-sm font-semibold leading-loose text-white/85 text-outline-sm">
+        <footer className="mt-10 rounded-3xl border-2 border-white/25 bg-indigo-950/60 px-3 pb-2 pt-3 text-center text-sm font-semibold leading-loose text-white/90">
           <div className="flex flex-wrap justify-center gap-x-3">
             <Link to="/privacy" className="hover:text-amber-300">{t2(lang, "privacy")}</Link>
             <Link to="/terms" className="hover:text-amber-300">{t2(lang, "terms")}</Link>
             <Link to="/cookies" className="hover:text-amber-300">{t2(lang, "cookies")}</Link>
             <Link to="/deletion" className="hover:text-amber-300">{t2(lang, "deleteAccount")}</Link>
             <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
+            <Link to="/accessibility" className="hover:text-amber-300">{t4(lang, "a11y_statement")}</Link>
           </div>
           <p>TRAP TOWN 10 · {APP_VERSION} · skillbox@muse.ai</p>
         </footer>

@@ -418,10 +418,10 @@ body { line-height: 1.55; }
 .btn-3d:hover{filter:brightness(1.07)}
 .btn-3d:active{transform:translateY(5px);box-shadow:0 2px 0 var(--btn-edge,#15803d),0 6px 12px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.6)}
 .btn-3d:disabled{opacity:.55;filter:grayscale(.4)}
-.btn-green{--btn-top:#16a34a;--btn-bot:#15803d;--btn-edge:#14532d}
-.btn-orange{--btn-top:#ea580c;--btn-bot:#c2410c;--btn-edge:#9a3412}
+.btn-green{--btn-top:#15803d;--btn-bot:#166534;--btn-edge:#14532d}
+.btn-orange{--btn-top:#c2410c;--btn-bot:#9a3412;--btn-edge:#7c2d12}
 .btn-pink{--btn-top:#db2777;--btn-bot:#be185d;--btn-edge:#9d174d}
-.btn-blue{--btn-top:#0284c7;--btn-bot:#075985;--btn-edge:#0c4a6e}
+.btn-blue{--btn-top:#0369a1;--btn-bot:#075985;--btn-edge:#0c4a6e}
 .btn-purple{--btn-top:#9333ea;--btn-bot:#7e22ce;--btn-edge:#581c87}
 .btn-gold{--btn-top:#fcd34d;--btn-bot:#d97706;--btn-edge:#b45309;color:#451a03;text-shadow:0 1px 0 rgba(255,255,255,.55)}
 .panel-cartoon{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(237,233,255,.96));border:3px solid #fff;border-radius:28px;box-shadow:0 8px 0 rgba(76,29,149,.45),0 20px 36px rgba(0,0,0,.35);color:#312e81}
@@ -499,7 +499,7 @@ body{
   linear-gradient(180deg,rgba(91,33,182,.9),rgba(30,27,75,.94))}
 
 /* v6.2 accessibility + focus */
-:focus-visible{outline:3px solid #fde68a;outline-offset:2px;border-radius:8px}
+:focus-visible{outline:3px solid #fde68a;outline-offset:2px;box-shadow:0 0 0 5px #1e1b4b}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
@@ -567,3 +567,21 @@ input[type="range"]{min-height:44px}
 /* loading skeleton rows (leaderboard etc.) */
 .skeleton-row{height:52px;border-radius:14px;background:linear-gradient(100deg,rgba(255,255,255,.06) 40%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.06) 60%);background-size:200% 100%;animation:skeleton-slide 1.2s ease-in-out infinite}
 @keyframes skeleton-slide{from{background-position:120% 0}to{background-position:-80% 0}}
+
+/* ===== v22.4 accessibility round ===== */
+/* Large-text setting (Settings toggle, persisted; html[data-text="large"]) */
+html[data-text="large"]{font-size:19.5px}
+@media (min-width:640px){html[data-text="large"]{font-size:20.5px}}
+@media (min-width:1024px){html[data-text="large"]{font-size:21.5px}}
+/* OS reduced-motion also kills smooth scrolling + the rays/starfield drift
+   (animation kill-switch above already covers keyframes/transitions). */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto!important}
+  .starfield,.orb,.rays{animation:none!important}
+}
+[data-reduced-motion="1"] .starfield,[data-reduced-motion="1"] .orb{animation:none!important}
+/* Stronger contrast on request: muted white text goes full white. */
+@media (prefers-contrast: more){
+  .text-white\/55,.text-white\/60,.text-white\/65,.text-white\/70,.text-white\/75{color:#fff!important}
+  .panel-dark,.panel-cartoon{border-color:#fff}
+}

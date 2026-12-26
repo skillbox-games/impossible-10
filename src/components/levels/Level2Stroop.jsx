@@ -92,9 +92,11 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        {q.options.map((c) => (
+        {q.options.map((c, i) => (
           <button
             key={c.name}
+            data-kbd
+            aria-keyshortcuts={String(i + 1)}
             onClick={() => pick(c)}
             className="font-heading h-[clamp(3.5rem,9.5dvh,4.25rem)] rounded-2xl border-4 border-white text-[clamp(1.15rem,3.4dvh,1.5rem)] font-black uppercase tracking-wide shadow-[0_6px_0_rgba(30,27,75,.55)] transition-transform active:translate-y-1 active:scale-95"
             style={{ background: c.hex, color: c.name === "YELLOW" || c.name === "GREEN" ? "#1e1b4b" : "#ffffff", textShadow: "0 2px 0 rgba(0,0,0,.35)" }}

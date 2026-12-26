@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motionOk } from "@/lib/a11y";
 import { CHEST_ODDS, CHEST_PRICE } from "@/lib/economy";
 import { cn } from "@/lib/utils";
 import confetti from "canvas-confetti";
@@ -24,7 +25,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRI
       setResult(reward);
       setPhase("done");
       playTone("coin", profile?.sound_on !== false);
-      if (profile?.animations_on !== false) confetti({ particleCount: 110, spread: 90, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+      if (motionOk(profile)) confetti({ particleCount: 110, spread: 90, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
     }, 1100);
   };
 

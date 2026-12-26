@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { LEVEL_META } from "@/lib/gameData";
 import { levelHow, t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
-import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +59,7 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip }) {
         className="btn-3d btn-pink relative mt-4 shrink-0 px-10 py-3 text-xl">
         {t(lang, "skip")}
       </button>
-      <p className="relative mt-2 hidden text-xs font-bold text-white/75 [@media(hover:hover)]:block">{t2(lang, "pressSpace")}</p>
+      <p className="relative mt-2 hidden text-xs font-bold text-white/85 [@media(hover:hover)]:block">{t4(lang, "a11y_kbdHint")}</p>
     </div>
   );
 }

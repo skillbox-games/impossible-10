@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motionOk } from "@/lib/a11y";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
 import { CARDS, CARD_INDEX, PACKS, RARITIES, rollPack } from "@/lib/cards";
@@ -19,8 +20,9 @@ export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) 
   const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const card = CARD_INDEX[id]; if (!card) return null;
   const r = RARITIES[card.rarity];
+  const Tag = onClick ? "button" : "div";
   return (
-    <button onClick={onClick} disabled={!onClick}
+    <Tag onClick={onClick} {...(onClick ? {} : { role: "img" })}
       aria-label={`${tr("card_" + card.id, card.name)}: ${tr("cardDesc_" + card.id, card.desc)}${locked ? " · " + t4(lang, "cards_locked") : ""}`}
       className={cn("card-shine relative flex h-full w-full flex-col rounded-[20px] p-[5px] text-center transition-transform",
         onClick && "active:scale-95", equipped && "ring-4 ring-emerald-300")}
@@ -66,7 +68,7 @@ export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) 
           {t(lang, "cards_equipped")}
         </span>
       )}
-    </button>
+    </Tag>
   );
 }
 
@@ -77,7 +79,7 @@ function PackOpening({ pack, ids, owned, onClose }) {
   const open = () => {
     setStage("reveal");
     playTone("win", profile?.sound_on !== false);
-    if (profile?.animations_on !== false) confetti({ particleCount: 130, spread: 100, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+    if (motionOk(profile)) confetti({ particleCount: 130, spread: 100, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1e1b4b]/92 px-4 backdrop-blur">

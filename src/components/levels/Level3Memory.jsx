@@ -3,6 +3,7 @@ import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { t4 } from "@/lib/i18n4";
 
 
 
@@ -42,6 +43,18 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
     boost,
   );
 
+  // Physical keyboard: digits type, Backspace erases (type phase only).
+  const pressRef = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) pressRef.current?.(e.key);
+      else if (e.key === "Backspace") setEntry((v) => v.slice(0, -1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const press = (digit) => {
     if (doneRef.current || phase !== "type") return;
     const next = (entry + digit).slice(0, LENGTH);
@@ -56,6 +69,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
     }
   };
 
+  pressRef.current = press;
   return (
     <LevelFrame prompt={phase === "show" ? t3(lang, "memorize") : t3(lang, "typeCode")} sub={phase === "show" ? t3(lang, "l3SubShow").replace("{n}", LENGTH).replace("{s}", (SHOW / 1000).toFixed(1)) : t3(lang, "l3SubType").replace("{s}", (TOTAL / 1000).toFixed(0))}>
       {phase === "show" ? (
@@ -98,7 +112,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
                 {d}
               </Key>
             ))}
-            <Key onClick={() => setEntry((e) => e.slice(0, -1))} muted>
+            <Key onClick={() => setEntry((e) => e.slice(0, -1))} muted label={t4(lang, "a11y_backspace")}>
               ⌫
             </Key>
             <Key onClick={() => press("0")}>0</Key>
@@ -112,10 +126,11 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
   );
 }
 
-function Key({ children, onClick, muted }) {
+function Key({ children, onClick, muted, label }) {
   return (
     <button
       onClick={onClick}
+      aria-label={label}
       className={cn(
         "font-heading h-[clamp(2.75rem,8dvh,3.5rem)] rounded-xl border text-lg transition-transform active:scale-95",
         muted

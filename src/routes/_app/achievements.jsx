@@ -186,10 +186,10 @@ function AchievementsPage() {
                     className={cn(
                       "h-7 shrink-0 rounded-md px-2.5 text-sm font-bold uppercase tracking-wider",
                       claimed
-                        ? "bg-white/5 text-white/55"
+                        ? "bg-white/5 text-white/70"
                         : done
                           ? "bg-emerald-400 text-[#0a0714]"
-                          : "bg-white/5 text-white/55",
+                          : "bg-white/5 text-white/70",
                     )}
                   >
                     {claimed ? t2(lang, "claimed") : t2(lang, "claim")}

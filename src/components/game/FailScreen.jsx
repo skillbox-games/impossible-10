@@ -71,7 +71,7 @@ export function FailScreen({
           <p className="break-words text-[15px] font-medium leading-snug text-white/90">“{roast}”</p>
         </div>
 
-        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">{t4(lang, "run_grid")}</p>
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-white/75">{t4(lang, "run_grid")}</p>
         <p className="mt-0.5 text-xl leading-none tracking-[0.18em]" dir="ltr" aria-hidden="true">{emojiGrid(level, false)}</p>
 
         <div className="mt-4 flex items-center justify-center gap-1.5">
@@ -82,7 +82,7 @@ export function FailScreen({
                 "h-6 w-6 transition-all",
                 i < lives
                   ? "animate-heart-pop fill-rose-500 text-rose-500"
-                  : "scale-90 text-white/15",
+                  : "scale-90 text-white/40",
               )}
             />
           ))}
