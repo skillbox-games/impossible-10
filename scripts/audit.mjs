@@ -174,5 +174,15 @@ check("seeded rng deterministic", rngOk);
     && monday.getHours() === 0, bad.map(([d]) => d).join(",") || "5 boundary dates");
 }
 
+// 8. Onboarding tour: 11 strings (8 steps + next/skip/play) per language.
+{
+  const src = readFileSync(new URL("../src/components/game/OnboardingTour.jsx", import.meta.url), "utf8");
+  const bad = langs.filter((l) => {
+    const line = src.split("\n").find((x) => x.trim().startsWith(`${l}:[`));
+    return !line || (line.match(/","/g) || []).length !== 10;
+  });
+  check("onboarding 11 strings x10", bad.length === 0, bad.join(",") || "10 langs");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
