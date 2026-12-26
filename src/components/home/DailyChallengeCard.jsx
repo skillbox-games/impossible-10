@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { todayKey } from "@/lib/gameLogic";
 import { useLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
+import { dailyShareText, shareResult } from "@/lib/share";
+import { toast } from "sonner";
+import { t3 } from "@/lib/i18n3";
 
 // Daily Challenge: the same seeded 10 traps for every player today.
 // First finished run of the day pays +100 coins (recordRun); retries are
@@ -49,6 +52,19 @@ export function DailyChallengeCard({ profile, onPlay }) {
       <button onClick={onPlay} className="btn-3d btn-green mx-auto mt-3 flex h-14 w-full max-w-xs items-center justify-center text-xl">
         {claimed ? t4(lang, "dc_again") : t4(lang, "dc_play")}
       </button>
+      {hasBest && (
+        <button
+          onClick={async () => {
+            const res = await shareResult(dailyShareText({
+              dateKey: today, level: profile.daily_best_level || 0,
+              score: profile.daily_best_score || 0, nickname: profile.nickname, lang,
+            }));
+            if (res.method === "copy") toast.success(t3(lang, "copied"));
+          }}
+          className="btn-3d btn-purple mx-auto mt-2.5 flex h-11 w-full max-w-xs items-center justify-center text-base">
+          {t4(lang, "dc_share")}
+        </button>
+      )}
       <p className="mt-2 text-xs font-bold text-white/85 text-outline-sm">
         ⏳ {t4(lang, "dc_resetsIn", { h, m })}
       </p>

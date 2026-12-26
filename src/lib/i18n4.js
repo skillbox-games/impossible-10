@@ -2,6 +2,7 @@
 // Same pattern as i18n2/i18n3 — {placeholders} replaced by t4 vars.
 const D = {
   en: {
+    dc_share: "📤 SHARE RESULT", dc_shareTitle: "🔥 TRAP TOWN 10 Daily Challenge · {date}",
     dc_title: "DAILY CHALLENGE", dc_desc: "Same 10 traps for everyone today. How far can you get?",
     dc_reward: "First finish today: +100 🪙", dc_done: "✅ Bonus claimed today — beat your score!",
     dc_bestToday: "Your best today: {n} pts · Level {l}", dc_resetsIn: "New traps in {h}h {m}m",
@@ -12,6 +13,7 @@ const D = {
     ach_pct: "{n}% complete",
   },
   he: {
+    dc_share: "📤 שתף תוצאה", dc_shareTitle: "🔥 האתגר היומי של TRAP TOWN 10 · {date}",
     dc_title: "אתגר יומי", dc_desc: "אותן 10 מלכודות לכולם היום. עד לאן תגיע?",
     dc_reward: "סיום ראשון היום: +100 🪙", dc_done: "✅ הבונוס נאסף היום — שבור את השיא שלך!",
     dc_bestToday: "השיא שלך היום: {n} נק׳ · שלב {l}", dc_resetsIn: "מלכודות חדשות בעוד {h} שע׳ {m} דק׳",
@@ -22,6 +24,7 @@ const D = {
     ach_pct: "הושלם {n}%",
   },
   ar: {
+    dc_share: "📤 شارك النتيجة", dc_shareTitle: "🔥 تحدي TRAP TOWN 10 اليومي · {date}",
     dc_title: "التحدي اليومي", dc_desc: "نفس الفخاخ العشرة للجميع اليوم. إلى أين ستصل؟",
     dc_reward: "أول إنهاء اليوم: +100 🪙", dc_done: "✅ تم أخذ المكافأة اليوم — حطّم رقمك!",
     dc_bestToday: "أفضل نتيجة اليوم: {n} نقطة · مستوى {l}", dc_resetsIn: "فخاخ جديدة بعد {h} ساعة {m} دقيقة",
@@ -32,6 +35,7 @@ const D = {
     ach_pct: "اكتمل {n}%",
   },
   ru: {
+    dc_share: "📤 ПОДЕЛИТЬСЯ", dc_shareTitle: "🔥 Ежедневный вызов TRAP TOWN 10 · {date}",
     dc_title: "ЕЖЕДНЕВНЫЙ ВЫЗОВ", dc_desc: "Сегодня одни и те же 10 ловушек для всех. Как далеко зайдёшь?",
     dc_reward: "Первый финиш сегодня: +100 🪙", dc_done: "✅ Бонус за сегодня получен — побей свой рекорд!",
     dc_bestToday: "Твой рекорд сегодня: {n} очк. · уровень {l}", dc_resetsIn: "Новые ловушки через {h} ч {m} мин",
@@ -42,6 +46,7 @@ const D = {
     ach_pct: "Готово на {n}%",
   },
   es: {
+    dc_share: "📤 COMPARTIR", dc_shareTitle: "🔥 Reto diario de TRAP TOWN 10 · {date}",
     dc_title: "RETO DIARIO", dc_desc: "Las mismas 10 trampas para todos hoy. ¿Hasta dónde llegarás?",
     dc_reward: "Primer final de hoy: +100 🪙", dc_done: "✅ Bono de hoy reclamado — ¡supera tu marca!",
     dc_bestToday: "Tu mejor hoy: {n} pts · Nivel {l}", dc_resetsIn: "Trampas nuevas en {h} h {m} min",
@@ -52,6 +57,7 @@ const D = {
     ach_pct: "{n}% completado",
   },
   pt: {
+    dc_share: "📤 COMPARTILHAR", dc_shareTitle: "🔥 Desafio diário do TRAP TOWN 10 · {date}",
     dc_title: "DESAFIO DIÁRIO", dc_desc: "As mesmas 10 armadilhas para todos hoje. Até onde você vai?",
     dc_reward: "Primeira conclusão hoje: +100 🪙", dc_done: "✅ Bônus de hoje resgatado — bata seu recorde!",
     dc_bestToday: "Seu melhor hoje: {n} pts · Nível {l}", dc_resetsIn: "Novas armadilhas em {h}h {m}min",
@@ -62,6 +68,7 @@ const D = {
     ach_pct: "{n}% completo",
   },
   fr: {
+    dc_share: "📤 PARTAGER", dc_shareTitle: "🔥 Défi du jour TRAP TOWN 10 · {date}",
     dc_title: "DÉFI DU JOUR", dc_desc: "Les mêmes 10 pièges pour tout le monde aujourd'hui. Jusqu'où iras-tu ?",
     dc_reward: "Première fin aujourd'hui : +100 🪙", dc_done: "✅ Bonus du jour récupéré — bats ton record !",
     dc_bestToday: "Ton meilleur aujourd'hui : {n} pts · Niveau {l}", dc_resetsIn: "Nouveaux pièges dans {h} h {m} min",
@@ -72,6 +79,7 @@ const D = {
     ach_pct: "{n} % terminé",
   },
   de: {
+    dc_share: "📤 TEILEN", dc_shareTitle: "🔥 TRAP TOWN 10 Tages-Challenge · {date}",
     dc_title: "TAGES-CHALLENGE", dc_desc: "Heute dieselben 10 Fallen für alle. Wie weit kommst du?",
     dc_reward: "Erstes Finish heute: +100 🪙", dc_done: "✅ Bonus heute abgeholt — schlag deinen Rekord!",
     dc_bestToday: "Dein Bestes heute: {n} Pkt. · Level {l}", dc_resetsIn: "Neue Fallen in {h} Std. {m} Min.",
@@ -82,6 +90,7 @@ const D = {
     ach_pct: "{n}% geschafft",
   },
   hi: {
+    dc_share: "📤 रिज़ल्ट शेयर करो", dc_shareTitle: "🔥 TRAP TOWN 10 रोज़ की चुनौती · {date}",
     dc_title: "रोज़ की चुनौती", dc_desc: "आज सबके लिए वही 10 जाल। तुम कितनी दूर जाओगे?",
     dc_reward: "आज पहली बार खत्म: +100 🪙", dc_done: "✅ आज का बोनस मिल गया — अपना रिकॉर्ड तोड़ो!",
     dc_bestToday: "आज तुम्हारा बेस्ट: {n} अंक · स्तर {l}", dc_resetsIn: "नए जाल {h} घं {m} मि में",
@@ -92,6 +101,7 @@ const D = {
     ach_pct: "{n}% पूरा",
   },
   tr: {
+    dc_share: "📤 SONUCU PAYLAŞ", dc_shareTitle: "🔥 TRAP TOWN 10 Günlük Meydan Okuma · {date}",
     dc_title: "GÜNLÜK MEYDAN OKUMA", dc_desc: "Bugün herkes için aynı 10 tuzak. Ne kadar ileri gidebilirsin?",
     dc_reward: "Bugün ilk bitiş: +100 🪙", dc_done: "✅ Bugünün bonusu alındı — rekorunu kır!",
     dc_bestToday: "Bugünkü en iyin: {n} puan · Seviye {l}", dc_resetsIn: "Yeni tuzaklar {h} sa {m} dk içinde",

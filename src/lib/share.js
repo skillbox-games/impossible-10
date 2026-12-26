@@ -3,6 +3,7 @@
 import { copyToClipboard } from "@/lib/gameLogic";
 import { getLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
 
 export const GAME_URL = "https://skillbox-games.github.io/trap-town-10/";
 export const GAME_TITLE = "TRAP TOWN 10 — Only 1% Beat Level 10";
@@ -81,3 +82,14 @@ export const shareLinks = (text, url = GAME_URL) => [
   { id: "sms", label: "SMS", emoji: "📱", href: `sms:?&body=${encodeURIComponent(text)}` },
   { id: "email", label: "Email", emoji: "📧", href: `mailto:?subject=${encodeURIComponent(GAME_TITLE)}&body=${encodeURIComponent(text)}` },
 ];
+
+/** Wordle-style daily result: date, emoji grid, score, referral link. */
+export function dailyShareText({ dateKey = "", level = 0, score = 0, nickname = "", lang = getLang() || "en" }) {
+  return [
+    t4(lang, "dc_shareTitle", { date: dateKey }),
+    emojiGrid(level, level >= 10),
+    t2(lang, "shareScore", { score: Number(score || 0).toLocaleString("en-US") }),
+    t2(lang, "shareCanYou"),
+    inviteUrl(nickname),
+  ].join("\n");
+}
