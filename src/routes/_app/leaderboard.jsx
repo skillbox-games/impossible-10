@@ -4,6 +4,8 @@ import { RefreshCw, Swords } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
 import { mergeBots } from "@/lib/bots";
 import { fetchTop } from "@/lib/leaderboard";
+import { leagueFor } from "@/lib/tournaments";
+import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/leaderboard")({
@@ -46,10 +48,13 @@ function RanksPage() {
 
   return (
     <div>
-      <header className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">All time</p>
-        <h1 className="font-heading mt-1 text-3xl text-white">RANKS</h1>
-        <p className="mt-1.5 text-xs text-white/45">Level first, then score. Bots are tagged honestly.</p>
+      <header className="arena-banner px-4 py-5 text-center">
+        <div className="animate-bounce-soft relative text-5xl">👑</div>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">RANKS</h1>
+        <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
+          {leagueFor(profile?.trophies || 0).emoji} {leagueFor(profile?.trophies || 0).name} League · {profile?.trophies || 0} 🏆
+        </p>
+        <Link to="/tournament" className="btn-3d btn-gold relative mt-3 px-6 py-2.5">🏆 WIN TROPHIES IN TOURNAMENTS</Link>
       </header>
 
       <div className="mt-3 flex items-center justify-between">
