@@ -4,22 +4,22 @@ import { SHAPES } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 8000;
+const TOTAL = 6000;
 
 export default function Level4MissingShape({ rng, onDone, boost, hint }) {
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [phase, setPhase] = useState("show");
 
-  const shown = useMemo(() => shuffle(rng, SHAPES).slice(0, 5), []);
+  const shown = useMemo(() => shuffle(rng, SHAPES).slice(0, 6), []);
   const missing = useMemo(() => SHAPES.filter((s) => !shown.includes(s))[0], [shown]);
   const options = useMemo(() => {
-    const decoys = shuffle(rng, shown).slice(0, 3);
+    const decoys = shuffle(rng, shown).slice(0, 5);
     return shuffle(rng, [missing, ...decoys]);
   }, [missing, shown]);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase("guess"), 2200);
+    const t = window.setTimeout(() => setPhase("guess"), 1600);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -40,7 +40,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint }) {
   return (
     <LevelFrame
       prompt={phase === "show" ? "Watch closely" : "Which shape never appeared?"}
-      sub={phase === "show" ? "5 shapes. One is missing." : "8 seconds. Think fast."}
+      sub={phase === "show" ? "6 shapes flash by. Two are missing — pick one." : "6 seconds. Think fast."}
     >
       {phase === "show" ? (
         <div className="flex justify-center gap-2">

@@ -4,7 +4,7 @@ import { BACKWARDS_WORDS } from "@/lib/gameData";
 import { pick } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 13000;
+const TOTAL = 8000;
 
 export default function Level9Backwards({ rng, onDone, boost, hint }) {
   const startRef = useRef(performance.now());
@@ -37,7 +37,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint }) {
   };
 
   return (
-    <LevelFrame prompt="Type it BACKWARDS" sub="Exactly reversed. 13 seconds.">
+    <LevelFrame prompt="Type it BACKWARDS" sub="Exactly reversed. 8 seconds. One shot.">
       <TimerBar remaining={remaining} total={TOTAL} className="mb-3" />
       {hint > 0 && (
         <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-wider text-amber-300">

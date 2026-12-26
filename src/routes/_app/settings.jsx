@@ -28,7 +28,7 @@ function SettingsPage() {
 
   const copyInvite = async () => {
     if (!profile) return;
-    const url = `${window.location.origin}/?ref=${encodeURIComponent(profile.nickname)}`;
+    const url = `${window.location.origin}${window.location.pathname}#/play?ref=${encodeURIComponent(profile.nickname)}`;
     try {
       await navigator.clipboard.writeText(
         `Play IMPOSSIBLE 10 with me — only 1% beat Level 10. We both get bonus coins: ${url}`,
@@ -152,13 +152,13 @@ function SettingsPage() {
         </Link>
         {!registered && (
           <Link
-            to="/login"
+            to="/register"
             className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
           >
             <UserPlus className="h-4 w-4 shrink-0 text-white/50" />
             <span className="min-w-0">
-              <span className="block text-sm font-bold text-white">Sign in</span>
-              <span className="block text-[11px] text-white/45">Already have an account?</span>
+              <span className="block text-sm font-bold text-white">Register free</span>
+              <span className="block text-[11px] text-white/45">Tournament + 10% off shop for 48h</span>
             </span>
           </Link>
         )}

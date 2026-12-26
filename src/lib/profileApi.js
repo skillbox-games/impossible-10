@@ -1,4 +1,4 @@
-import { base44 } from "@/api/base44Client";
+import { readStore, writeStore, newId } from "@/lib/storage";
 
 export function defaultProfile(nickname, refBy = "") {
   return {
@@ -8,7 +8,7 @@ export function defaultProfile(nickname, refBy = "") {
     registered: false,
     marketing_opt_in: false,
     shop_discount_until: "",
-    coins: 100,
+    coins: 250,
     gems: 0,
     max_hearts: 3,
     streak_freezes: 0,
@@ -43,56 +43,36 @@ export function defaultProfile(nickname, refBy = "") {
   };
 }
 
-export async function findProfile(nickname) {
-  const page = await base44.entities.PlayerProfile.filter({ nickname }, { limit: 1 });
-  return page.items?.[0] || null;
-}
-
+function profiles() { return readStore("profiles", {}); }
+export async function findProfile(nickname) { return profiles()[nickname] || null; }
 export async function createProfile(nickname, refBy) {
-  return base44.entities.PlayerProfile.create(defaultProfile(nickname, refBy));
+  const all = profiles();
+  if (!all[nickname]) { all[nickname] = { ...defaultProfile(nickname, refBy), id: newId() }; writeStore("profiles", all); }
+  return all[nickname];
 }
-
 export async function updateProfile(id, patch) {
-  return base44.entities.PlayerProfile.update(id, patch);
+  const all = profiles();
+  const key = Object.keys(all).find((k) => all[k].id === id);
+  if (!key) return null;
+  all[key] = { ...all[key], ...patch };
+  writeStore("profiles", all);
+  return all[key];
 }
-
 export async function deleteProfileRecord(id) {
-  return base44.entities.PlayerProfile.delete(id);
+  const all = profiles();
+  const key = Object.keys(all).find((k) => all[k].id === id);
+  if (key) { delete all[key]; writeStore("profiles", all); }
+  return true;
 }
-
 export async function submitTournament(nickname, weekKey, score, level) {
-  const page = await base44.entities.TournamentScore.filter(
-    { nickname, week_key: weekKey },
-    { limit: 1 },
-  );
-  const existing = page.items?.[0];
-  if (!existing) {
-    return base44.entities.TournamentScore.create({
-      nickname,
-      week_key: weekKey,
-      score,
-      level,
-      run_date: new Date().toISOString().slice(0, 10),
-    });
-  }
-  if (score > (existing.score || 0) || level > (existing.level || 0)) {
-    return base44.entities.TournamentScore.update(existing.id, {
-      score: Math.max(score, existing.score || 0),
-      level: Math.max(level, existing.level || 0),
-    });
-  }
-  return existing;
+  const rows = readStore("tournament", []);
+  const i = rows.findIndex((r) => r.nickname === nickname && r.week_key === weekKey);
+  if (i < 0) rows.push({ id: newId(), nickname, week_key: weekKey, score, level, run_date: new Date().toISOString().slice(0, 10) });
+  else { rows[i].score = Math.max(score, rows[i].score || 0); rows[i].level = Math.max(level, rows[i].level || 0); }
+  writeStore("tournament", rows);
+  return rows[i < 0 ? rows.length - 1 : i];
 }
-
 export async function fetchTournament(weekKey) {
-  const page = await base44.entities.TournamentScore.filter(
-    { week_key: weekKey },
-    { sort: "-score", limit: 100 },
-  );
-  return page.items || [];
+  return readStore("tournament", []).filter((r) => r.week_key === weekKey).sort((a, b) => b.score - a.score).slice(0, 100);
 }
-
-export async function fetchHallOfFame() {
-  const page = await base44.entities.HallOfFame.list({ sort: "-week_key", limit: 8 });
-  return page.items || [];
-}
+export async function fetchHallOfFame() { return readStore("hall_of_fame", []); }

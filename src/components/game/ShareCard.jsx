@@ -74,7 +74,7 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
   ctx.fillText("10 traps · 3 hearts · unlimited retries", w / 2, boxY + 152);
   ctx.fillStyle = "#00e58a";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
-  ctx.fillText("beat-ten-now.base44.app", w / 2, boxY + 204);
+  ctx.fillText("skillbox-games.github.io/impossible-10", w / 2, boxY + 204);
 
   ctx.fillStyle = "rgba(255,255,255,0.25)";
   ctx.font = "500 20px 'Space Grotesk', sans-serif";

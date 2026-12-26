@@ -3,7 +3,7 @@ import { LevelFrame } from "./shared";
 import { HIGHER_LOWER_FACTS } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 
-const NEEDED = 4;
+const NEEDED = 6;
 const POOL = HIGHER_LOWER_FACTS.filter((f) => f.value >= 8);
 
 function makeQuestion(rng, lastLabel) {
@@ -12,12 +12,12 @@ function makeQuestion(rng, lastLabel) {
   while (fact.label === lastLabel && guard++ < 6) {
     fact = POOL[Math.floor(rng() * POOL.length)];
   }
-  const factor = 0.55 + rng() * 1.3;
+  const factor = 0.78 + rng() * 0.5;
   let threshold = Math.round(fact.value * factor);
-  if (Math.abs(threshold - fact.value) < Math.max(1, fact.value * 0.2)) {
-    threshold = Math.round(fact.value * (factor < 1 ? 0.4 : 2.2));
+  if (Math.abs(threshold - fact.value) < Math.max(1, fact.value * 0.08)) {
+    threshold = Math.round(fact.value * (factor < 1 ? 0.82 : 1.22));
   }
-  if (threshold === fact.value) threshold = Math.round(fact.value * 2.2);
+  if (threshold === fact.value) threshold = Math.round(fact.value * 1.22);
   return { fact, threshold };
 }
 

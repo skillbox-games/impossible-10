@@ -3,16 +3,17 @@ import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const PER_QUESTION = 3500;
+const PER_QUESTION = 2200;
+const QUESTIONS = 5;
 
 function makeQuestion(rng) {
-  const mult = rng() < 0.4;
-  const a = mult ? 2 + Math.floor(rng() * 8) : 11 + Math.floor(rng() * 78);
-  const b = mult ? 2 + Math.floor(rng() * 8) : 11 + Math.floor(rng() * 78);
+  const mult = rng() < 0.55;
+  const a = mult ? 6 + Math.floor(rng() * 8) : 27 + Math.floor(rng() * 172);
+  const b = mult ? 6 + Math.floor(rng() * 8) : 27 + Math.floor(rng() * 172);
   const answer = mult ? a * b : a + b;
   const set = new Set([answer]);
   while (set.size < 4) {
-    const cand = answer + (1 + Math.floor(rng() * 11)) * (rng() < 0.5 ? -1 : 1);
+    const cand = answer + (1 + Math.floor(rng() * 6)) * (rng() < 0.5 ? -1 : 1);
     if (cand > 0) set.add(cand);
   }
   return { text: `${a} ${mult ? "×" : "+"} ${b}`, answer, choices: shuffle(rng, [...set]) };
@@ -21,7 +22,7 @@ function makeQuestion(rng) {
 export default function Level5Math({ rng, onDone, boost }) {
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
-  const questions = useMemo(() => [makeQuestion(rng), makeQuestion(rng), makeQuestion(rng)], []);
+  const questions = useMemo(() => Array.from({ length: QUESTIONS }, () => makeQuestion(rng)), []);
   const [index, setIndex] = useState(0);
   const [wrong, setWrong] = useState(null);
 
@@ -53,7 +54,7 @@ export default function Level5Math({ rng, onDone, boost }) {
   };
 
   return (
-    <LevelFrame prompt="Solve it. Fast." sub="3.5 seconds each. 3 questions.">
+    <LevelFrame prompt="Solve it. Fast." sub="2.2 seconds each. 5 questions. No calculator.">
       <div className="mb-4 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">
         <span>
           Question {index + 1} / {questions.length}

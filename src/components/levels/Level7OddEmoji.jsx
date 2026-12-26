@@ -5,9 +5,10 @@ import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
 const ROUNDS = [
-  { size: 3, ms: 4200 },
-  { size: 4, ms: 4200 },
-  { size: 5, ms: 4400 },
+  { size: 4, ms: 3000 },
+  { size: 5, ms: 3200 },
+  { size: 6, ms: 3400 },
+  { size: 7, ms: 3600 },
 ];
 
 export default function Level7OddEmoji({ rng, onDone, boost }) {
@@ -35,7 +36,7 @@ export default function Level7OddEmoji({ rng, onDone, boost }) {
   const board = boards[round];
   const remaining = useCountdown(
     board.ms,
-    () => finish(false, `Time ran out on round ${round + 1} of 3.`),
+    () => finish(false, `Time ran out on round ${round + 1} of ${boards.length}.`),
     true,
     round,
     boost,
@@ -54,7 +55,7 @@ export default function Level7OddEmoji({ rng, onDone, boost }) {
   };
 
   return (
-    <LevelFrame prompt="Find the imposter" sub={`Round ${round + 1} of 3 — the grid keeps growing.`}>
+    <LevelFrame prompt="Find the imposter" sub={`Round ${round + 1} of ${boards.length} — the grid keeps growing.`}>
       <TimerBar remaining={remaining} total={board.ms} className="mb-6" />
       <div
         className="mx-auto grid gap-1.5"

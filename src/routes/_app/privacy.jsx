@@ -21,7 +21,7 @@ function PrivacyPage() {
 
       <Section title="The short version">
         IMPOSSIBLE 10 is a free game. You can play without an account. If you register, we store your
-        email so you can sign in and keep your progress. We never sell your data, and we only email
+        email on this device so you can enter the tournament and claim your shop discount. We never sell your data, and we only email
         you about the game if you tick the box that says you want that.
       </Section>
 
@@ -29,17 +29,14 @@ function PrivacyPage() {
         <ul className="mt-2 grid gap-1.5">
           <Item>
             <b className="text-white/85">Playing as a guest:</b> your nickname and your game stats
-            (levels reached, scores, coins, gems, items, daily streak). These are stored in this
-            game's database under your nickname and in your browser's local storage.
+            (levels reached, scores, coins, gems, items, daily streak). These are stored only in your browser's local storage, on this device.
           </Item>
           <Item>
-            <b className="text-white/85">Registering an account:</b> your email address and
-            password. Passwords are stored securely hashed by our login provider — we never see
-            them. Your game stats are then linked to your account.
+            <b className="text-white/85">Registering:</b> your email address, stored only on this
+            device. There is no password and no server account.
           </Item>
           <Item>
-            <b className="text-white/85">Automatically:</b> basic technical logs (such as errors and
-            request times) needed to run and secure the service.
+            <b className="text-white/85">Automatically:</b> nothing. This game has no server and sends no data anywhere.
           </Item>
           <Item>
             <b className="text-white/85">Not collected:</b> no real payments, no card details, no
@@ -51,7 +48,7 @@ function PrivacyPage() {
       <Section title="How we use it">
         <ul className="mt-2 grid gap-1.5">
           <Item>To run the game: scores, leaderboards, the weekly tournament and your inventory.</Item>
-          <Item>To let you sign in on another device and keep your progress.</Item>
+          <Item>To unlock the weekly tournament and your 10% / 48h shop discount on this device.</Item>
           <Item>
             To email you about updates, new traps and tournaments — <b>only</b> if you ticked the
             opt-in box. Every one of those emails has an unsubscribe link.
@@ -62,7 +59,7 @@ function PrivacyPage() {
 
       <Section title="What we never do">
         We do not sell or rent your data. We do not share it with advertisers. We do not use your
-        email for anything except signing in and — with your opt-in — game updates.
+        email for anything except — with your opt-in — game updates.
       </Section>
 
       <Section title="Local storage and cookies">
@@ -74,8 +71,8 @@ function PrivacyPage() {
       <Section title="Keeping and deleting your data">
         Your game profile stays until you delete it. You can delete it yourself at any time: open
         Settings and tap <b className="text-white/85">Delete my data</b>. That removes your nickname,
-        stats, coins, gems and items from this game, and signs you out. If you want your login
-        account (email and password) deleted too, ask the app owner — it is removed on request.
+        stats, coins, gems and items from this device. Clearing your browser data removes
+        everything else, including your registered email.
       </Section>
 
       <Section title="Children">

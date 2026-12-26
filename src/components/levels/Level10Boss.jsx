@@ -4,8 +4,8 @@ import { STROOP_COLORS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 30000;
-const NEEDED = 5;
+const TOTAL = 20000;
+const NEEDED = 8;
 const DECOYS = ["FREE POINTS", "SKIP LEVEL", "TAP FOR LIFE", "BONUS ×2", "INSTANT WIN"];
 
 function nextQuestion(rng) {
@@ -26,7 +26,7 @@ export default function Level10Boss({ rng, onDone, boost }) {
   const [q, setQ] = useState(() => nextQuestion(rng));
   const [hit, setHit] = useState(null);
 
-  const decoys = useMemo(() => shuffle(rng, DECOYS).slice(0, 2), []);
+  const decoys = useMemo(() => shuffle(rng, DECOYS).slice(0, 3), []);
 
   const finish = (pass, why = "") => {
     if (doneRef.current) return;
@@ -61,7 +61,7 @@ export default function Level10Boss({ rng, onDone, boost }) {
   };
 
   return (
-    <LevelFrame prompt="Tap the INK color" sub="5 correct. Ignore the fake buttons. 30 seconds.">
+    <LevelFrame prompt="Tap the INK color" sub="8 correct. Ignore the fake buttons. 20 seconds.">
       <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-rose-300/80">
         <span>Boss integrity</span>
         <span className="font-mono text-white/70">{(remaining / 1000).toFixed(1)}s</span>

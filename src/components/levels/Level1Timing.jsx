@@ -3,7 +3,7 @@ import { LevelFrame } from "./shared";
 import { cn } from "@/lib/utils";
 
 const TARGET = 5000;
-const TOLERANCE = 700;
+const TOLERANCE = 250;
 
 export default function Level1Timing({ onDone }) {
   const [phase, setPhase] = useState("idle");
@@ -38,12 +38,12 @@ export default function Level1Timing({ onDone }) {
     setPhase("result");
     const pass = Math.abs(d) <= TOLERANCE;
     const off = (Math.abs(d) / 1000).toFixed(2);
-    const why = `You tapped at ${(el / 1000).toFixed(2)}s — ${off}s ${d > 0 ? "late" : "early"}. The window was 5.00 ± 0.70s.`;
+    const why = `You tapped at ${(el / 1000).toFixed(2)}s — ${off}s ${d > 0 ? "late" : "early"}. The window was 5.00 ± 0.25s.`;
     window.setTimeout(() => onDone(pass, el, pass ? "" : why), 1400);
   };
 
   const pass = diff !== null && Math.abs(diff) <= TOLERANCE;
-  const visible = phase === "running" && display < 3000;
+  const visible = phase === "running" && display < 2000;
 
   return (
     <LevelFrame

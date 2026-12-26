@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 14000;
-const LENGTH = 4;
+const TOTAL = 10000;
+const LENGTH = 7;
 
 export default function Level3Memory({ rng, onDone, boost, hint }) {
   const code = useMemo(
@@ -17,7 +17,7 @@ export default function Level3Memory({ rng, onDone, boost, hint }) {
   const [shake, setShake] = useState(false);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase("type"), 2500);
+    const t = window.setTimeout(() => setPhase("type"), 2000);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -50,7 +50,7 @@ export default function Level3Memory({ rng, onDone, boost, hint }) {
   };
 
   return (
-    <LevelFrame prompt={phase === "show" ? "Memorize this" : "Type the code"} sub={phase === "show" ? "4 digits, 2.5 seconds. No screenshots." : "From memory. You have 14s."}>
+    <LevelFrame prompt={phase === "show" ? "Memorize this" : "Type the code"} sub={phase === "show" ? "7 digits, 2 seconds. No screenshots." : "From memory. You have 10s."}>
       {phase === "show" ? (
         <div className="flex justify-center gap-2">
           {code.split("").map((d, i) => (

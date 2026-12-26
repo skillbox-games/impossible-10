@@ -1,9 +1,0 @@
-{
-  "name": "IMPOSSIBLE 10 — Only 1% Beat Level 10",
-  "site": {
-    "installCommand": "npm install",
-    "buildCommand": "npm run build",
-    "serveCommand": "npm run dev",
-    "outputDirectory": "./dist"
-  }
-}

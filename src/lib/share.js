@@ -2,7 +2,7 @@
 
 import { copyToClipboard } from "@/lib/gameLogic";
 
-export const GAME_URL = "https://beat-ten-now.base44.app";
+export const GAME_URL = "https://skillbox-games.github.io/impossible-10/";
 export const GAME_TITLE = "IMPOSSIBLE 10 — Only 1% Beat Level 10";
 
 /** 10 squares: green = passed, red = died here, black = never reached. */
