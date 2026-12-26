@@ -11,7 +11,7 @@ const NOTES = {
 };
 const GAIN = { tick: 0.05, click: 0.07, star: 0.09 };
 export function playTone(kind, enabled = true, step = 0) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !enabled) return;
   // Gentle haptics on mobile for the big moments.
   try {
     if (kind === "fail" || kind === "bomb") navigator.vibrate?.(90);
@@ -19,7 +19,6 @@ export function playTone(kind, enabled = true, step = 0) {
     else if (kind === "coin" || kind === "heart") navigator.vibrate?.([25, 40, 25]);
     else if (kind === "pass" || kind === "shield") navigator.vibrate?.(25);
   } catch { /* optional */ }
-  if (!enabled) return;
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === "suspended") ctx.resume();

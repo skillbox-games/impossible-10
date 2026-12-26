@@ -211,7 +211,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && l6.includes("Math.max(300,") && l1.includes("Math.max(70,")
     && l2.includes("Math.max(6500,") && l4.includes("Math.max(700,")
     && l7.includes("Math.max(1800,")
-    && l9.includes("backwardsWordsForMap(map)"),
+    && l9.includes("backwardsWordsForMap(map, lang)"),
     "L5 need/time, L6 reaction>=300ms, L1 tolerance>=70ms, L2/L4/L7 floors, L9 word tiers");
 }
 

@@ -19,7 +19,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
   const doneRef = useRef(false);
   // Map tiers: easy words on Maps 1-3, medium 4-6, brutal 7+.
   // (Math.max(map, 4) here silently gave Maps 1-3 the medium list.)
-  const words = useMemo(() => shuffle(rng, [...backwardsWordsForMap(map)]).slice(0, 5), []);
+  const words = useMemo(() => shuffle(rng, [...backwardsWordsForMap(map, lang)]).slice(0, 5), []);
   const [idx, setIdx] = useState(0);
   const [value, setValue] = useState("");
   const [wrong, setWrong] = useState(false);

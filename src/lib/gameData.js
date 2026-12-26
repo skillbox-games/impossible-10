@@ -102,10 +102,10 @@ export const BACKWARDS_WORDS = [
 // Kid-friendly word tiers: short & simple on early maps, brutal later.
 export const BACKWARDS_EASY = ["ווידיפידיהסבק", "CAT", "DOG", "SUN", "STAR", "MOON", "FISH", "CAKE", "BALL", "HERO", "KING"];
 export const BACKWARDS_MEDIUM = ["ווידיפידיהסבק", "TIGER", "ROBOT", "PIZZA", "MAGIC", "SUPER", "HAPPY", "DANCE", "POWER", "STORM", "BRAVE"];
-export function backwardsWordsForMap(map = 1) {
-  if (map <= 3) return BACKWARDS_EASY;
-  if (map <= 6) return BACKWARDS_MEDIUM;
-  return BACKWARDS_WORDS;
+export function backwardsWordsForMap(map = 1, lang = "en") {
+  const pool = map <= 3 ? BACKWARDS_EASY : map <= 6 ? BACKWARDS_MEDIUM : BACKWARDS_WORDS;
+  // Owner Hebrew word only for Hebrew players (others have no Hebrew keyboard).
+  return lang === "he" ? pool : pool.filter((w) => /^[A-Z]+$/.test(w));
 }
 
 export const HIGHER_LOWER_FACTS = [

@@ -57,7 +57,7 @@ export function FailScreen({
         )}
 
         {level >= 8 && <p className="mt-3 text-lg font-bold text-emerald-300">{10 - level === 1 ? t3(lang, "soClose1") : t3(lang, "soCloseN").replace("{n}", 10 - level)}</p>}
-        {bestLevel > 0 && level >= bestLevel && <p className="mt-1 text-base font-bold text-amber-300">{t3(lang, "newBest")}</p>}
+        {bestLevel > 0 && level > bestLevel && <p className="mt-1 text-base font-bold text-amber-300">{t3(lang, "newBest")}</p>}
         {reason && (
           <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/[0.09] p-3 text-left">
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-amber-300">

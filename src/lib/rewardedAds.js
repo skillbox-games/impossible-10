@@ -16,7 +16,7 @@ export const AD_COIN_DAILY_CAP = 5;
 // AdSense account + site approval + H5 application; owner must open/approve.
 // Until then HAS_REAL_NETWORK stays false and the labelled in-app promo plays.
 // No ad revenue is claimed anywhere.
-export const REWARDED_VIDEO_SECONDS = 20;
+export const REWARDED_VIDEO_SECONDS = 10;
 export const HAS_REAL_NETWORK = false;
 
 export function rewardedUsedToday(profile, dateKey) {
