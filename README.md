@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 91 static checks: version sync, odds vs rolls,
+npm run audit   # 92 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,12 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v28 — 2026-12-26
+- Level intro shows a 10-dot goal gradient (beaten traps ✓, current
+  pulsing, boss 💀); end screen gets a sticky one-more-run + share bar
+  so retry never needs a scroll; quick sound on/off in the play top
+  bar (no Settings trip). Audit grows to 92 checks.
 
 ### v27 — 2026-12-26
 - Fast lane: level intros adapt — new traps 5s (boss 8s, tutorial 6s),

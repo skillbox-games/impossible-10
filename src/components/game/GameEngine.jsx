@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { Volume2, VolumeX, X } from "lucide-react";
 import { HUD } from "./HUD";
 import { LevelIntro } from "./LevelIntro";
 import { FailScreen } from "./FailScreen";
@@ -55,7 +55,7 @@ const BREATHER_AFTER = new Set([5, 6, 7, 8, 9]);
 export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const lang = useLang();
   const theme = mapMeta(map);
-  const { profile, consumeItem, consumeEquippedCardsForRun, spend, recordRun, claimRewardedRevive, addCurrency } = useProfile();
+  const { profile, consumeItem, consumeEquippedCardsForRun, spend, recordRun, claimRewardedRevive, addCurrency, setPref } = useProfile();
   // Card effects are snapshotted for the whole run: starting the run
   // spends one copy of each equipped card (below), and the spent copy
   // must keep helping until the run ends — deriving fx live from the
@@ -585,6 +585,14 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/30 bg-black/30 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white active:scale-95"
           >
             <X className="h-3 w-3" /> {t3(lang, "exit")}
+          </button>
+          <button
+            onClick={() => setPref?.("sound_on", !soundOn)}
+            aria-pressed={soundOn}
+            aria-label={soundOn ? "🔊" : "🔇"}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-white/30 bg-black/30 px-2.5 py-1.5 text-white active:scale-95"
+          >
+            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 text-white/60" />}
           </button>
           <span className="min-w-0 truncate rounded-lg bg-black/25 px-2 py-1 text-xs font-bold uppercase tracking-[0.16em] text-white/90">
             {theme.icon} {t3(lang, "mapN").replace("{n}", map)} · {t3(lang, `mapName${map}`)} · {nick}{botTarget ? ` ${t3(lang, "vs")} ${botTarget.nickname}` : daily ? ` · ${t3(lang, "daily")}` : ""}

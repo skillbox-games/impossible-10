@@ -38,6 +38,18 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRu
         boss ? "text-rose-300" : "text-amber-300")}>
         {boss ? `💀 ${t(lang, "boss")}` : breather ? `😮‍💨 ${t(lang, "breathe")}` : `${t(lang, "level")} ${level} / 10`}
       </p>
+      {/* goal gradient: 10 dots, beaten traps filled, boss is the skull */}
+      <div className="relative mt-1.5 flex shrink-0 items-center gap-1" dir="ltr" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+          <span key={n} className={cn("grid place-items-center rounded-full border-2 font-black",
+            n === 10 ? "h-6 w-6 text-[11px]" : "h-4 w-4 text-[9px]",
+            n < level ? "border-emerald-200 bg-emerald-500 text-white"
+            : n === level ? "animate-pulse border-amber-200 bg-amber-400 text-indigo-950"
+            : "border-white/50 bg-white/10 text-white/60")}>
+            {n === 10 ? "💀" : n < level ? "✓" : n}
+          </span>
+        ))}
+      </div>
       <div className={cn("animate-mascot relative grid shrink-0 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-sky-300 to-blue-600 shadow-[0_10px_0_rgba(30,27,75,.55),0_24px_40px_rgba(0,0,0,.4)]",
         boss || tutorial || celebrateFirstWin
           ? "mt-1 h-[clamp(3.2rem,13dvh,6rem)] w-[clamp(3.2rem,13dvh,6rem)] text-[clamp(2.2rem,8dvh,3.4rem)]"

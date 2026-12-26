@@ -72,7 +72,7 @@ export function EndScreen({
         won ? "bg-[#04100b]/97" : "bg-[#07050f]/97",
       )}
     >
-      <div className="mx-auto w-full max-w-sm px-5 py-8 text-center">
+      <div className="mx-auto w-full max-w-sm px-5 pb-28 pt-8 text-center">
         {won ? (
           <>
             <div className="animate-win-glow mx-auto text-6xl">👑</div>
@@ -275,6 +275,18 @@ export function EndScreen({
         </p>
       </div>
 
+      {/* sticky one-more-run: the retry urge should never need a scroll */}
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-white/15 bg-black/70 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-sm gap-2.5">
+          <NeonButton onClick={onPlayAgain} variant={won ? "accent" : "danger"} size="lg" className="flex-1">
+            <RotateCcw className="h-5 w-5" /> {won ? t3(lang, "playAgain") : t4(lang, "end_oneMore")}
+          </NeonButton>
+          <button onClick={share} aria-label={t3(lang, "shareThisResult")}
+            className="grid w-14 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/[0.08] text-white active:scale-95">
+            <Share2 className="h-6 w-6" />
+          </button>
+        </div>
+      </div>
       <ShareSheet open={sheet} onClose={() => setSheet(false)} text={shareText} url={inviteUrl(profile?.nickname || "")} />
       <ShareCard
         open={cardOpen}

@@ -1096,5 +1096,19 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     bad.length ? `bad cases ${JSON.stringify(bad)}` : "retry 1.6s / known 2.2s / new 5s / boss 8-4-3s; guest hero first; tour+popups after run 1");
 }
 
+
+// v28: intro goal-gradient dots, sticky end-screen retry, quick sound.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const intro = readSrc("components/game/LevelIntro.jsx");
+  const end = readSrc("components/game/EndScreen.jsx");
+  const engine = readSrc("components/game/GameEngine.jsx");
+  check("v28: dots + sticky retry + sound toggle",
+    intro.includes("goal gradient") && intro.includes("length: 10")
+    && end.includes("sticky one-more-run") && end.includes("pb-28")
+    && engine.includes('setPref?.("sound_on", !soundOn)'),
+    "10 dots with skull boss; retry always reachable; mute without Settings");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
