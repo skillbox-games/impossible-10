@@ -551,6 +551,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           durationMs={end.durationMs}
           won={end.won}
           newBest={!end.quit && prevBest.current.score > 0 && end.score > prevBest.current.score}
+          prevBestScore={prevBest.current.score}
           rewards={rewards}
           profile={profile}
           roast={roast}

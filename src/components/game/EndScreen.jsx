@@ -37,6 +37,7 @@ export function EndScreen({
   durationMs = 0,
   won,
   newBest = false,
+  prevBestScore = 0,
   rewards,
   profile,
   roast,
@@ -118,6 +119,14 @@ export function EndScreen({
           <p className={cn("font-heading text-lg", rank.color)}>{rankTitle}</p>
           <p className="mt-0.5 text-sm text-white/45">{rankSub}</p>
 
+          {!newBest && prevBestScore > 0 && score > 0 && (
+            <div className="mt-3">
+              <div className="h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.min(100, Math.round((score / prevBestScore) * 100))} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400" style={{ width: `${Math.min(100, (score / prevBestScore) * 100)}%` }} />
+              </div>
+              <p className="mt-1 text-center text-xs font-bold text-white/50">{t2(lang, "pctOfBest", { n: Math.round((score / prevBestScore) * 100) })}</p>
+            </div>
+          )}
           {newBest && (
             <p className="animate-bounce-soft mt-3 rounded-full border border-amber-300/50 bg-amber-400/15 px-3 py-1.5 text-center font-heading text-base text-amber-300">
               {t2(lang, "newBest")}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LEVEL_META } from "@/lib/gameData";
 import { levelHow, t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { t2 } from "@/lib/i18n2";
 import { cn } from "@/lib/utils";
 
 // 5-second visual intro before every level: big icon, one-line how-to in
@@ -53,6 +54,7 @@ export function LevelIntro({ level, breather = false, onSkip }) {
         className="btn-3d btn-pink relative mt-4 shrink-0 px-10 py-3 text-xl">
         {t(lang, "skip")}
       </button>
+      <p className="relative mt-2 hidden text-xs font-bold text-white/50 [@media(hover:hover)]:block">{t2(lang, "pressSpace")}</p>
     </div>
   );
 }
