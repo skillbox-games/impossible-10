@@ -287,6 +287,19 @@ function TournamentPage() {
         )}
       </section>
 
+      {(profile?.tourney_claimed || []).length > 0 && (
+        <section className="panel-dark mt-4 p-4" aria-label="Tournament history">
+          <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">🏅 MY CUPS</h2>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[...(profile.tourney_claimed || [])].slice(-12).reverse().map((k) => (
+              <span key={k} className="rounded-full border-2 border-amber-300/60 bg-amber-400/15 px-2.5 py-1 text-xs font-black text-amber-200">
+                {k.startsWith("weekly") ? "🏆" : "⚡"} {k}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* weekly score board */}
       <section className="panel-dark mt-4 p-4">
         <div className="flex items-center justify-between">
