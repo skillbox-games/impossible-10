@@ -11,9 +11,9 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
   if (!ctx) return;
 
   const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, "#08060f");
-  bg.addColorStop(0.55, "#170a2b");
-  bg.addColorStop(1, "#05161a");
+  bg.addColorStop(0, "#312e81");
+  bg.addColorStop(0.55, "#7c3aed");
+  bg.addColorStop(1, "#db2777");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
@@ -71,7 +71,7 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
   ctx.fillText(won ? "BEAT THE IMPOSSIBLE" : "CAN YOU BEAT IT?", w / 2, boxY + 96);
   ctx.fillStyle = "rgba(255,255,255,0.5)";
   ctx.font = "500 26px 'Space Grotesk', sans-serif";
-  ctx.fillText("10 traps · 3 hearts · unlimited retries", w / 2, boxY + 152);
+  ctx.fillText("10 maps · tournaments vs real players · free", w / 2, boxY + 152);
   ctx.fillStyle = "#00e58a";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
   ctx.fillText("skillbox-games.github.io/impossible-10", w / 2, boxY + 204);
