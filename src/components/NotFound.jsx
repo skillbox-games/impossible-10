@@ -1,18 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
 
 export function NotFound({ children }) {
   return (
-    <div className="mx-auto flex max-w-lg flex-col items-center gap-4 py-24 text-center">
-      <p className="text-6xl font-semibold tracking-tight">404</p>
-      <p className="text-muted-foreground">{children ?? "The page you are looking for does not exist."}</p>
-      <div className="flex gap-2">
-        <Button variant="outline" onClick={() => window.history.back()}>
-          Go back
-        </Button>
-        <Button asChild>
-          <Link to="/">Start over</Link>
-        </Button>
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
+      <span className="animate-bounce-soft text-7xl">🦊🕳️</span>
+      <h1 className="font-heading text-outline text-4xl font-extrabold text-white">404 — Wrong trap!</h1>
+      <p className="font-semibold text-white/85 text-outline-sm">
+        {children ?? "This page fell into a trap. The game is back this way."}
+      </p>
+      <div className="flex gap-3">
+        <button onClick={() => window.history.back()} className="btn-3d btn-pink px-6 py-3 text-lg">← BACK</button>
+        <Link to="/" className="btn-3d btn-green px-6 py-3 text-lg">▶ PLAY</Link>
       </div>
     </div>
   );
