@@ -203,5 +203,18 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "L5 need/time, L6 reaction, L1 tolerance, L9 word tiers");
 }
 
+// 10. Every pure lib module imports cleanly in Node (top-level errors,
+// circular-import breakage) — browser-only modules excluded.
+{
+  const pure = ["bots", "cards", "discount", "economy", "gameData", "gameLogic",
+    "i18n", "i18n2", "i18n3", "i18n4", "maps", "profileApi", "registrationEmail",
+    "share", "tournaments", "utils", "version", "week"];
+  let bad = [];
+  for (const name of pure) {
+    try { await import(`../src/lib/${name}.js`); } catch (e) { bad.push(`${name}: ${e.message}`); }
+  }
+  check("pure lib modules import cleanly", bad.length === 0, bad.join(" | ") || `${pure.length} modules`);
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

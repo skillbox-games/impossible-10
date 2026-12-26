@@ -25,6 +25,7 @@ function cleanUrl() {
 // (or ?code=.. for PKCE). Runs at module load so the hash router never sees
 // the token fragment. AuthContext awaits this promise before getSession().
 export const magicLinkPromise = (async () => {
+  if (typeof window === "undefined") return false;
   try {
     const hash = window.location.hash.replace(/^#\/?/, "");
     const params = new URLSearchParams(hash);

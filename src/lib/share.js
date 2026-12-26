@@ -1,9 +1,9 @@
 // Result sharing: emoji progress grid, share text, native share + clipboard fallback.
 
-import { copyToClipboard } from "@/lib/gameLogic";
-import { getLang } from "@/lib/i18n";
-import { t2 } from "@/lib/i18n2";
-import { t4 } from "@/lib/i18n4";
+import { copyToClipboard } from "./gameLogic.js";
+import { getLang } from "./i18n.js";
+import { t2 } from "./i18n2.js";
+import { t4 } from "./i18n4.js";
 
 export const GAME_URL = "https://skillbox-games.github.io/trap-town-10/";
 export const GAME_TITLE = "TRAP TOWN 10 — Only 1% Beat Level 10";

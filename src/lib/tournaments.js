@@ -3,10 +3,10 @@
 // supabase-tournaments.sql). Until that SQL runs — or for guests — a local
 // bracket with clearly labeled BOT opponents keeps the mode playable.
 // Prizes are in-game coins/gems/trophies only. No real money, ever.
-import { supabase } from "./supabase";
-import { BOTS } from "./bots";
-import { isoWeekKey } from "./week";
-import { todayKey } from "./gameLogic";
+import { supabase } from "./supabase.js";
+import { BOTS } from "./bots.js";
+import { isoWeekKey } from "./week.js";
+import { todayKey } from "./gameLogic.js";
 
 export const LEAGUES = [
   { id: "bronze", name: "Bronze", emoji: "🥉", min: 0, color: "#d97706", grad: "linear-gradient(180deg,#fbbf24,#b45309)" },

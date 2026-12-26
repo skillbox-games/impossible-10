@@ -1,4 +1,4 @@
-import { readStore, writeStore, newId } from "@/lib/storage";
+import { readStore, writeStore, newId } from "./storage.js";
 
 export function defaultProfile(nickname, refBy = "") {
   return {
