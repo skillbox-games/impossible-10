@@ -213,6 +213,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       } else {
         fireConfetti(true);
         setBreather(BREATHER_AFTER.has(level));
+        setHint(0);
         setLevel(level + 1);
         setAttempt(0);
         setPhase("intro");

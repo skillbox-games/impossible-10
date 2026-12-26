@@ -49,7 +49,7 @@ export function resultShareText({
 export async function shareResult(text, title = GAME_TITLE) {
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
     try {
-      await navigator.share({ title, text, url: GAME_URL });
+      await navigator.share({ title, text: text.replaceAll(GAME_URL,"").trim(), url: GAME_URL });
       return { ok: true, method: "native" };
     } catch (err) {
       if (err?.name === "AbortError") return { ok: false, method: "cancelled" };
@@ -72,7 +72,7 @@ export function inviteText(profile) {
 }
 export const shareLinks = (text, url = GAME_URL) => [
   { id: "whatsapp", label: "WhatsApp", emoji: "💬", href: `https://wa.me/?text=${encodeURIComponent(text)}` },
-  { id: "telegram", label: "Telegram", emoji: "✈️", href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}` },
+  { id: "telegram", label: "Telegram", emoji: "✈️", href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text.replaceAll(url,""))}` },
   { id: "x", label: "X", emoji: "𝕏", href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}` },
   { id: "facebook", label: "Facebook", emoji: "👍", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}` },
   { id: "sms", label: "SMS", emoji: "📱", href: `sms:?&body=${encodeURIComponent(text)}` },

@@ -52,7 +52,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur">
-      <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/12 bg-[#0b0817]">
+      <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/12 bg-[#0b0817]">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
           <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-sm font-bold uppercase tracking-widest text-amber-300">
             {t3(lang, "ad")}

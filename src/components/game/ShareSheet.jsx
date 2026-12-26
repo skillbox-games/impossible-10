@@ -35,7 +35,7 @@ export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
   };
   return (
     <div className="fixed inset-0 z-[95] grid place-items-end bg-black/70 p-3 sm:place-items-center" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="panel-cartoon w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="panel-cartoon max-h-[92dvh] w-full max-w-sm overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
         <p className="font-heading text-center text-2xl font-extrabold text-indigo-950">{s[0]}</p>
         <p className="mt-2 whitespace-pre-line rounded-2xl bg-indigo-50 p-3 text-sm font-semibold text-indigo-950" dir="auto">{text}</p>
         <button onClick={native} disabled={busy} className="btn-3d btn-green mt-4 h-14 w-full text-2xl">📤 {s[1]}</button>

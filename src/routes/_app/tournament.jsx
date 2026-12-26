@@ -88,7 +88,8 @@ function TournamentPage() {
   }, [profile, joined, standing.state, standing.placement, def, addCurrency, setPref]);
 
   const join = async () => {
-    if (!profile || busy) return;
+    if (!profile || busy || joined) return;
+    if (entries.length >= 8 || started) { toast.error(t2(lang, "tourneyOver", { n: 8, a: 0, b: 0 })); return; }
     setBusy(true);
     const ok = await spend({ coins: def.entry });
     if (!ok) { setBusy(false); toast.error(t2(lang, "entryCoins", { n: def.entry })); return; }

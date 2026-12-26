@@ -29,7 +29,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-3xl border border-white/12 bg-[#0d0a1c] p-6 text-center shadow-2xl">
+      <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/12 bg-[#0d0a1c] p-6 text-center shadow-2xl">
         {phase !== "done" ? (
           <>
             <p className="text-xs font-bold uppercase tracking-[0.3em] text-fuchsia-300/80">
