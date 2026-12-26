@@ -188,5 +188,20 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   && PASS_TIERS.every((t, i) => t.tier === i + 1 && t.xp === (i + 1) * 100 && t.coins > 0)
   && passTierForXp(0) === 0 && passTierForXp(2000) === 20 && passTierForXp(150) === 1);
 
+// 9. Level difficulty floors: no map may make a level mathematically
+// unwinnable (star supply, reaction window, timing tolerance).
+{
+  const read = (f) => readFileSync(new URL(`../src/components/levels/${f}`, import.meta.url), "utf8");
+  const l5 = read("Level5StarCatch.jsx");
+  const l6 = read("Level6GreenLight.jsx");
+  const l1 = read("Level1Timing.jsx");
+  const l9 = read("Level9Backwards.jsx");
+  check("level difficulty floors",
+    l5.includes("Math.min(20, 11 + map)") && l5.includes("Math.max(10000,")
+    && l6.includes("Math.max(240,") && l1.includes("Math.max(50,")
+    && l9.includes("backwardsWordsForMap(map)"),
+    "L5 need/time, L6 reaction, L1 tolerance, L9 word tiers");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

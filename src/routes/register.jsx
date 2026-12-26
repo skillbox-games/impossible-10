@@ -8,7 +8,7 @@ import { requestCode, verifyCode, fetchCloudProfile, normEmail, savePendingRegis
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 
-export const Route = createFileRoute("/register")({ component: RegisterPage });
+export const Route = createFileRoute("/register")({ head: () => ({ meta: [{ title: "Register Free — TRAP TOWN 10" }] }), component: RegisterPage });
 
 function RegisterPage() {
   const lang = useLang();
