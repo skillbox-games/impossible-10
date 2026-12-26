@@ -15,7 +15,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, prettyDate, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
-import { TROPHY_ROAD, leagueFor } from "@/lib/tournaments";
+import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
 import { activeEvent, dailyQuests } from "@/lib/economy";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +51,11 @@ function HomePage() {
   const [ad, setAd] = useState(false);
   const [line] = useState(() => LINES[Math.floor(Math.random() * LINES.length)]);
   const [installEvt, setInstallEvt] = useState(null);
+  const [queueCount, setQueueCount] = useState(0);
+  useEffect(() => {
+    if (!profile?.nickname) return;
+    fetchQueue(profile.nickname).then((q) => setQueueCount(q?.length || 0)).catch(() => {});
+  }, [profile?.nickname]);
   useEffect(() => {
     const onPrompt = (e) => { e.preventDefault(); setInstallEvt(e); };
     window.addEventListener("beforeinstallprompt", onPrompt);
@@ -230,7 +235,7 @@ function HomePage() {
           style={{ background: "linear-gradient(165deg,#ef4444,#7c3aed)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">⚔️</span>
           <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">1v1 LIVE</span>
-          <span className="relative z-10 block text-[11px] font-bold text-white/90">vs real players</span>
+          <span className="relative z-10 block text-[11px] font-bold text-white/90">{queueCount > 0 ? `${queueCount} waiting now!` : "vs real players"}</span>
         </Link>
         <Link to="/leaderboard" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#0ea5e9,#059669)" }}>
