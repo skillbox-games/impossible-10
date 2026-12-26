@@ -305,7 +305,11 @@ function HomePage() {
           <Link to="/achievements" className="panel-dark mx-auto mt-4 block max-w-md p-3">
             <span className="flex items-center justify-between text-sm font-black text-white">
               <span>{t4(lang, "pass_title")}</span>
-              <span className="text-cyan-200">⭐ {t4(lang, "pass_xp", { n: profile.xp || 0 })}</span>
+              <span className="text-cyan-200">⭐ {t4(lang, "pass_xp", { n: profile.xp || 0 })}
+                {Array.from({ length: 20 }, (_, i) => i + 1).some((tier) => (profile.xp || 0) >= tier * 100 && !(profile.pass_claimed || []).includes(tier)) && (
+                  <span className="ms-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-black text-[#0a0714]">🎁 {t4(lang, "pass_claim")}</span>
+                )}
+              </span>
             </span>
             <span className="mt-2 block h-3 overflow-hidden rounded-full border border-white/30 bg-black/40">
               <span className="block h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500 transition-all"
