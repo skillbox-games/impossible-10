@@ -8,6 +8,7 @@ import { leagueFor } from "@/lib/tournaments";
 import { applyDir, getLang, t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 import { LanguageGate } from "@/components/game/LanguagePicker";
+import { supabase } from "@/lib/supabase";
 
 const NAV = [
   { to: "/", label: "home", icon: Home, bg: "linear-gradient(180deg,#7dd3fc,#0284c7)" },
@@ -20,6 +21,14 @@ export function AppShell({ children }) {
   const { profile } = useProfile();
   const lang = useLang();
   useEffect(() => { applyDir(getLang() || "en"); }, [lang]);
+  // Private visit counter (owner-only stats in Supabase, never shown in game).
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem("tt10_visit")) return;
+      window.sessionStorage.setItem("tt10_visit", "1");
+      supabase.from("page_views").insert({}).then(() => {}, () => {});
+    } catch { /* ignore */ }
+  }, []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const ownedCards = Object.keys(profile?.cards || {}).length;
   const wheelReady = (() => {
