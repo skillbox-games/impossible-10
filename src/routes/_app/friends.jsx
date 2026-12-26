@@ -279,7 +279,8 @@ function FriendsPage() {
                   className="min-w-0 flex-1 rounded-xl border border-white/25 bg-white/[0.06] px-3 py-2 text-white placeholder:text-white/35" />
                 <button id="group-chat-send" className="btn-3d btn-blue px-4 py-2"
                   onClick={async () => {
-                    const body = chatText.trim(); if (!body || !profile) return;
+                    const raw = chatText.trim(); if (!raw || !profile) return;
+                    const body = raw.replace(/\b(fuck|shit|bitch|asshole|dick|pussy|nigger|faggot)\w*/gi, "•••");
                     const msg = { nickname: profile.nickname, body };
                     const next = [...chatMsgs, msg].slice(-50);
                     setChatMsgs(next); saveSocial({ groupChat: next }); setChatText("");
