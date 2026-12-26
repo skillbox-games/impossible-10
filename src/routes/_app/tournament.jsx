@@ -10,7 +10,7 @@ import { fetchTournament } from "@/lib/profileApi";
 import { formatCountdown, isoWeekKey, msUntilReset, weekProgress } from "@/lib/week";
 import {
   LEAGUES, ROUND_NAMES, TROPHY_ROAD, buildBracket, fetchEntries, joinTournament,
-  leagueFor, localStartedAt, markStarted, myStanding, tournamentDefs,
+  leagueFor, leaveTournament, localStartedAt, markStarted, myStanding, tournamentDefs,
 } from "@/lib/tournaments";
 import { loadSocial, saveSocial } from "@/lib/social";
 import { cn } from "@/lib/utils";
@@ -234,7 +234,15 @@ function TournamentPage() {
               ⏳ Waiting for players… {bracket.realCount}/8
             </p>
             <p className="text-sm font-semibold text-white/70">Bracket starts at 8 players, or BOTs fill in after 10 minutes.</p>
-            <button onClick={startNow} className="btn-3d btn-pink mt-3 px-8 py-3 text-lg">START NOW (fill with BOTs)</button>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <button onClick={startNow} className="btn-3d btn-pink px-8 py-3 text-lg">START NOW (fill with BOTs)</button>
+              <button onClick={async () => {
+                  await leaveTournament(def.key, profile.nickname);
+                  await addCurrency({ coins: def.entry });
+                  await refresh();
+                  toast(`Left the cup — ${def.entry} 🪙 refunded`);
+                }} className="btn-3d btn-blue px-6 py-3">LEAVE & REFUND</button>
+            </div>
           </div>
         )}
         {standing.state === "play" && (

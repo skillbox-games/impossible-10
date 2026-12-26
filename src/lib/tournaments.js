@@ -251,3 +251,13 @@ export async function verifyChallenge(code) {
       stake: Math.max(0, Math.min(500, data.stake | 0)), target: clampScore(data.target) } };
   } catch { return { ok: null }; }
 }
+
+export async function leaveTournament(key, nickname) {
+  const local = loadLocal();
+  const slot = local[key];
+  if (slot) { slot.entries = slot.entries.filter((e) => e.nickname !== nickname); saveLocal({ [key]: slot }); }
+  try {
+    await supabase.from("tournament_entries").delete()
+      .eq("tournament_key", key).eq("nickname", nickname);
+  } catch { /* local removed */ }
+}
