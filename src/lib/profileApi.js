@@ -49,6 +49,8 @@ export function defaultProfile(nickname, refBy = "") {
     tourney_claimed: [],
     trophy_road_claimed: [],
     ref_by: refBy,
+    ref_bonus_claimed: false,
+    referral_claimed: false,
     cards: {},
     equipped_cards: [],
     daily_quests: null,
@@ -77,6 +79,7 @@ export function normalizeProfile(raw, nicknameHint = "") {
   for (const f of NUMBER_FIELDS) { const n = Number(src[f]); out[f] = Number.isFinite(n) ? n : (defaultProfile("x")[f] ?? 0); }
   for (const f of STRING_FIELDS) out[f] = typeof src[f] === "string" ? src[f] : "";
   out.registered = Boolean(src.registered); out.marketing_opt_in = Boolean(src.marketing_opt_in);
+  out.ref_bonus_claimed = Boolean(src.ref_bonus_claimed); out.referral_claimed = Boolean(src.referral_claimed);
   out.mascot_on = src.mascot_on !== false; out.animations_on = src.animations_on !== false;
   out.equipped_cards = out.equipped_cards.filter((x) => typeof x === "string").slice(0, 3);
   const dq = src.daily_quests;
@@ -89,17 +92,32 @@ export function normalizeProfile(raw, nicknameHint = "") {
 
 function profiles() { const raw = readStore("profiles", {}); return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}; }
 
-export async function findProfile(nickname) { const raw = profiles()[nickname]; if (!raw) return null; const p = normalizeProfile(raw, nickname); const all = profiles(); all[nickname] = p; writeStore("profiles", all); return p; }
+function profileKey(all, nickname) {
+  if (all[nickname]) return nickname;
+  const lower = (nickname || "").toLowerCase();
+  return Object.keys(all).find((k) => k.toLowerCase() === lower) || null;
+}
+export async function findProfile(nickname) {
+  const all = profiles(); const key = profileKey(all, nickname);
+  if (!key) return null;
+  const p = normalizeProfile(all[key], key); all[key] = p; writeStore("profiles", all); return p;
+}
 export async function createProfile(nickname, refBy) {
-  const all = profiles();
-  if (!all[nickname]) { all[nickname] = { ...defaultProfile(nickname, refBy), id: newId() }; writeStore("profiles", all); }
+  const all = profiles(); const key = profileKey(all, nickname);
+  if (key) return normalizeProfile(all[key], key);
+  all[nickname] = { ...defaultProfile(nickname, refBy), id: newId() }; writeStore("profiles", all);
   return all[nickname];
 }
 export async function updateProfile(id, patch) {
   const all = profiles();
   const key = Object.keys(all).find((k) => all[k].id === id);
   if (!key) return null;
-  all[key] = normalizeProfile({ ...all[key], ...patch }, key);
+  // Nickname is bound to the account: a patch can never rename a profile
+  // into someone else (or rebind it to another auth user).
+  const safe = { ...patch };
+  if (safe.nickname && safe.nickname.toLowerCase() !== key.toLowerCase()) delete safe.nickname;
+  if (all[key].user_id && safe.user_id && safe.user_id !== all[key].user_id) delete safe.user_id;
+  all[key] = normalizeProfile({ ...all[key], ...safe, nickname: key }, key);
   writeStore("profiles", all);
   return all[key];
 }

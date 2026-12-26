@@ -178,3 +178,100 @@ export async function deleteCloudProfile(userId) {
 export async function signOutCloud() {
   try { await supabase.auth.signOut(); } catch { /* already signed out */ }
 }
+
+// ---- v16 anti-impersonation / anti-farm helpers (supabase-security-v16.sql) ----
+
+/** True if a REGISTERED player (someone other than me) owns this nickname,
+ *  false if it is free / mine, null when the RPC is not installed yet. */
+export async function nicknameTaken(nickname) {
+  const nick = (nickname || "").trim();
+  if (!nick) return false;
+  try {
+    const { data, error } = await supabase.rpc("nickname_taken", { p_nick: nick });
+    if (error) return null;
+    return Boolean(data);
+  } catch { return null; }
+}
+
+const verifiedCache = new Map(); // lower nick -> {v:boolean, at:number}
+/** Which of these nicknames belong to registered accounts? Returns a Set of
+ *  lower-cased verified nicknames, or null when the RPC is unavailable.
+ *  Used for the ✓ badge so a guest copycat name is visibly unverified. */
+export async function verifiedNicknames(nicks) {
+  const wanted = [...new Set((nicks || []).map((n) => (n || "").trim()).filter(Boolean))].slice(0, 100);
+  if (!wanted.length) return new Set();
+  const now = Date.now();
+  const out = new Set();
+  const missing = [];
+  for (const n of wanted) {
+    const hit = verifiedCache.get(n.toLowerCase());
+    if (hit && now - hit.at < 60000) { if (hit.v) out.add(n.toLowerCase()); }
+    else missing.push(n);
+  }
+  if (!missing.length) return out;
+  try {
+    const { data, error } = await supabase.rpc("verified_nicknames", { p_nicks: missing });
+    if (error || !Array.isArray(data)) return null;
+    const found = new Set(data.map((r) => String(typeof r === "string" ? r : r?.verified_nicknames || "").toLowerCase()));
+    for (const n of missing) {
+      const v = found.has(n.toLowerCase());
+      verifiedCache.set(n.toLowerCase(), { v, at: now });
+      if (v) out.add(n.toLowerCase());
+    }
+    return out;
+  } catch { return null; }
+}
+
+export function isNicknameConflict(error) {
+  const msg = `${error?.code || ""} ${error?.message || ""} ${error?.details || ""}`.toLowerCase();
+  return msg.includes("23505") && (msg.includes("nickname") || msg.includes("profiles_nickname"));
+}
+
+const DEVICE_ID_KEY = "imp10_device_id";
+/** Stable per-device id, sent to the server only as a SHA-256 hash.
+ *  One referral reward per device, ever — deleting the profile or
+ *  registering a new account on the same device does not reset it. */
+export async function deviceIdHash() {
+  let id = "";
+  try {
+    id = window.localStorage.getItem(DEVICE_ID_KEY) || "";
+    if (!id) {
+      id = window.crypto?.randomUUID ? window.crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+  } catch { id = "no-storage-device"; }
+  try {
+    const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(`trap-town-10:${id}`));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    let h = 2166136261;
+    for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16).padStart(8, "0").repeat(4);
+  }
+}
+
+/** Server-side referral claim (registered invitee only). Returns a status
+ *  string: ok | already | capped | daily_cap | self | no_inviter |
+ *  auth_required, or null when the RPC is not installed yet. The server
+ *  enforces one claim per invitee account AND per device, max 10 credited
+ *  invites per inviter, max 3 per day. */
+export async function claimReferral(refNickname) {
+  try {
+    const { data, error } = await supabase.rpc("claim_referral", {
+      p_ref_nick: (refNickname || "").trim(),
+      p_device_hash: await deviceIdHash(),
+    });
+    if (error) return null;
+    return typeof data === "string" ? data : null;
+  } catch { return null; }
+}
+
+/** Credited invite count from the server (source of truth), capped at 10. */
+export async function myReferralCount() {
+  try {
+    const { data, error } = await supabase.rpc("my_referral_count");
+    if (error || data == null) return null;
+    return Math.max(0, Math.min(10, Number(data) || 0));
+  } catch { return null; }
+}

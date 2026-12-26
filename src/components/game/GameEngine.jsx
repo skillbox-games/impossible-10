@@ -17,8 +17,8 @@ import Level4MissingShape from "@/components/levels/Level4MissingShape";
 import Level5StarCatch from "@/components/levels/Level5StarCatch";
 import { playTone } from "@/lib/sound";
 import { cardEffects } from "@/lib/cards";
-import { loadSocial, saveSocial } from "@/lib/social";
-import { submitTourneyScore } from "@/lib/tournaments";
+import { loadSocial, saveSocial, markChallengePlayed } from "@/lib/social";
+import { submitTourneyScore, settleChallenge } from "@/lib/tournaments";
 import Level6GreenLight from "@/components/levels/Level6GreenLight";
 import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
 import Level8HigherLower from "@/components/levels/Level8HigherLower";
@@ -83,6 +83,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const [flash, setFlash] = useState(false);
   const runSeed = useRef(Math.floor(Math.random() * 1e9));
   const savedRef = useRef(false);
+  const rewardedRef = useRef(false); // run bonus already paid (revive must not double-pay)
   const startedAt = useRef(Date.now());
 
   const botTarget = useMemo(() => {
@@ -126,10 +127,13 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     }
   };
 
-  const finishRun = async ({ won, levelReached, finalScore, finalStreak, passed, coins }) => {
+  const finishRun = async ({ won, levelReached, finalScore, finalStreak, passed, coins, quit = false }) => {
     if (savedRef.current) return;
     savedRef.current = true;
-    const botBeaten = botTarget
+    // Quitting forfeits everything: no run rewards, no bot bonus, and a
+    // pending challenge is lost even if the current score is already ahead
+    // of the target (quit-while-ahead was a pot exploit).
+    const botBeaten = !quit && botTarget
       ? levelReached > botTarget.level || finalScore > botTarget.score
       : false;
     setEnd({
@@ -147,24 +151,42 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       if (tourney && profile?.nickname) {
         saveSocial({ pendingTourney: null });
         const submitted = await submitTourneyScore(tourney.key, profile.nickname, tourney.round, finalScore);
-        const roundName = t3(lang, tourney.round === "qf" ? "roundQf" : tourney.round === "sf" ? "roundSf" : "roundF");
-        toast.success(t3(lang, "tourneySubmitted").replace("{round}", roundName).replace("{n}", submitted), {
-          description: t3(lang, "tourneyDesc").replace("{name}", () => tourney.opponent).replace("{bot}", tourney.oppIsBot ? t3(lang, "botTag") : ""),
-        });
+        if (!quit) {
+          const roundName = t3(lang, tourney.round === "qf" ? "roundQf" : tourney.round === "sf" ? "roundSf" : "roundF");
+          toast.success(t3(lang, "tourneySubmitted").replace("{round}", roundName).replace("{n}", submitted), {
+            description: t3(lang, "tourneyDesc").replace("{name}", () => tourney.opponent).replace("{bot}", tourney.oppIsBot ? t3(lang, "botTag") : ""),
+          });
+        }
       }
     } catch { /* ignore */ }
     try {
       const pending = loadSocial().pendingChallenge;
       if (pending) {
         saveSocial({ pendingChallenge: null });
-        if (finalScore > pending.target) {
-          const pot = pending.stake * 2;
+        const stake = Math.max(0, Math.min(500, Math.floor(Number(pending.stake) || 0)));
+        const target = Math.max(0, Math.min(20000, Math.floor(Number(pending.target) || 0)));
+        // Only the player who claimed the challenge can settle it, never
+        // against themselves, and the code is burned either way.
+        const mine = profile?.nickname
+          && (!pending.acceptor || pending.acceptor.toLowerCase() === profile.nickname.toLowerCase())
+          && (pending.from || "").toLowerCase() !== profile.nickname.toLowerCase();
+        if (pending.code) markChallengePlayed(pending.code);
+        const challengeWon = Boolean(mine && !quit && finalScore > target);
+        if (pending.code && mine) {
+          settleChallenge(pending.code, { nickname: profile.nickname, score: finalScore, won: challengeWon, from: pending.from }).catch(() => {});
+        }
+        if (!mine) {
+          // Stale/forged pending challenge for another player: no pot.
+        } else if (quit) {
+          toast.error("Challenge forfeited — quitting loses the stake.");
+        } else if (challengeWon) {
+          const pot = stake * 2;
           const steal = Math.round(pot * fx.stealPct / 100);
           addCurrency({ coins: pot + steal });
           toast.success(t3(lang, "beatChallenge").replace("{name}", () => pending.from).replace("{n}", pot + steal) + (steal ? t3(lang, "pirateSteal") : ""));
           fireConfetti();
         } else {
-          toast.error(t3(lang, "challengeWins").replace("{name}", () => pending.from).replace("{x}", finalScore).replace("{y}", pending.target), {
+          toast.error(t3(lang, "challengeWins").replace("{name}", () => pending.from).replace("{x}", finalScore).replace("{y}", target), {
             action: { label: t3(lang, "rematch"), onClick: () => navigate({ to: "/friends" }) },
           });
         }
@@ -174,14 +196,18 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     const res = await recordRun({
       level: levelReached,
       score: finalScore,
-      won,
+      won: quit ? false : won,
       levelsPassed: passed,
       coinsEarned: coins,
       bestStreak: finalStreak,
       mode: daily ? "daily" : "classic", map,
       botBeaten,
+      quit,
+      alreadyRewarded: rewardedRef.current,
     });
+    if (!quit) rewardedRef.current = true;
     if (res) setRewards(res);
+    if (quit) return; // no best-score / progress credit for a quit run
     try {
       const prev = JSON.parse(window.localStorage.getItem(BEST_KEY) || "null");
       if (!prev || levelReached > prev.level || (levelReached === prev.level && finalScore > prev.score)) {
@@ -368,14 +394,20 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   };
 
   const exitRun = async () => {
-    await finishRun({
-      won: false,
-      levelReached: level,
-      finalScore: score,
-      finalStreak: bestStreak,
-      passed: levelsPassed,
-      coins: runCoins,
-    });
+    if (!savedRef.current) {
+      // Quitting mid-run forfeits all rewards and any pending challenge /
+      // tournament attempt (score locked, stake lost). See finishRun.
+      await finishRun({
+        won: false,
+        levelReached: level,
+        finalScore: score,
+        finalStreak: bestStreak,
+        passed: levelsPassed,
+        coins: runCoins,
+        quit: true,
+      });
+      toast("Run forfeited — quitting grants no rewards.");
+    }
     navigate({ to: "/" });
   };
 
@@ -383,6 +415,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     runSeed.current = Math.floor(Math.random() * 1e9);
     startedAt.current = Date.now();
     savedRef.current = false;
+    rewardedRef.current = false;
     setLevel(1);
     setLives(maxHearts);
     setScore(0);

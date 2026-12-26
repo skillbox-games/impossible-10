@@ -3,8 +3,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
-import { challengeLink, cloudInsert, cloudSelect, groupLink, loadSocial, makeCode, saveSocial } from "@/lib/social";
-import { acceptQueue, fetchQueue, joinQueue, leaveQueue, verifyChallenge } from "@/lib/tournaments";
+import { challengeLink, cloudInsert, cloudSelect, groupLink, loadSocial, makeCode, saveSocial, hasPlayedChallenge, markChallengePlayed } from "@/lib/social";
+import { acceptQueue, claimChallenge, fetchQueue, joinQueue, leaveQueue, verifyChallenge } from "@/lib/tournaments";
+import { VerifiedBadge, useVerifiedNicks } from "@/components/game/VerifiedNick";
 import { isoWeekKey } from "@/lib/week";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -29,6 +30,7 @@ function FriendsPage() {
   const [queue, setQueue] = useState(null); // null = cloud unavailable
   const [myQueue, setMyQueue] = useState(() => loadSocial().myQueue || null);
   const [queueBusy, setQueueBusy] = useState(false);
+  const [challengeBusy, setChallengeBusy] = useState(false);
   const [chatText, setChatText] = useState("");
   const [chatMsgs, setChatMsgs] = useState(() => loadSocial().groupChat || []);
 
@@ -47,6 +49,14 @@ function FriendsPage() {
     }).catch(() => {});
   }, []);
 
+  const verifiedNicks = useVerifiedNicks([
+    incoming?.from,
+    ...(queue || []).map((c) => c.from),
+    ...(social.group?.members || []).map((m) => m.nickname),
+    ...chatMsgs.map((m) => m.nickname),
+  ]);
+  const isVerified = (nick) => Boolean(nick && verifiedNicks.has(nick.toLowerCase()));
+
   const refreshQueue = async () => { if (profile) setQueue(await fetchQueue(profile.nickname)); };
   useEffect(() => { refreshQueue(); const t = window.setInterval(refreshQueue, 12000); return () => window.clearInterval(t); }, [profile?.nickname]);
 
@@ -60,7 +70,7 @@ function FriendsPage() {
     if (!ok) { setQueueBusy(false); toast.error(t2(lang, "notEnoughCoins")); return; }
     const code = makeCode("Q");
     const target = Math.max(300, profile.best_score || 0);
-    const joinedQ = await joinQueue(code, profile.nickname, stake, target);
+    const joinedQ = await joinQueue(code, profile.nickname, stake, target, profile.user_id);
     setQueueBusy(false);
     if (!joinedQ) { await addCurrency({ coins: stake }); toast.error(t2(lang, "matchmakingRegister")); return; }
     const mine = { code, stake, target };
@@ -70,20 +80,26 @@ function FriendsPage() {
   };
   const exitQueue = async () => {
     if (!myQueue) return;
-    await leaveQueue(myQueue.code);
+    // Refund ONLY if the queue row was really deleted. If someone already
+    // matched, the stake is in play — refunding would mint coins.
+    const deleted = await leaveQueue(myQueue.code);
+    if (!deleted) { toast.error("Already matched — your stake is in play."); refreshQueue(); return; }
     await addCurrency({ coins: myQueue.stake });
     setMyQueue(null); saveSocial({ myQueue: null });
     toast(t2(lang, "leftQueueRefund"));
   };
   const acceptQueued = async (ch) => {
     if (!profile || queueBusy) return;
+    if (hasPlayedChallenge(ch.code)) { toast.error("This challenge was already played."); refreshQueue(); return; }
+    if ((ch.from || "").toLowerCase() === profile.nickname.toLowerCase()) { toast.error(t2(lang, "ownChallenge")); return; }
     setQueueBusy(true);
     const ok = await spend({ coins: ch.stake });
     if (!ok) { setQueueBusy(false); toast.error(t2(lang, "needCoins", { n: ch.stake })); return; }
-    const won = await acceptQueue(ch.code, profile.nickname);
+    const won = await acceptQueue(ch.code, profile.nickname, profile.user_id);
     setQueueBusy(false);
     if (!won) { await addCurrency({ coins: ch.stake }); toast.error(t2(lang, "tooLate")); refreshQueue(); return; }
-    saveSocial({ pendingChallenge: { code: ch.code, from: ch.from, stake: ch.stake, target: ch.target } });
+    markChallengePlayed(ch.code); // single-use: burned at accept, quit or not
+    saveSocial({ pendingChallenge: { code: ch.code, from: ch.from, stake: ch.stake, target: ch.target, acceptor: profile.nickname, verified: true } });
     toast.success(t2(lang, "matchedVs", { name: ch.from, a: ch.target, b: ch.stake * 2 }));
     navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
   };
@@ -94,38 +110,79 @@ function FriendsPage() {
   };
 
   const createChallenge = async () => {
-    if (!profile) return;
+    if (!profile || challengeBusy) return;
+    setChallengeBusy(true);
     const target = Math.max(300, profile.best_score || 0);
     const ok = await spend({ coins: stake });
-    if (!ok) { toast.error(t2(lang, "notEnoughCoins")); return; }
+    if (!ok) { setChallengeBusy(false); toast.error(t2(lang, "notEnoughCoins")); return; }
     const ch = { code: makeCode("VS"), from: profile.nickname, stake, target, at: Date.now() };
-    cloudInsert("challenges", { code: ch.code, from_nick: ch.from, stake, target });
+    // The cloud row is what makes the code single-use and binds it to this
+    // account. If it cannot be created (guest / RLS), refund — never hand
+    // out an unverifiable, replayable link for a paid stake.
+    const inserted = await cloudInsert("challenges",
+      { code: ch.code, from_nick: ch.from, from_user_id: profile.user_id || null, stake, target, status: "open" },
+      { code: ch.code, from_nick: ch.from, stake, target, status: "open" });
+    setChallengeBusy(false);
+    if (!inserted) {
+      await addCurrency({ coins: stake });
+      toast.error(profile.user_id ? "Could not create the challenge. Stake refunded."
+        : "Register first — challenges need a verified account. Stake refunded.");
+      return;
+    }
     const next = saveSocial({ myChallenges: [ch, ...(social.myChallenges || [])].slice(0, 10) });
     setSocial(next);
     copy(t2(lang, "challengeText", { a: target, b: stake * 2, url: challengeLink(ch) }), t2(lang, "challengeCopied"));
   };
 
   const acceptChallenge = async (ch) => {
-    if (!profile) return;
-    // Never trust stake/target from the URL — verify against the cloud row.
-    const v = await verifyChallenge(ch.code);
-    if (v.ok === false) { toast.error(t2(lang, "challengeNotReal")); return; }
-    if (v.ok === true) ch = v.ch;
-    else ch = { ...ch, stake: Math.min(500, Math.max(50, Math.floor(Number(ch.stake)||100))), target: Math.max(300, Math.floor(Number(ch.target)||500)) };
-    if (ch.from === profile.nickname) { toast.error(t2(lang, "ownChallenge")); return; }
-    const ok = await spend({ coins: ch.stake });
-    if (!ok) { toast.error(t2(lang, "needCoinsAccept", { n: ch.stake })); return; }
-    saveSocial({ pendingChallenge: ch });
-    toast.success(t2(lang, "battleOn", { a: ch.target, b: ch.stake * 2 }));
-    navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+    if (!profile || challengeBusy) return;
+    // Single-use, device layer: a code accepted/played here is dead here.
+    if (hasPlayedChallenge(ch.code)) { toast.error("This challenge was already played."); return; }
+    setChallengeBusy(true);
+    try {
+      // Never trust stake/target/from from the URL — verify against the
+      // cloud row, which must still be OPEN (not claimed/played/expired).
+      const v = await verifyChallenge(ch.code);
+      if (v.ok === false) {
+        toast.error(v.reason === "played" ? "This challenge was already played."
+          : v.reason === "expired" ? "This challenge expired."
+          : t2(lang, "challengeNotReal"));
+        return;
+      }
+      const verified = v.ok === true;
+      if (verified) ch = v.ch;
+      else ch = { ...ch, stake: Math.min(100, Math.max(50, Math.floor(Number(ch.stake)||100))), target: Math.max(300, Math.floor(Number(ch.target)||500)) };
+      if ((ch.from || "").toLowerCase() === profile.nickname.toLowerCase()) { toast.error(t2(lang, "ownChallenge")); return; }
+      const ok = await spend({ coins: ch.stake });
+      if (!ok) { toast.error(t2(lang, "needCoinsAccept", { n: ch.stake })); return; }
+      if (verified) {
+        // Atomic open -> claimed bound to this account. Losing the race
+        // (already claimed/played by anyone) refunds the stake.
+        const claimed = await claimChallenge(ch.code, profile.nickname, profile.user_id);
+        if (!claimed) {
+          await addCurrency({ coins: ch.stake });
+          markChallengePlayed(ch.code);
+          toast.error("This challenge was already played.");
+          return;
+        }
+      }
+      markChallengePlayed(ch.code); // burned at accept: quit/reload cannot replay
+      saveSocial({ pendingChallenge: { ...ch, acceptor: profile.nickname, verified } });
+      toast.success(t2(lang, "battleOn", { a: ch.target, b: ch.stake * 2 }));
+      navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+    } finally { setChallengeBusy(false); }
   };
 
   const createGroup = async () => {
     if (!profile || groupName.trim().length < 2) { toast.error(t2(lang, "pickGroupName")); return; }
     const group = { code: makeCode("GRP"), name: groupName.trim(), emoji: "🏰", owner: profile.nickname,
       members: [{ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 }] };
-    cloudInsert("groups", { code: group.code, name: group.name, emoji: group.emoji, owner: group.owner });
-    cloudInsert("group_members", { group_code: group.code, nickname: profile.nickname, score: profile.best_score || 0 });
+    cloudInsert("groups",
+      { code: group.code, name: group.name, emoji: group.emoji, owner: group.owner, owner_user_id: profile.user_id || null },
+      { code: group.code, name: group.name, emoji: group.emoji, owner: group.owner });
+    cloudInsert("group_members",
+      { group_code: group.code, nickname: profile.nickname, user_id: profile.user_id || null, score: profile.best_score || 0 },
+      { group_code: group.code, nickname: profile.nickname, score: profile.best_score || 0 });
     setSocial(saveSocial({ group }));
     await setPref("group_code", group.code);
     copy(t2(lang, "groupInviteText", { name: group.name, url: groupLink(group) }), t2(lang, "groupCreatedCopied"));
@@ -138,7 +195,9 @@ function FriendsPage() {
       : { code, name: t2(lang, "friendGroup"), emoji: "🏰", members: [{ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 }] };
     if (!group.members.some((m) => m.nickname === profile.nickname))
       group.members.push({ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 });
-    cloudInsert("group_members", { group_code: code, nickname: profile.nickname, score: profile.best_score || 0 });
+    cloudInsert("group_members",
+      { group_code: code, nickname: profile.nickname, user_id: profile.user_id || null, score: profile.best_score || 0 },
+      { group_code: code, nickname: profile.nickname, score: profile.best_score || 0 });
     setSocial(saveSocial({ group }));
     await setPref("group_code", code);
     toast.success(t2(lang, "welcomeGroup"));
@@ -172,7 +231,7 @@ function FriendsPage() {
 
       {incoming && (
         <section className="mt-5 rounded-3xl border-2 border-rose-400/60 bg-rose-400/10 p-4 text-center">
-          <p className="text-lg font-black text-white">{t2(lang, "challengesYou", { name: incoming.from })}</p>
+          <p className="flex items-center justify-center gap-1.5 text-lg font-black text-white">{t2(lang, "challengesYou", { name: incoming.from })}<VerifiedBadge show={isVerified(incoming.from)} /></p>
           <p className="text-sm text-white/60">{t2(lang, "beatPayWin", { a: incoming.target, b: incoming.stake, c: incoming.stake * 2 })}</p>
           <button onClick={() => acceptChallenge(incoming)}
             className="mt-3 w-full rounded-2xl bg-rose-500 py-3 text-lg font-black text-white active:scale-95">{t2(lang, "acceptPlay")}</button>
@@ -209,7 +268,7 @@ function FriendsPage() {
           {(queue || []).map((ch) => (
             <div key={ch.code} className="flex items-center gap-2 rounded-2xl border-2 border-white/40 bg-black/30 px-3 py-2">
               <span className="text-xl">🦊</span>
-              <span className="min-w-0 flex-1 truncate font-black text-white">{ch.from}
+              <span className="min-w-0 flex-1 truncate font-black text-white"><span className="inline-flex items-center gap-1">{ch.from}<VerifiedBadge show={isVerified(ch.from)} /></span>
                 <span className="block text-xs font-bold text-white/65">{t2(lang, "beatPtsPot", { a: ch.target, b: ch.stake * 2 })}</span>
               </span>
               <button onClick={() => acceptQueued(ch)} disabled={queueBusy}
@@ -262,7 +321,7 @@ function FriendsPage() {
             <div className="mt-3 space-y-1.5">
               {members.map((m, i) => (
                 <div key={m.nickname} className="flex justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
-                  <span className="font-bold text-white">{i === 0 ? "👑 " : `${i + 1}. `}{m.nickname}</span>
+                  <span className="inline-flex items-center gap-1 font-bold text-white">{i === 0 ? "👑 " : `${i + 1}. `}{m.nickname}<VerifiedBadge show={isVerified(m.nickname)} /></span>
                   <span className="text-white/55">{t2(lang, "ptsDonated", { a: m.score || 0, b: m.donated || 0 })}</span>
                 </div>
               ))}
@@ -272,7 +331,7 @@ function FriendsPage() {
               <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto" aria-live="polite">
                 {chatMsgs.length === 0 && <p className="text-sm font-semibold text-white/55">{t2(lang, "sayHi")}</p>}
                 {chatMsgs.slice(-20).map((m, i) => (
-                  <p key={i} className="text-sm text-white/90"><b className="text-amber-200">{m.nickname}:</b> {m.body}</p>
+                  <p key={i} className="text-sm text-white/90"><b className="inline-flex items-center gap-1 text-amber-200">{m.nickname}<VerifiedBadge show={isVerified(m.nickname)} />:</b> {m.body}</p>
                 ))}
               </div>
               <div className="mt-2 flex gap-2">
@@ -287,7 +346,9 @@ function FriendsPage() {
                     const msg = { nickname: profile.nickname, body };
                     const next = [...chatMsgs, msg].slice(-50);
                     setChatMsgs(next); saveSocial({ groupChat: next }); setChatText("");
-                    cloudInsert("group_messages", { group_code: group.code, nickname: profile.nickname, body });
+                    cloudInsert("group_messages",
+                      { group_code: group.code, nickname: profile.nickname, user_id: profile.user_id || null, body },
+                      { group_code: group.code, nickname: profile.nickname, body });
                   }}>{t2(lang, "send")}</button>
               </div>
             </div>

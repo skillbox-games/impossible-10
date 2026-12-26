@@ -11,6 +11,7 @@ import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
+import { VerifiedBadge } from "@/components/game/VerifiedNick";
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({ meta: [{ title: "Settings — TRAP TOWN 10" }] }),
@@ -33,12 +34,13 @@ function SettingsPage() {
 
   const copyInvite = async () => {
     if (!profile) return;
-    const url = `${window.location.origin}${window.location.pathname}#/play?ref=${encodeURIComponent(profile.nickname)}`;
+    const url = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(profile.nickname)}`;
     try {
       await navigator.clipboard.writeText(
         t2(lang, "inviteTextSettings", { url }),
       );
-      toast.success(t2(lang, "inviteCopied"));
+      toast.success(t2(lang, "inviteCopied"),
+        registered ? undefined : { description: "Register first — invite rewards need a verified account." });
     } catch {
       toast.error(t2(lang, "copyFailed"));
     }
@@ -72,7 +74,7 @@ function SettingsPage() {
       <header className="arena-banner px-4 py-5 text-center">
         <div className="animate-bounce-soft relative text-5xl">🦊</div>
         <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">⚙️ {t(lang, "settings")}</h1>
-        <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">{profile?.nickname || t2(lang, "guest")} · {profile?.trophies || 0} 🏆</p>
+        <p className="relative mt-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white/90 text-outline-sm">{profile?.nickname || t2(lang, "guest")}<VerifiedBadge show={registered} /> · {profile?.trophies || 0} 🏆</p>
       </header>
 
       <div className="panel-dark mt-4 p-4">
@@ -81,7 +83,7 @@ function SettingsPage() {
       </div>
 
       <div className="panel-dark mt-4 p-4">
-        <p className="text-sm font-bold text-white">{profile?.nickname || t2(lang, "noProfile")}</p>
+        <p className="flex items-center gap-1.5 text-sm font-bold text-white">{profile?.nickname || t2(lang, "noProfile")}<VerifiedBadge show={registered} /></p>
         <p className="mt-1 text-sm text-white/40">
           {registered
             ? t2(lang, "progressSavedAccount")

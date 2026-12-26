@@ -5,6 +5,7 @@ import { useProfile } from "@/lib/ProfileContext";
 import { mergeBots } from "@/lib/bots";
 import { fetchTop } from "@/lib/leaderboard";
 import { leagueFor } from "@/lib/tournaments";
+import { VerifiedBadge, useVerifiedNicks } from "@/components/game/VerifiedNick";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
@@ -47,6 +48,7 @@ function RanksPage() {
   useEffect(() => setMounted(true), []);
 
   const merged = useMemo(() => (mounted ? mergeBots(entries) : []), [entries, mounted]);
+  const verifiedNicks = useVerifiedNicks(merged.filter((e) => !e.isBot).map((e) => e.nickname));
   const bots = merged.filter((e) => e.isBot);
 
   return (
@@ -97,6 +99,7 @@ function RanksPage() {
                   <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
                     {e.emoji && <span>{e.emoji}</span>}
                     <span className="truncate">{e.nickname}</span>
+                    {!e.isBot && <VerifiedBadge show={verifiedNicks.has((e.nickname || "").toLowerCase()) || Boolean(mine && profile?.user_id)} />}
                     {e.isBot && (
                       <span className="shrink-0 rounded bg-white/10 px-1 text-[8px] font-bold uppercase tracking-wider text-white/40">
                         {t2(lang, "bot")}

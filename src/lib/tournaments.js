@@ -90,7 +90,7 @@ export async function fetchEntries(key) {
   return { entries: [...byNick.values()].sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at))), cloud: !!cloud };
 }
 
-export async function joinTournament(key, nickname) {
+export async function joinTournament(key, nickname, userId) {
   const local = loadLocal();
   const slot = local[key] || { entries: [] };
   if (!slot.entries.some((e) => e.nickname === nickname)) {
@@ -99,7 +99,8 @@ export async function joinTournament(key, nickname) {
   }
   try {
     await supabase.from("tournament_entries")
-      .upsert({ tournament_key: key, nickname }, { onConflict: "tournament_key,nickname", ignoreDuplicates: true });
+      .upsert(userId ? { tournament_key: key, nickname, user_id: userId } : { tournament_key: key, nickname },
+        { onConflict: "tournament_key,nickname", ignoreDuplicates: true });
   } catch { /* local fallback already saved */ }
 }
 
@@ -220,36 +221,94 @@ export async function fetchQueue(myNick) {
       .map((c) => ({ code: c.code, from: c.from_nick, stake: c.stake, target: clampScore(c.target) }));
   } catch { return null; }
 }
-export async function joinQueue(code, nickname, stake, target) {
+export async function joinQueue(code, nickname, stake, target, userId) {
+  const row = { code, from_nick: nickname, stake, target: clampScore(target), status: "queue" };
   try {
-    const { error } = await supabase.from("challenges")
-      .insert({ code, from_nick: nickname, stake, target: clampScore(target), status: "queue" });
+    let { error } = await supabase.from("challenges")
+      .insert(userId ? { ...row, from_user_id: userId } : row);
+    if (error && userId) ({ error } = await supabase.from("challenges").insert(row)); // pre-v16 schema
     return !error;
   } catch { return false; }
 }
+/** Returns true only if the queue row was really deleted (still unmatched).
+ *  Callers must refund the stake only then — refunding after someone has
+ *  matched would mint coins. */
 export async function leaveQueue(code) {
-  try { await supabase.from("challenges").delete().eq("code", code).eq("status", "queue"); } catch { /* ignore */ }
-}
-export async function acceptQueue(code, nickname) {
   try {
-    const { data, error } = await supabase.from("challenges")
-      .update({ status: "matched", winner: nickname })
+    const { data, error } = await supabase.from("challenges").delete()
       .eq("code", code).eq("status", "queue").select();
+    return !error && data?.length > 0;
+  } catch { return false; }
+}
+/** Atomic single-use claim of a queued battle: queue -> matched.
+ *  Only one acceptor can win the transition; everyone else gets false. */
+export async function acceptQueue(code, nickname, userId) {
+  try {
+    let { data, error } = await supabase.from("challenges")
+      .update({ status: "matched", accepted_by_nick: nickname, accepted_by_user_id: userId || null })
+      .eq("code", code).eq("status", "queue").select();
+    if (error) { // pre-v16 schema fallback (status transition is still atomic)
+      ({ data, error } = await supabase.from("challenges")
+        .update({ status: "matched", winner: nickname })
+        .eq("code", code).eq("status", "queue").select());
+    }
     return !error && data?.length > 0;
   } catch { return false; }
 }
 
 /** Verify a friend-challenge link against the cloud row. Returns
- *  {ok:true, ch} with server values, {ok:false} if forged/missing,
- *  or {ok:null} when the cloud is unreachable (caller caps the stake). */
+ *  {ok:true, ch} with server values only when the challenge is still OPEN
+ *  (single-use: claimed/matched/played/expired codes are dead),
+ *  {ok:false, reason} if forged/missing/already played,
+ *  or {ok:null} when the cloud is unreachable (caller caps the stake and
+ *  still enforces the on-device single-use list). */
 export async function verifyChallenge(code) {
   try {
     const { data, error } = await supabase.from("challenges").select("*").eq("code", code).maybeSingle();
     if (error) return { ok: null };
-    if (!data) return { ok: false };
-    return { ok: true, ch: { code: data.code, from: data.from_nick,
-      stake: Math.max(0, Math.min(500, data.stake | 0)), target: clampScore(data.target) } };
+    if (!data) return { ok: false, reason: "missing" };
+    const ch = { code: data.code, from: data.from_nick,
+      stake: Math.max(0, Math.min(500, data.stake | 0)), target: clampScore(data.target) };
+    if (data.expires_at && Date.parse(data.expires_at) <= Date.now()) return { ok: false, reason: "expired", ch };
+    if (data.status && data.status !== "open") return { ok: false, reason: "played", ch };
+    return { ok: true, ch };
   } catch { return { ok: null }; }
+}
+
+/** Atomic single-use claim of a friend challenge: open -> claimed, bound to
+ *  the acceptor's account. False = someone already claimed/played it (or
+ *  the v16 RLS/trigger rejected the transition) — caller refunds the stake. */
+export async function claimChallenge(code, nickname, userId) {
+  try {
+    let { data, error } = await supabase.from("challenges")
+      .update({ status: "claimed", accepted_by_nick: nickname, accepted_by_user_id: userId || null })
+      .eq("code", code).eq("status", "open").select();
+    if (error) { // pre-v16 schema fallback: status-only transition
+      ({ data, error } = await supabase.from("challenges")
+        .update({ status: "claimed" }).eq("code", code).eq("status", "open").select());
+    }
+    return !error && data?.length > 0;
+  } catch { return false; }
+}
+
+/** Settle a claimed/matched challenge exactly once: -> played.
+ *  Best-effort record; the claim transition already consumed the code, so
+ *  a failed settle can never make the challenge replayable. */
+export async function settleChallenge(code, { nickname, score, won, from }) {
+  if (!code) return false;
+  const patch = { status: "played", winner: won ? nickname : from || null,
+    result_score: clampScore(score), played_at: new Date().toISOString() };
+  try {
+    let { data, error } = await supabase.from("challenges").update(patch)
+      .eq("code", code).in("status", ["claimed", "matched"])
+      .eq("accepted_by_nick", nickname).select();
+    if (error) {
+      ({ data, error } = await supabase.from("challenges")
+        .update({ status: "played", winner: patch.winner })
+        .eq("code", code).in("status", ["claimed", "matched"]).select());
+    }
+    return !error && data?.length > 0;
+  } catch { return false; }
 }
 
 export async function leaveTournament(key, nickname) {

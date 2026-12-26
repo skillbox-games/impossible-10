@@ -13,13 +13,67 @@ export function saveSocial(patch) {
   try { window.localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
   return next;
 }
-export const makeCode = (prefix) =>
-  prefix + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+// Unguessable codes (crypto RNG, 8 chars): a challenge code is a bearer
+// token for a coin pot, so it must not be brute-forceable like the old
+// 5-char Math.random code.
+export const makeCode = (prefix) => {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(8);
+  try { window.crypto.getRandomValues(bytes); }
+  catch { for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256); }
+  return prefix + "-" + [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
+};
 
-export async function cloudInsert(table, row) {
+// ---- Challenge single-use (device layer; server layer is the atomic
+// open -> claimed -> played transition in supabase-security-v16.sql) ----
+// A code is marked played the moment it is ACCEPTED, so quitting,
+// reloading or re-opening the link can never replay it for another pot.
+export function hasPlayedChallenge(code) {
+  if (!code) return false;
+  const list = loadSocial().playedChallenges;
+  return Array.isArray(list) && list.includes(code);
+}
+export function markChallengePlayed(code) {
+  if (!code || hasPlayedChallenge(code)) return;
+  const list = Array.isArray(loadSocial().playedChallenges) ? loadSocial().playedChallenges : [];
+  saveSocial({ playedChallenges: [...list, code].slice(-300) });
+}
+
+// ---- Referral anti-farm device markers ----
+// These keys are deliberately NOT cleared by profile deletion/reset:
+// one invite bonus per device, and a nickname used on this device can
+// never be the "inviter" of a new profile on the same device (self-farm).
+const DEVICE_NICKS_KEY = "imp10_device_nicks";
+const REF_BONUS_KEY = "imp10_ref_bonus_device";
+export function deviceNicknames() {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(DEVICE_NICKS_KEY));
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch { return []; }
+}
+export function rememberDeviceNickname(nick) {
+  const clean = (nick || "").trim();
+  if (!clean) return;
+  const list = deviceNicknames();
+  if (list.some((n) => n.toLowerCase() === clean.toLowerCase())) return;
+  try { window.localStorage.setItem(DEVICE_NICKS_KEY, JSON.stringify([...list, clean].slice(-20))); } catch { /* ignore */ }
+}
+export function referralBonusClaimedOnDevice() {
+  try { return Boolean(window.localStorage.getItem(REF_BONUS_KEY)); } catch { return false; }
+}
+export function markReferralBonusClaimedOnDevice(refNick) {
+  try { window.localStorage.setItem(REF_BONUS_KEY, JSON.stringify({ ref: refNick || "", at: Date.now() })); } catch { /* ignore */ }
+}
+
+export async function cloudInsert(table, row, fallbackRow) {
   try {
     const { error } = await supabase.from(table).insert(row);
-    return !error;
+    if (!error) return true;
+    if (fallbackRow) {
+      const retry = await supabase.from(table).insert(fallbackRow);
+      return !retry.error;
+    }
+    return false;
   } catch { return false; }
 }
 export async function cloudSelect(table, match) {

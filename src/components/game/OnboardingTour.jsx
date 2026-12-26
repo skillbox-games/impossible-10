@@ -27,12 +27,22 @@ export function OnboardingTour() {
       }
     } catch { /* ignore */ }
   }, [lang]);
+  useEffect(() => {
+    if (step < 0) return undefined;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ }
+      setStep(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step]);
   if (step < 0) return null;
   const s = S[lang] || S.en;
   const done = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setStep(-1); };
   const last = step === 7;
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={s[0]}>
       <div className="panel-cartoon w-full max-w-sm p-6 text-center">
         <p className="animate-mascot text-7xl">{EMOJI[step]}</p>
         <p className="font-heading mt-3 text-xl font-extrabold leading-snug text-indigo-950">{s[step]}</p>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { GAME_URL, shareLinks, shareResult } from "@/lib/share";
 import { copyToClipboard } from "@/lib/gameLogic";
@@ -21,6 +21,12 @@ const L = {
 export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
   const lang = useLang();
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   if (!open) return null;
   const s = L[lang] || L.en;
   const native = async () => {
@@ -34,7 +40,7 @@ export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
     if (await copyToClipboard(text)) toast.success(s[3]);
   };
   return (
-    <div className="fixed inset-0 z-[95] grid place-items-end bg-black/70 p-3 sm:place-items-center" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="fixed inset-0 z-[95] grid place-items-end bg-black/70 p-3 sm:place-items-center" role="dialog" aria-modal="true" aria-label={s[0]} onClick={onClose}>
       <div className="panel-cartoon max-h-[92dvh] w-full max-w-sm overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
         <p className="font-heading text-center text-2xl font-extrabold text-indigo-950">{s[0]}</p>
         <p className="mt-2 whitespace-pre-line rounded-2xl bg-indigo-50 p-3 text-sm font-semibold text-indigo-950" dir="auto">{text}</p>

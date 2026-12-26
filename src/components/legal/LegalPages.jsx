@@ -1,23 +1,26 @@
 
-import { useState } from "react";
-const CONTACT="skillbox@muse.ai"; const UPDATED="26 December 2026";
-// Truthful legal pages based on the actual code/services. English primary, Hebrew summary toggle.
+import { useEffect, useState } from "react";
+import { LANGS, useLang } from "@/lib/i18n";
+import { LEGAL_TRANSLATIONS, LEGAL_UI } from "./legalTranslations";
+const CONTACT="skillbox@muse.ai"; const UPDATED=new Date(Date.UTC(2026,11,26));
+// Truthful legal pages based on the actual code/services. English is the full
+// version; Hebrew and the other 8 UI languages are labeled summaries.
 // Not a claim of legal approval — owner should have them reviewed before ads/payments.
 const PAGES={
 privacy:{en:{title:"PRIVACY POLICY",sections:[
-["The short version","TRAP TOWN 10 is a free game. You can play as a guest. If you register, we use your email to send a sign-in link and a thank-you email, unlock the tournament and a 10% shop discount, and save your progress. We never sell your data."],
-["What we collect","• Registration: nickname and email address. No password is asked for or stored — sign-in uses a magic sign-in link sent by our authentication provider, Supabase (codes expire and are attempt-limited; we never see or store them).\n• Game progress: best level/score, coins, gems, skins/frames/effects, streak, achievements, missions, tournament entries, round scores, 1v1 challenge/queue records and group membership (nickname and score, visible to other players).\n• Preferences: marketing opt-in (only if you tick it), cookie-consent choice, sound/animation settings.\n• Technical: our host (GitHub Pages), cloud backend (Supabase) and email form provider (FormSubmit) may process IP address, browser/device data and timestamps in their server logs to deliver the site/email and prevent abuse. We do not run our own analytics or tracking pixels."],
-["Where data is stored","For registered players, your email, nickname, marketing opt-in and game progress are stored in our cloud database (Supabase, EU region - Ireland), protected by row-level security so only your signed-in account can read or change your row. Signing in with the same email on any device restores your progress. A cache is also kept in your browser's local storage for speed and guest play. Sign-in link emails are sent by Supabase; the welcome/thank-you email is processed by FormSubmit and a registration notification is delivered to the owner's mailbox (skillbox@muse.ai)."],
-["Third parties","GitHub (GitHub Pages hosting), Supabase (authentication sign-in link emails + cloud progress database, EU Ireland), FormSubmit (welcome email delivery + owner notification). Future: Google AdSense may be added for ads — see Cookies. No ads are active now, and no data is shared with advertisers today. We do not sell or rent personal data."],
-["Security","The site is served over HTTPS. No passwords exist to leak. Verification codes are handled by Supabase Auth, expire quickly and are attempt-limited; database row-level security prevents players accessing each other's data. Only collect what the game needs. No system is 100% secure; report issues to "+CONTACT+"."],
+["The short version","TRAP TOWN 10 is a free game. You can play as a guest. If you register, we use your email to send a sign-in code and a thank-you email, unlock the tournament and a 10% shop discount, and save your progress. We never sell your data."],
+["What we collect","• Registration: nickname and email address. No password is asked for or stored — sign-in uses a code sent by our authentication provider, Supabase (codes expire and are attempt-limited; we never see or store them).\n• Game progress: best level/score, coins, gems, skins/frames/effects, streak, achievements, missions, tournament entries, round scores, 1v1 challenge/queue records and group membership (nickname and score, visible to other players).\n• Preferences: marketing opt-in (only if you tick it), cookie-consent choice, sound/animation settings.\n• Technical: our host (GitHub Pages), cloud backend (Supabase) and email form provider (FormSubmit) may process IP address, browser/device data and timestamps in their server logs to deliver the site/email and prevent abuse. We do not run our own analytics or tracking pixels."],
+["Where data is stored","For registered players, your email, nickname, marketing opt-in and game progress are stored in our cloud database (Supabase, EU region: Ireland), protected by row-level security so only your signed-in account can read or change your row. Signing in with the same email on any device restores your progress. A cache is also kept in your browser's local storage for speed and guest play. Sign-in code emails are sent by Supabase; the welcome/thank-you email is processed by FormSubmit and a registration notification is delivered to the owner's mailbox (skillbox@muse.ai)."],
+["Third parties","GitHub (GitHub Pages hosting), Supabase (authentication sign-in code emails + cloud progress database, EU: Ireland), FormSubmit (welcome email delivery + owner notification). Future: Google AdSense may be added for ads — see Cookies. No ads are active now, and no data is shared with advertisers today. We do not sell or rent personal data."],
+["Security","The site is served over HTTPS. No passwords exist to leak. Verification codes are handled by Supabase Auth, expire quickly and are attempt-limited; database row-level security prevents players accessing each other's data. We collect only what the game needs. No system is 100% secure; report issues to "+CONTACT+"."],
 ["Your rights","You may request access, correction or deletion of your data, and withdraw marketing consent, by emailing "+CONTACT+". You can also delete everything yourself in Settings → Delete my data. Clearing browser data removes local storage."],
-["Children","Not directed at children under 13. If you are under your country's age of digital consent, ask a parent/guardian before registering."],
+["Children","The game is not directed at children under 13. If you are under your country's age of digital consent, ask a parent/guardian before registering."],
 ["Future advertising","If Google AdSense is enabled later, Google and partners may use advertising cookies/identifiers to serve and measure ads, subject to your cookie consent where required. This page and the Cookie Policy will describe it before ads go live."],
 ["Changes & contact","Changes are posted here with a new date. Questions: "+CONTACT+"."]]},
-he:{title:"מדיניות פרטיות (תקציר)",sections:[["בקצרה","המשחק חינמי. בהרשמה נשמרים כינוי ואימייל, בלי סיסמה — כניסה בקוד למייל. ההתקדמות נשמרת בענן (Supabase, אירלנד) ומשוחזרת בכל מכשיר. האתר מאוחסן ב-GitHub Pages, קודי כניסה נשלחים דרך Supabase ומייל הברכה דרך FormSubmit. לא מוכרים מידע. למחיקה: הגדרות ← Delete my data, או "+CONTACT+". פרסומות עתידיות (AdSense) יופעלו רק אחרי עדכון מדיניות והסכמת עוגיות."]]}},
+he:{title:"מדיניות פרטיות (תקציר)",sections:[["בקצרה","המשחק חינמי. בהרשמה נשמרים כינוי ואימייל, בלי סיסמה — כניסה בקוד למייל. ההתקדמות נשמרת בענן (Supabase, אירלנד) ומשוחזרת בכל מכשיר. האתר מאוחסן ב-GitHub Pages, קודי כניסה נשלחים דרך Supabase ומייל הברכה דרך FormSubmit. לא מוכרים מידע. למחיקה: הגדרות ← מחק את הנתונים שלי, או "+CONTACT+". פרסומות עתידיות (AdSense) יופעלו רק אחרי עדכון מדיניות והסכמת עוגיות."]]}},
 terms:{en:{title:"TERMS OF SERVICE",sections:[
-["The game","TRAP TOWN 10 is a free skill game: 10 trap levels, unlimited tries, virtual coins/gems/items with no cash value. Guests may play; registered players may enter knockout tournaments and 1v1 coin battles against other players (empty tournament slots may be filled by clearly labeled computer opponents, BOTs). Entry fees and prizes are virtual coins/gems/trophies only — never real money, and virtual items cannot be cashed out. Scores are sanity-capped and the first submitted score per tournament round counts; exploiting bugs or forged links to gain currency may void prizes and suspend the account."],
-["Accounts","Register with a valid email and nickname. Sign-in is by email code — keep your email secure and never share sign-in links. You are responsible for activity under your account. One person, one tournament identity."],
+["The game","TRAP TOWN 10 is a free skill game: 10 trap levels, unlimited tries, virtual coins/gems/items with no cash value. Guests may play; registered players may enter knockout tournaments and 1v1 coin battles against other players (empty tournament slots may be filled by clearly labeled computer opponents (bots)). Entry fees and prizes are virtual coins/gems/trophies only — never real money, and virtual items cannot be cashed out. Scores have reasonable sanity limits and the first submitted score per tournament round counts; exploiting bugs or forged links to gain currency may void prizes and suspend the account."],
+["Accounts","Register with a valid email and nickname. Sign-in is by email code — keep your email secure and never share sign-in codes. You are responsible for activity under your account. One person, one tournament identity."],
 ["Fair play","No cheating, bots, scripts, exploiting bugs, manipulating scores/storage, impersonation, harassment, hate speech, spam or illegal content. We may remove scores, prizes or accounts that break these rules."],
 ["Virtual items & prizes","Coins, gems, skins and prizes are in-game only, have no monetary value, cannot be exchanged for cash, and may be adjusted for balance/fairness. Tournament prizes are as described in-game."],
 ["Intellectual property","The game, name, art, text and code are owned by the operator or licensors. You may play and share links/screenshots; you may not copy, resell or rebrand the game."],
@@ -28,46 +31,68 @@ he:{title:"תנאי שימוש (תקציר)",sections:[["כללים","משחק �
 cookies:{en:{title:"COOKIE POLICY",sections:[
 ["What we use today","No advertising or tracking cookies are active today. The game uses browser local storage (similar technology) for essentials: nickname/profile, progress, account session, discount timer, settings and your cookie-consent choice."],
 ["Essential storage","Without this storage the game cannot save progress or sign you in. It stays on your device until you delete your data or clear browser data. Registered progress is also stored in the cloud (see Privacy Policy)."],
-["Future advertising cookies","If Google AdSense is added later, Google/partners may set advertising cookies and use ad identifiers to serve, personalize (where consented) and measure ads. They will only be used after consent where the law requires it, via the consent banner."],
-["Your choices","Use the consent banner (Accept / Decline) — declining keeps ads off. You can change your choice by clearing site data, and delete game data in Settings. Browser settings can block cookies/storage, but progress/sign-in may stop working."],
+["Future advertising cookies","If Google AdSense is added later, Google/partners may set advertising cookies and use ad identifiers to serve, personalize (where you have consented) and measure ads. They will only be used after consent where the law requires it, via the consent banner."],
+["Your choices","Use the consent banner (Accept / Decline ads) — declining keeps ads off. You can change your choice by clearing site data, and delete game data in Settings. Browser settings can block cookies/storage, but progress/sign-in may stop working."],
 ["Contact","Questions: "+CONTACT+"."]]},
 he:{title:"מדיניות עוגיות (תקציר)",sections:[["היום","אין עוגיות פרסום/מעקב. יש אחסון מקומי הכרחי להתקדמות וכניסה. פרסומות עתידיות רק עם הסכמה בבאנר. שאלות: "+CONTACT+"."]]}},
 deletion:{en:{title:"DELETE ACCOUNT & DATA",sections:[
-["Delete it yourself (fastest)","Open Settings → Delete my data → tap again to confirm. This deletes your cloud profile row (progress, coins/gems/items, registration record) from our Supabase database, removes local data from this device, and signs you out. Honest note: the underlying sign-in identity (your email in the auth system) cannot be erased from inside the game - email us and we will erase it from the auth provider too."],
+["Delete it yourself (fastest)","Open Settings → Delete my data → tap again to confirm. This deletes your cloud profile row (progress, coins/gems/items, registration record) from our Supabase database, removes local data from this device, and signs you out. Honest note: the underlying sign-in identity (your email in the authentication system) cannot be erased from inside the game — email us and we will erase it from the auth provider too."],
 ["Request by email","Email "+CONTACT+" from your registered address with subject 'Delete my TRAP TOWN 10 data'. We will confirm and delete owner-held registration records (e.g. notification emails) without undue delay, subject to legal retention duties."],
-["What is deleted","Nickname, email registration record, progress/scores, virtual items, streak/achievements, marketing opt-in. The auth-system email identity is erased on email request (see above)."],
+["What is deleted","Nickname, email registration record, progress/scores, virtual items, streak/achievements, marketing opt-in. The authentication-system email identity is erased on email request (see above)."],
 ["What may remain briefly","Host/backend/email-provider server logs (e.g. IP/timestamps) are controlled by GitHub/Supabase/FormSubmit under their policies and deleted on their schedules. Backups of code (GitHub) contain no player passwords."],
-["After deletion","You may play again as a guest or register fresh. Deleted progress cannot be restored."]]},
-he:{title:"מחיקת חשבון ומידע (תקציר)",sections:[["מחיקה","הגדרות ← Delete my data, או מייל ל-"+CONTACT+" מהכתובת הרשומה. המחיקה מסירה פרופיל, התקדמות וחשבון מהמכשיר."]]}},
+["After deletion","You may play again as a guest or register again. Deleted progress cannot be restored."]]},
+he:{title:"מחיקת חשבון ומידע (תקציר)",sections:[["מחיקה","הגדרות ← מחק את הנתונים שלי ← לחץ שוב לאישור, או מייל ל-"+CONTACT+" מהכתובת הרשומה עם הכותרת 'Delete my TRAP TOWN 10 data'. המחיקה מסירה את פרופיל הענן וההתקדמות ואת הנתונים המקומיים מהמכשיר ומנתקת אותך; זהות הכניסה עצמה (האימייל במערכת האימות) נמחקת רק בבקשה במייל. התקדמות שנמחקה אי אפשר לשחזר."]]}},
 contact:{en:{title:"CONTACT & REPORT",sections:[
 ["Contact","Email: "+CONTACT+" — questions, privacy/data requests, account deletion, bug reports, cheating reports, copyright or safety concerns."],
-["Report a problem","Include: your nickname, device/browser, what happened, level/screen, and a screenshot if possible. Never send passwords or sign-in links — we will never ask for them."],
+["Report a problem","Include: your nickname, device/browser, what happened, level/screen, and a screenshot if possible. Never send passwords or sign-in codes — we will never ask for them."],
 ["Response","We read reports and fix real issues. No business postal address is published; email is the contact channel."]]},
 he:{title:"יצירת קשר (תקציר)",sections:[["מייל",CONTACT+" — שאלות, מחיקת מידע, באגים ודיווחים. לא לשלוח סיסמאות/קודים."]]}},
 };
-export function LegalPage({page}){
-  const [lang,setLang]=useState("en"); const d=PAGES[page][lang]||PAGES[page].en;
-  return <article dir={lang==="he"?"rtl":"ltr"} className="pb-6 text-[13px] leading-relaxed text-white/65">
-    <header className="text-center"><p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Legal · {UPDATED}</p>
+
+// Merge the 8 summary translations into each page (en/he defined above).
+for (const [code, pages] of Object.entries(LEGAL_TRANSLATIONS)) {
+  for (const [page, content] of Object.entries(pages)) {
+    if (PAGES[page]) PAGES[page][code] = content;
+  }
+}
+const fill = (text) => text.split("{contact}").join(CONTACT);
+const uiFor = (lang) => LEGAL_UI[lang] || LEGAL_UI.en;
+const dirFor = (lang) => (LANGS.find((l) => l.code === lang)?.rtl ? "rtl" : "ltr");
+
+export function LegalPage({ page }) {
+  const appLang = useLang();
+  const [lang, setLang] = useState(() => (PAGES[page][appLang] ? appLang : "en"));
+  // Follow the app language if it changes while the page is open; the buttons
+  // below only switch this page, not the whole app.
+  useEffect(() => { if (PAGES[page][appLang]) setLang(appLang); }, [appLang, page]);
+  const d = PAGES[page][lang] || PAGES[page].en;
+  const ui = uiFor(lang);
+  const updated = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(UPDATED);
+  return <article dir={dirFor(lang)} lang={lang} className="pb-6 text-[13px] leading-relaxed text-white/65">
+    <header className="text-center"><p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">{ui.legal} · {updated}</p>
     <h1 className="font-heading mt-1 text-2xl text-white">{d.title}</h1>
-    <div className="mt-3 flex justify-center gap-2">
-      <button onClick={()=>setLang("en")} className={"rounded-full px-4 py-1.5 text-xs font-bold "+(lang==="en"?"bg-emerald-400 text-black":"bg-white/10 text-white/70")}>English</button>
-      <button onClick={()=>setLang("he")} className={"rounded-full px-4 py-1.5 text-xs font-bold "+(lang==="he"?"bg-emerald-400 text-black":"bg-white/10 text-white/70")}>עברית</button>
+    <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+      {LANGS.filter((l) => PAGES[page][l.code]).map((l) => (
+        <button key={l.code} onClick={() => setLang(l.code)} aria-pressed={lang === l.code}
+          className={"rounded-full px-3 py-1.5 text-xs font-bold " + (lang === l.code ? "bg-emerald-400 text-black" : "bg-white/10 text-white/70")}>{l.native}</button>
+      ))}
     </div></header>
-    {d.sections.map(([t,b])=><section key={t} className="mt-5"><h2 className="font-heading text-sm uppercase tracking-[0.14em] text-white">{t}</h2>
-      {b.split("\n").map((line,i)=><p key={i} className="mt-1.5 whitespace-pre-line">{line}</p>)}</section>)}
-    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/40">Contact: {CONTACT}</p>
+    {d.sections.map(([t, b]) => <section key={t} className="mt-5"><h2 className="font-heading text-sm uppercase tracking-[0.14em] text-white">{t}</h2>
+      {fill(b).split("\n").map((line, i) => <p key={i} className="mt-1.5 whitespace-pre-line">{line}</p>)}</section>)}
+    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/40">{ui.contact}: <span dir="ltr">{CONTACT}</span></p>
   </article>;
 }
-export function CookieConsent(){
-  const [choice,setChoice]=useState(()=>{try{return localStorage.getItem("imp10_cookie_consent")}catch{return "x"}});
-  if(choice) return null;
-  const pick=v=>{try{localStorage.setItem("imp10_cookie_consent",v)}catch{ /* ignore */ } setChoice(v);};
-  return <div className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-white/15 bg-[#17102b]/95 p-4 shadow-2xl backdrop-blur">
-    <p className="text-sm font-bold text-white">🍪 Cookies & privacy</p>
-    <p className="mt-1 text-xs leading-relaxed text-white/60">We use essential local storage to save progress and sign you in. No ads or tracking cookies are active now. If ads are added later, they will only run with your consent. <a href="#/cookies" className="text-emerald-300 underline">Cookie Policy</a></p>
+export function CookieConsent() {
+  const lang = useLang();
+  const ui = uiFor(lang);
+  const [choice, setChoice] = useState(() => { try { return localStorage.getItem("imp10_cookie_consent"); } catch { return "x"; } });
+  if (choice) return null;
+  const pick = (v) => { try { localStorage.setItem("imp10_cookie_consent", v); } catch { /* ignore */ } setChoice(v); };
+  return <div dir={dirFor(lang)} lang={lang} className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-white/15 bg-[#17102b]/95 p-4 shadow-2xl backdrop-blur">
+    <p className="text-sm font-bold text-white">{ui.cookieTitle}</p>
+    <p className="mt-1 text-xs leading-relaxed text-white/60">{ui.cookieBody} <a href="#/cookies" className="text-emerald-300 underline">{ui.cookieLink}</a></p>
     <div className="mt-3 flex gap-2">
-      <button onClick={()=>pick("accepted")} className="h-10 flex-1 rounded-xl bg-emerald-400 text-sm font-bold text-black">Accept</button>
-      <button onClick={()=>pick("declined")} className="h-10 flex-1 rounded-xl bg-white/10 text-sm font-bold text-white">Decline ads</button>
+      <button onClick={() => pick("accepted")} className="h-10 flex-1 rounded-xl bg-emerald-400 text-sm font-bold text-black">{ui.accept}</button>
+      <button onClick={() => pick("declined")} className="h-10 flex-1 rounded-xl bg-white/10 text-sm font-bold text-white">{ui.decline}</button>
     </div></div>;
 }

@@ -18,7 +18,8 @@ import { isoWeekKey } from "@/lib/week";
 import { saveRun } from "@/lib/leaderboard";
 import { REWARDED_DAILY_CAP, AD_COIN_REWARD, AD_COIN_DAILY_CAP } from "@/lib/rewardedAds";
 import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
-import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud, loadPendingRegistration, clearPendingRegistration } from "@/lib/account";
+import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud, loadPendingRegistration, clearPendingRegistration, nicknameTaken, claimReferral, myReferralCount, isNicknameConflict } from "@/lib/account";
+import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
 import { getLang, t } from "@/lib/i18n";
 
@@ -41,6 +42,11 @@ export function ProfileProvider({ children }) {
   const patch = useCallback(async (patchObj) => {
     const cur = ref.current;
     if (!cur) return null;
+    // Nickname is bound to the account (server trigger enforces this too):
+    // no patch may rename a profile into someone else.
+    if (patchObj.nickname && cur.nickname && patchObj.nickname.toLowerCase() !== cur.nickname.toLowerCase()) {
+      patchObj = { ...patchObj }; delete patchObj.nickname;
+    }
     const next = { ...cur, ...patchObj };
     ref.current = next;
     setProfile(next);
@@ -80,27 +86,91 @@ export function ProfileProvider({ children }) {
     async (name) => {
       const clean = normalizeNick(name);
       if (clean.length < 2) return null;
+      // A signed-in player's nickname is locked to their account — typing a
+      // different name can never switch identity or impersonate another.
+      if (ref.current?.user_id && ref.current.nickname.toLowerCase() !== clean.toLowerCase()) {
+        toast.error("Your nickname is locked to your account.");
+        return null;
+      }
+      const existing = await findProfile(clean);
+      if (existing?.user_id && existing.user_id !== user?.id) {
+        toast.error("That nickname is registered. Log in to use it.");
+        return null;
+      }
+      if (!existing?.user_id) {
+        // Server binding: a guest cannot play under a registered player's
+        // nickname (leaderboard / challenge impersonation). null = RPC not
+        // installed yet / offline, then the unique index still protects
+        // the name at registration time.
+        const taken = await nicknameTaken(clean);
+        if (taken === true) {
+          toast.error("That nickname belongs to a registered player. Pick another or log in.");
+          return null;
+        }
+      }
       window.localStorage.setItem(NICK_KEY, clean);
       const params = new URLSearchParams(window.location.search);
-      const refBy = normalizeNick(params.get("ref") || "");
-      const validRef = refBy && refBy !== clean ? refBy : "";
+      const hashParams = new URLSearchParams((window.location.hash.split("?")[1] || ""));
+      const refBy = normalizeNick(params.get("ref") || hashParams.get("ref") || "");
+      // Invite anti-farm: not self, not a nickname ever used on this device
+      // (self-invite via alt), and only one invite bonus per device, ever.
+      const deviceNicks = deviceNicknames().map((n) => n.toLowerCase());
+      let validRef = refBy && refBy.toLowerCase() !== clean.toLowerCase()
+        && !deviceNicks.includes(refBy.toLowerCase()) ? refBy : "";
+      if (validRef && referralBonusClaimedOnDevice()) validRef = "";
+      if (validRef) {
+        // Inviter must be a real registered player (when the server can
+        // tell us) — invented / alt guest names earn nothing.
+        const inviterRegistered = await nicknameTaken(validRef);
+        if (inviterRegistered === false) validRef = "";
+      }
+      rememberDeviceNickname(clean);
       const p = await load(clean, validRef);
-      if (p && validRef && !p.ref_by) {
-        await patch({ ref_by: validRef, coins: (p.coins || 0) + 250 });
-        try {
-          const inviter = await findProfile(validRef);
-          if (inviter) {
-            await updateProfile(inviter.id, { invites_count: Math.min(10, (inviter.invites_count || 0) + 1) });
-          }
-        } catch (e) {
-          console.error(e);
-        }
+      if (p && validRef && (!existing || !p.ref_by) && !p.ref_bonus_claimed) {
+        markReferralBonusClaimedOnDevice(validRef);
+        await patch({ ref_by: validRef, ref_bonus_claimed: true, coins: (p.coins || 0) + 250 });
+        // The inviter is credited server-side when this player registers
+        // (claim_referral: once per account + device, capped). Crediting a
+        // local inviter profile here only ever fired on the SAME device,
+        // which is exactly the alt-farming path, so it is removed.
         toast("Invite bonus: +250 coins");
       }
       return p;
     },
-    [load, patch],
+    [load, patch, user],
   );
+
+  // Server referral claim + credited-invite count, once per signed-in user.
+  // Runs after the cloud profile exists so the RPC can bind inviter/invitee.
+  const referralSyncedFor = useRef("");
+  const syncReferral = useCallback(async (userId) => {
+    if (!userId || referralSyncedFor.current === userId) return;
+    referralSyncedFor.current = userId;
+    try {
+      const cur = ref.current;
+      if (cur?.ref_by && !cur.referral_claimed
+          && cur.ref_by.toLowerCase() !== (cur.nickname || "").toLowerCase()) {
+        const status = await claimReferral(cur.ref_by);
+        if (status && status !== "daily_cap" && status !== "auth_required") {
+          const patchObj = { referral_claimed: true };
+          // Invitee bonus if it was never granted as a guest. The RPC has
+          // already enforced once-per-account + once-per-device, so this
+          // cannot be farmed with alts on the same device.
+          if (status === "ok" && !ref.current?.ref_bonus_claimed) {
+            patchObj.ref_bonus_claimed = true;
+            patchObj.coins = (ref.current?.coins || 0) + 250;
+            markReferralBonusClaimedOnDevice(cur.ref_by);
+            toast("Invite bonus: +250 coins");
+          }
+          await patch(patchObj);
+        }
+      }
+      const count = await myReferralCount();
+      if (count != null && count > (ref.current?.invites_count || 0)) {
+        await patch({ invites_count: Math.min(10, count) });
+      }
+    } catch (e) { console.error("referral sync failed", e); }
+  }, [patch]);
 
   // Signed-in player: restore cloud progress (any device), or claim the
   // local guest profile into the cloud on first sign-in.
@@ -120,7 +190,7 @@ export function ProfileProvider({ children }) {
           // Merge: never lose newer local progress (coins/best) on restore.
           const merged = { ...cloud.progress };
           if (local && local.nickname === cloud.nickname) {
-            for (const f of ["coins","gems","best_level","best_score","games_played","trophies"]) merged[f]=Math.max(Number(merged[f]||0),Number(local[f]||0));
+            for (const f of ["coins","gems","best_level","best_score","games_played","trophies","invites_count"]) merged[f]=Math.min(f==="invites_count"?10:Infinity,Math.max(Number(merged[f]||0),Number(local[f]||0)));
           }
           const discountUntil = [merged.shop_discount_until, (local && local.nickname===cloud.nickname) ? local.shop_discount_until : null].filter(Boolean).sort().pop() || new Date(Date.now() + DISCOUNT_MS).toISOString();
           const restored = { ...merged, shop_discount_until: discountUntil, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
@@ -129,6 +199,7 @@ export function ProfileProvider({ children }) {
           clearPendingRegistration();
           cloudLoadedFor.current = user.id;
           upsertCloudProfile(user, restored).catch(()=>{});
+          syncReferral(user.id);
           return;
         }
       } catch (e) {
@@ -155,15 +226,34 @@ export function ProfileProvider({ children }) {
       try { optIn = optIn || window.localStorage.getItem(MARKETING_KEY) === "1"; } catch { /* storage unavailable */ }
       const patchObj = { user_id: user.id, email: user.email || "", registered: true, marketing_opt_in: Boolean(optIn || cur.marketing_opt_in) };
       if (!cur.shop_discount_until) patchObj.shop_discount_until = new Date(Date.now() + DISCOUNT_MS).toISOString();
-      const next = await patch(patchObj);
+      let next = await patch(patchObj);
       if (next) {
         try { await upsertCloudProfile(user, next); cloudLoadedFor.current = user.id; }
-        catch(e){ console.error("cloud save failed",e); cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
+        catch(e){
+          if (isNicknameConflict(e)) {
+            // Another registered player owns this nickname (unique index).
+            // Keep all progress, claim a suffixed nickname instead of
+            // impersonating them or losing the account.
+            const base = next.nickname.slice(0, 11);
+            for (let attempt = 0; attempt < 5 && cloudLoadedFor.current !== user.id; attempt++) {
+              const renamed = { ...next, nickname: `${base}-${Math.floor(100 + Math.random() * 900)}` };
+              try {
+                await upsertCloudProfile(user, renamed);
+                const p = await restoreProfileSnapshot(renamed);
+                if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); next = p; }
+                cloudLoadedFor.current = user.id;
+                toast.error(`Nickname taken — you are now ${renamed.nickname}`);
+              } catch (e2) { if (!isNicknameConflict(e2)) break; }
+            }
+            if (cloudLoadedFor.current !== user.id) { cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
+          } else { console.error("cloud save failed",e); cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
+        }
+        syncReferral(user.id);
         if (pending && pending.mode !== "login") { sendRegistrationEmail({ nickname: next.nickname, email: user.email || next.email, optIn }).catch(() => {}); toast.success(t(getLang()||"en","wg_youreIn")); }
       }
       clearPendingRegistration();
     })();
-  }, [user, ready, profile?.nickname, patch, load, cloudTick]);
+  }, [user, ready, profile?.nickname, patch, load, cloudTick, syncReferral]);
 
   // Debounced cloud sync: every progress change is saved to the account,
   // localStorage stays as the on-device cache.
@@ -372,12 +462,21 @@ export function ProfileProvider({ children }) {
     async (run) => {
       const cur = ref.current;
       if (!cur) return null;
+      // Quitting grants nothing: no coins/gems/bonus/daily/quests/achievements,
+      // no games-played or levels-passed credit to farm missions with.
+      if (run.quit) return { coins: 0, gems: 0, unlocked: [] };
       const map = Math.min(10, Math.max(1, run.map || 1));
       const ev = activeEvent();
-      const coinsGained = Math.round(((run.coinsEarned || 0) + RUN_BONUS(run.level || 0, map)) * (ev?.coinMult || 1)) + (run.botBeaten ? 60 : 0);
+      // Revive after the end screen: the first finish already paid the run
+      // bonus / bot bonus / daily bonus, so the resumed segment only earns
+      // its own level coins (no double-dip).
+      const alreadyRewarded = Boolean(run.alreadyRewarded);
+      const coinsGained = Math.round(((run.coinsEarned || 0)
+        + (alreadyRewarded ? 0 : RUN_BONUS(run.level || 0, map))) * (ev?.coinMult || 1))
+        + (!alreadyRewarded && run.botBeaten ? 60 : 0);
       let gemsGained = 0;
       const patchObj = {
-        games_played: (cur.games_played || 0) + 1,
+        games_played: (cur.games_played || 0) + (alreadyRewarded ? 0 : 1),
         levels_passed_total: (cur.levels_passed_total || 0) + (run.levelsPassed || 0),
         coins: (cur.coins || 0) + coinsGained,
       };
@@ -394,7 +493,7 @@ export function ProfileProvider({ children }) {
           patchObj.equipped_frame = "frame_crown";
         }
       }
-      if (run.botBeaten) patchObj.bots_beaten = (cur.bots_beaten || 0) + 1;
+      if (run.botBeaten && !alreadyRewarded) patchObj.bots_beaten = (cur.bots_beaten || 0) + 1;
       patchObj.map_progress = { ...(cur.map_progress || {}), [map]: Math.max((cur.map_progress || {})[map] || 0, run.won ? 10 : run.level || 0) };
       patchObj.current_map = map;
       if (run.won && map < 10 && (cur.unlocked_map || 1) < map + 1) {
@@ -408,7 +507,7 @@ export function ProfileProvider({ children }) {
         patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gemsGained;
       }
 
-      if (run.mode === "daily" && cur.daily_run_date !== todayKey()) {
+      if (run.mode === "daily" && !alreadyRewarded && cur.daily_run_date !== todayKey()) {
         patchObj.daily_run_date = todayKey();
         patchObj.coins = (patchObj.coins || cur.coins || 0) + 100;
         toast.success("📅 Daily challenge bonus: +100 🪙");
@@ -426,8 +525,9 @@ export function ProfileProvider({ children }) {
         sync.unlocked.forEach((a) => toast.success(`Achievement: ${a.title}`, { description: a.desc }));
       }
 
-      // Tournaments are for registered players only.
-      if (cur.user_id) {
+      // Tournaments are for registered players only. A revived run already
+      // submitted its first score; never submit twice.
+      if (cur.user_id && !alreadyRewarded) {
         try {
           await submitTournament(cur.nickname, isoWeekKey(new Date()), run.score || 0, run.level || 0);
         } catch (e) {
@@ -436,7 +536,7 @@ export function ProfileProvider({ children }) {
       }
 
       try {
-        await saveRun({
+        if (!alreadyRewarded) await saveRun({
           nickname: cur.nickname,
           level: run.level || 0,
           score: run.score || 0,
@@ -477,7 +577,9 @@ export function ProfileProvider({ children }) {
 
   const claimInviteTier = useCallback(async (tier) => {
     const cur = ref.current; if (!cur) return { ok: false };
-    if ((cur.invites_count || 0) < tier || (cur.invite_claimed || []).includes(tier)) return { ok: false };
+    tier = Math.floor(Number(tier) || 0);
+    if (tier < 1 || tier > INVITE_TIERS.length) return { ok: false };
+    if (Math.min(10, cur.invites_count || 0) < tier || (cur.invite_claimed || []).includes(tier)) return { ok: false };
     const reward = INVITE_TIERS[tier - 1];
     await patch({ invite_claimed: [...(cur.invite_claimed || []), tier], coins: (cur.coins || 0) + reward });
     return { ok: true, reward };
@@ -514,7 +616,11 @@ export function ProfileProvider({ children }) {
   const resetProfile = useCallback(async () => {
     const cur = ref.current;
     if (!cur) return;
-    const fresh = defaultProfile(cur.nickname, "");
+    const fresh = defaultProfile(cur.nickname, cur.ref_by || "");
+    fresh.ref_bonus_claimed = Boolean(cur.ref_bonus_claimed);
+    fresh.referral_claimed = Boolean(cur.referral_claimed);
+    fresh.invites_count = Math.min(10, cur.invites_count || 0);
+    fresh.invite_claimed = [...(cur.invite_claimed || [])];
     if (cur.user_id) {
       fresh.user_id = cur.user_id;
       fresh.email = cur.email;
@@ -546,6 +652,9 @@ export function ProfileProvider({ children }) {
     // pages - the email record can be erased on request to the contact.)
     try { if (cur.user_id) await deleteCloudProfile(cur.user_id); } catch (e) { console.error("cloud delete failed", e); }
     await signOutCloud();
+    // NOTE: imp10_device_id / imp10_device_nicks / imp10_ref_bonus_device /
+    // played-challenge list intentionally survive deletion, so deleting a
+    // profile cannot reset invite bonuses or replay challenges.
     try{ ["imp10_account","imp10_marketing_opt_in","imp10_registered_email","imp10_pending_reg"].forEach(k=>window.localStorage.removeItem(k)); }catch{ /* ignore */ }
     ref.current = null;
     setProfile(null);

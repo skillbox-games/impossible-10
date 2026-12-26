@@ -84,9 +84,9 @@ export function AppShell({ children }) {
           </Link>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <Pill icon="🪙" value={profile?.coins || 0} />
-            <Pill icon="💎" value={profile?.gems || 0} />
-            <Pill icon="🏆" value={profile?.trophies || 0} />
+            <Pill icon="🪙" label={t2(lang, "coins")} value={profile?.coins || 0} />
+            <Pill icon="💎" label={t2(lang, "gems")} value={profile?.gems || 0} />
+            <Pill icon="🏆" label="🏆" value={profile?.trophies || 0} />
             <Link to="/settings" aria-label={t(lang, "settings")}
               className="grid h-10 w-10 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
               <Settings className="h-5 w-5" />
@@ -135,7 +135,7 @@ function NavItem({ item, active, badge }) {
   const lang = useLang();
   const Icon = item.icon;
   return (
-    <Link to={item.to}
+    <Link to={item.to} aria-current={active ? "page" : undefined}
       className={cn("relative flex flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1 transition-transform active:scale-95", active && "-translate-y-1")}>
       <span className={cn("relative grid h-11 w-11 place-items-center rounded-2xl border-[2.5px] border-white text-white shadow-[0_4px_0_rgba(0,0,0,.3)]", active && "ring-4 ring-amber-300")}
         style={{ background: item.bg }}>
@@ -149,9 +149,9 @@ function NavItem({ item, active, badge }) {
   );
 }
 
-function Pill({ icon, value }) {
+function Pill({ icon, label, value }) {
   return (
-    <Link to="/shop" className="flex items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2 pr-1 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
+    <Link to="/shop" aria-label={`${label}: ${Number(value || 0).toLocaleString("en-US")}`} className="flex items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2 pr-1 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
       <span className="text-base leading-none">{icon}</span>
       <span className="font-heading text-sm font-extrabold tabular-nums leading-none text-white text-outline-sm">
         {Number(value || 0).toLocaleString("en-US")}

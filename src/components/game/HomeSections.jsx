@@ -90,10 +90,10 @@ export function LegalLinks() {
   const lang = useLang();
   return (
     <div className="flex items-center justify-center gap-4 text-xs font-bold uppercase tracking-wider text-white/35">
-      <a href="/privacy" className="hover:text-white/70">
+      <a href="#/privacy" className="px-2 py-2 hover:text-white/70">
         {t2(lang, "privacy")}
       </a>
-      <a href="/terms" className="hover:text-white/70">
+      <a href="#/terms" className="px-2 py-2 hover:text-white/70">
         {t2(lang, "terms")}
       </a>
     </div>
