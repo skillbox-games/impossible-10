@@ -116,7 +116,7 @@ function ShopPage() {
             role="tab" aria-selected={tab === tb.id}
             onClick={() => setTab(tb.id)}
             className={cn(
-              "min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-bold uppercase tracking-wider transition-colors",
+              "min-h-11 min-w-0 flex-1 break-words rounded-lg px-1 py-2 text-[13px] font-bold uppercase leading-tight tracking-wide transition-colors sm:px-2 sm:text-sm sm:tracking-wider",
               tab === tb.id ? "bg-white text-[#0a0714]" : "text-white/75",
             )}
           >

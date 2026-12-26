@@ -190,7 +190,7 @@ function SettingsPage() {
             aria-invalid={Boolean(nickError)}
             aria-describedby={nickError ? "settings-nick-error" : undefined}
             disabled={!profile || busyNick}
-            className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/60 focus:border-emerald-400/60 focus:outline-none disabled:opacity-50"
+            className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/80 focus:border-emerald-400/60 focus:outline-none disabled:opacity-50"
           />
           {nickError && (
             <p id="settings-nick-error" role="alert" className="mt-2 text-sm font-bold text-rose-300">
@@ -271,7 +271,7 @@ function SettingsPage() {
                   <button
                     onClick={doSignOut}
                     disabled={busySignOut}
-                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-rose-500 text-sm font-bold uppercase tracking-wider text-white active:scale-95 disabled:opacity-50"
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 text-sm font-bold uppercase tracking-wider text-white active:scale-95 disabled:opacity-50"
                   >
                     <LogOut className="h-4 w-4" /> {syncFailed ? t4(lang, "acct_signOutAnyway") : t4(lang, "acct_signOutConfirm")}
                   </button>

@@ -309,7 +309,7 @@ function FriendsPage() {
           <p className="flex items-center justify-center gap-1.5 text-lg font-black text-white">{t2(lang, "challengesYou", { name: incoming.from })}<VerifiedBadge show={isVerified(incoming.from)} /></p>
           <p className="text-sm text-white/80">{t2(lang, "beatPayWin", { a: incoming.target, b: incoming.stake, c: incoming.stake * 2 })}</p>
           <button onClick={() => acceptChallenge(incoming)}
-            className="mt-3 w-full rounded-2xl bg-rose-500 py-3 text-lg font-black text-white active:scale-95">{t2(lang, "acceptPlay")}</button>
+            className="mt-3 w-full rounded-2xl bg-rose-600 py-3 text-lg font-black text-white active:scale-95">{t2(lang, "acceptPlay")}</button>
         </section>
       )}
 

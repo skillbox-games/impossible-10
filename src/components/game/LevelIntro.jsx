@@ -78,7 +78,7 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRu
           <div className="flex items-center justify-center gap-1.5" dir="ltr" aria-hidden="true">
             {[1, 2, 3].map((n) => (
               <span key={n} className={cn("grid h-7 w-7 place-items-center rounded-full border-2 text-sm font-black",
-                n < level ? "border-emerald-200 bg-emerald-500 text-white"
+                n < level ? "border-emerald-200 bg-emerald-700 text-white"
                 : n === level ? "border-amber-200 bg-amber-400 text-indigo-950"
                 : "border-white/50 bg-white/10 text-white/70")}>
                 {n < level ? "✓" : n}

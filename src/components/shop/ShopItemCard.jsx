@@ -147,7 +147,7 @@ export function ChestCard({ profile, onOpen, busy }) {
         className={cn(
           "mt-3 h-11 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
           owned
-            ? "bg-fuchsia-500 text-white shadow-[0_0_24px_-6px_rgba(232,64,255,0.9)]"
+            ? "bg-fuchsia-700 text-white shadow-[0_0_24px_-6px_rgba(232,64,255,0.9)]"
             : "border border-white/10 bg-white/5 text-white/70",
         )}
       >

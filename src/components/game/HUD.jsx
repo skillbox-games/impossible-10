@@ -29,7 +29,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
 
         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em]">
           {daily && (
-            <span className="rounded-full bg-fuchsia-600 px-2 py-0.5 text-white">
+            <span className="rounded-full bg-fuchsia-700 px-2 py-0.5 text-white">
               {t3(lang, "daily")}
             </span>
           )}

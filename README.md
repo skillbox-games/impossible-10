@@ -28,8 +28,9 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 41 static checks: version sync, odds vs rolls,
-                # i18n parity x10 languages, catalogues, RNG, weeks
+npm run audit   # 55 static checks: version sync, odds vs rolls,
+                # i18n parity x10 languages, catalogues, RNG, weeks,
+                # routes/links, no white-on-pale, overflow guards (v24)
 npm run lint
 npm run build   # -> dist/, pushed to the gh-pages branch
 ```

@@ -2,7 +2,7 @@
 // Catches the bug classes found in v18.3/v18.4: version drift between
 // index.html and the UI, displayed odds that don't match the roll,
 // and missing translation keys in any of the 10 languages.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { APP_VERSION } from "../src/lib/version.js";
 import {
   CHEST_ODDS, rollChest, MISSIONS, ACHIEVEMENTS, POWER_UPS, SKINS, FRAMES,
@@ -607,6 +607,58 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     (i18n4.match(/tourn_cardDesc:/g) || []).length === 10
     && (i18n4.match(/BOT/g) || []).length >= 10,
     "no 'real players only' implication on home card");
+}
+
+// 22. Final QA (v24): every route file exists + every link target is a
+// real route, no empty i18n strings, no white text on pale solids /
+// pale gradient tops, and the horizontal-overflow guards stay in place.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const walk = (dir) => readdirSync(new URL(`../src/${dir}`, import.meta.url), { withFileTypes: true })
+    .flatMap((e) => e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]);
+  const routeFiles = [...walk("routes")].filter((f) => f.endsWith(".jsx"));
+  const routes = new Set(routeFiles.map((f) => {
+    const r = f.replace(/^routes\//, "").replace(/\.jsx$/, "").replace(/^_app\//, "").replace(/^_app$/, "").replace(/^index$/, "");
+    return "/" + r;
+  }).map((r) => r === "/__root" ? "/" : r));
+  routes.delete("/_app");
+  const jsx = [...walk("routes"), ...walk("components")]
+    .filter((f) => f.endsWith(".jsx") && !f.includes("/ui/"))
+    .map((f) => [f, readSrc(f)]);
+  const badLinks = [];
+  for (const [f, src] of jsx) {
+    for (const m of src.matchAll(/(?:to=|href=|navigate\(\{\s*to:)\s*["'](#[^"']*|\/[^"']*)["']/g)) {
+      const target = (m[1].startsWith("#") ? m[1].slice(1) : m[1]).split("?")[0] || "/";
+      if (!routes.has(target)) badLinks.push(`${f}->${target}`);
+    }
+  }
+  check("routes: all link targets exist", badLinks.length === 0 && routes.size >= 18,
+    badLinks.length ? badLinks.slice(0, 5).join(", ") : `${routes.size} routes, all targets valid`);
+  // No empty / key-as-value strings in any language file.
+  let emptyStrings = 0;
+  for (const file of ["i18n.js", "i18n2.js", "i18n3.js", "i18n4.js"]) {
+    for (const m of readSrc(`lib/${file}`).matchAll(/(?:^|[\s{,])"?([a-zA-Z][a-zA-Z0-9_]*)"?:\s*"((?:[^"\\]|\\.)*)"/gm)) {
+      if (!m[2].trim()) emptyStrings++;
+    }
+  }
+  check("strings: no empty i18n values", emptyStrings === 0, "10 langs x 4 files");
+  // White-on-pale regressions found in the v24 sweep must not return.
+  const paleWhite = [
+    "from-amber-300 to-pink-500 text-white", "bg-fuchsia-500 text-white",
+    "bg-rose-500 py-3", "bg-sky-500 px-1 text-xs font-black text-white",
+    "bg-emerald-500 px-2 py-px", "#fbbf24,#db2777", "#38bdf8,#2563eb",
+    'c.name === "YELLOW" || c.name === "GREEN"',
+  ];
+  const paleHits = jsx.flatMap(([f, src]) => paleWhite.filter((x) => src.includes(x)).map((x) => `${f}:${x}`));
+  check("contrast: no white-on-pale regressions", paleHits.length === 0,
+    paleHits.length ? paleHits.slice(0, 4).join(", ") : "dark ink / darker solids");
+  const css = readSrc("index.css");
+  const shell = readSrc("components/layout/AppShell.jsx");
+  check("overflow: clip + min-w-0 guards present",
+    css.includes("overflow-x:clip") && css.includes(".btn-3d{min-width:0")
+    && shell.includes("min-w-0 flex-1") && shell.includes("max-[430px]:hidden")
+    && readSrc("components/game/BattleCards.jsx").includes("overflow-hidden"),
+    "body clip, top-bar + nav shrink, pack rays clipped");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

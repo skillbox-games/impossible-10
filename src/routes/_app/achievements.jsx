@@ -77,7 +77,7 @@ function AchievementsPage() {
               <button key={tier.tier} disabled={!ready}
                 onClick={async () => { const r = await claimPassTier(tier.tier); if (r?.ok) toast.success(t4(lang, "pass_tier", { n: tier.tier }) + " 🎁"); }}
                 className={cn("rounded-2xl border p-2 text-center",
-                  ready ? "border-amber-200 bg-gradient-to-b from-amber-300 to-pink-500 text-white shadow-[0_4px_0_rgba(0,0,0,.35)] active:scale-95"
+                  ready ? "border-amber-200 bg-gradient-to-b from-amber-300 to-pink-400 text-indigo-950 shadow-[0_4px_0_rgba(0,0,0,.35)] active:scale-95"
                     : claimed ? "border-emerald-400/40 bg-emerald-400/10 text-white/80"
                     : "border-white/10 bg-white/[0.03] text-white/70")}>
                 <span className="block text-[11px] font-black uppercase">{t4(lang, "pass_tier", { n: tier.tier })}</span>
@@ -102,7 +102,7 @@ function AchievementsPage() {
                        : "border-dashed border-white/35 bg-black/25 opacity-55")}>
                 <span>
                   <span className="block text-2xl leading-none">{has ? l.icon : "❓"}</span>
-                  <span className="mt-0.5 block text-[10px] font-black text-white text-outline-sm">{t2(lang, "lvN", { n: l.n })}</span>
+                  <span className="mt-0.5 block text-[10px] font-black text-indigo-950">{t2(lang, "lvN", { n: l.n })}</span>
                 </span>
               </div>
             );

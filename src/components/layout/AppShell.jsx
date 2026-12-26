@@ -16,10 +16,10 @@ import { APP_VERSION } from "@/lib/version";
 // Center PLAY already goes home, so the first tab is a dedicated
 // Tournaments tab instead of a duplicate Home tab.
 const NAV = [
-  { to: "/tournament", label: "tournament", icon: Trophy, bg: "linear-gradient(180deg,#fbbf24,#db2777)" },
-  { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#f9a8d4,#db2777)" },
-  { to: "/friends", label: "team", icon: Users, bg: "linear-gradient(180deg,#c4b5fd,#7c3aed)" },
-  { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#fcd34d,#d97706)" },
+  { to: "/tournament", label: "tournament", icon: Trophy, bg: "linear-gradient(180deg,#d97706,#be185d)" },
+  { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#ec4899,#be185d)" },
+  { to: "/friends", label: "team", icon: Users, bg: "linear-gradient(180deg,#8b5cf6,#6d28d9)" },
+  { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#d97706,#b45309)" },
 ];
 
 export function AppShell({ children }) {
@@ -76,10 +76,10 @@ export function AppShell({ children }) {
       {/* top bar */}
       <header className="sticky top-0 z-30 px-3 pt-2.5">
         <div className="mx-auto flex w-full max-w-md items-center gap-2 sm:max-w-2xl lg:max-w-4xl">
-          <Link to="/settings" className="flex min-h-12 min-w-0 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
+          <Link to="/settings" className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
             <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-amber-300 to-orange-500 text-lg">
               {profile ? "🦊" : "❓"}
-              <span className="absolute -bottom-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-emerald-500 px-0.5 text-[10px] font-black text-white">
+              <span className="absolute -bottom-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-emerald-700 px-0.5 text-[10px] font-black text-white">
                 {profile?.best_level || 0}
               </span>
             </span>
@@ -87,16 +87,16 @@ export function AppShell({ children }) {
               <span className="font-heading block truncate text-sm font-extrabold leading-tight text-white text-outline-sm">
                 {profile ? profile.nickname : t2(lang, "guest")}
               </span>
-              <span className="block text-[11px] font-bold leading-tight text-amber-300">
+              <span className="block truncate text-[11px] font-bold leading-tight text-amber-300">
                 {profile ? `${leagueFor(profile.trophies || 0).emoji} ${t2(lang, "league_" + leagueFor(profile.trophies || 0).id)} · ${t2(lang, "mapN", { n: profile.current_map || 1 })}` : t2(lang, "tapPlay")}
               </span>
             </span>
           </Link>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <Pill icon="🪙" label={t2(lang, "coins")} value={profile?.coins || 0} />
             <Pill icon="💎" label={t2(lang, "gems")} value={profile?.gems || 0} />
-            <Pill icon="🏆" label="🏆" value={profile?.trophies || 0} />
+            <span className="max-[430px]:hidden"><Pill icon="🏆" label="🏆" value={profile?.trophies || 0} /></span>
             <Link to="/settings" aria-label={t(lang, "settings")}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
               <Settings className="h-5 w-5" />
@@ -147,7 +147,7 @@ function NavItem({ item, active, badge }) {
   const Icon = item.icon;
   return (
     <Link to={item.to} aria-current={active ? "page" : undefined}
-      className={cn("relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1 transition-transform active:scale-95", active && "-translate-y-1")}>
+      className={cn("relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1 transition-transform active:scale-95", active && "-translate-y-1")}>
       <span className={cn("relative grid h-11 w-11 place-items-center rounded-2xl border-[2.5px] border-white text-white shadow-[0_4px_0_rgba(0,0,0,.3)]", active && "ring-4 ring-amber-300")}
         style={{ background: item.bg }}>
         <Icon className="h-6 w-6" />
@@ -162,12 +162,12 @@ function NavItem({ item, active, badge }) {
 
 function Pill({ icon, label, value }) {
   return (
-    <Link to="/shop" aria-label={`${label}: ${Number(value || 0).toLocaleString("en-US")}`} className="flex min-h-11 items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2.5 pr-1.5 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
+    <Link to="/shop" aria-label={`${label}: ${Number(value || 0).toLocaleString("en-US")}`} className="flex min-h-11 shrink-0 items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2.5 pr-1.5 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
       <span className="text-base leading-none">{icon}</span>
       <span className="font-heading text-sm font-extrabold tabular-nums leading-none text-white text-outline-sm">
         {Number(value || 0).toLocaleString("en-US")}
       </span>
-      <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-sm font-black leading-none text-white">+</span>
+      <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-700 text-sm font-black leading-none text-white">+</span>
     </Link>
   );
 }

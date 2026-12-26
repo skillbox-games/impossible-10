@@ -176,7 +176,7 @@ function HomePage() {
       && !(profile.missions_claimed || []).includes(m.id)),
   ].filter(Boolean).length;
   const tourneys = tournamentDefs();
-  const chipCls = "btn-3d relative h-14 flex-col !gap-0 px-1 text-sm leading-tight";
+  const chipCls = "btn-3d relative h-14 min-w-0 flex-col !gap-0 px-1 text-sm leading-tight";
 
   return (
     <div>
@@ -186,7 +186,7 @@ function HomePage() {
 
       {/* logo + why play, in one glance */}
       <header className="relative text-center">
-        <div className="animate-wiggle inline-block rounded-full border-[3px] border-white bg-gradient-to-b from-amber-400 to-orange-600 px-4 py-1 shadow-[0_5px_0_#9a3412]">
+        <div className="animate-wiggle inline-block rounded-full border-[3px] border-white bg-gradient-to-b from-orange-600 to-rose-600 px-4 py-1 shadow-[0_5px_0_#9a3412]">
           <span className="font-heading text-sm font-extrabold tracking-wide text-white text-outline-sm">
             {t(lang, "home_only1")}
           </span>
@@ -217,7 +217,7 @@ function HomePage() {
             <p className="text-sm font-bold leading-snug text-indigo-950">“{t(lang, lineKey)}”</p>
           </div>
           {profile && (profile.daily_streak || 0) > 0 && (
-            <span className="mt-2 inline-block rounded-full border-[2.5px] border-white bg-orange-600 px-3 py-0.5 text-sm font-black text-white shadow-[0_4px_0_#9a3412]">
+            <span className="mt-2 inline-block rounded-full border-[2.5px] border-white bg-orange-700 px-3 py-0.5 text-sm font-black text-white shadow-[0_4px_0_#9a3412]">
               {t(lang, "home_dayStreak").replace("{n}", profile.daily_streak)}
             </span>
           )}
@@ -256,7 +256,7 @@ function HomePage() {
       {/* TOURNAMENTS — big, always-visible entry with real entry/prizes */}
       <Link to="/tournament" aria-label={t4(lang, "tourn_enter")}
         className="relative mx-auto mt-4 block max-w-md overflow-hidden rounded-[28px] border-[3px] border-white p-4 shadow-[0_8px_0_rgba(30,27,75,.55),0_18px_30px_rgba(0,0,0,.4)] active:scale-[0.98]"
-        style={{ background: "linear-gradient(150deg,#f59e0b,#db2777 55%,#7c3aed)" }}>
+        style={{ background: "linear-gradient(150deg,#d97706,#be185d 55%,#7c3aed)" }}>
         <span className="flex items-center gap-3">
           <span className="animate-bounce-soft text-5xl drop-shadow-[0_6px_8px_rgba(0,0,0,.45)]">🏆</span>
           <span className="min-w-0 flex-1">
@@ -371,7 +371,7 @@ function HomePage() {
           <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{queueCount > 0 ? t(lang, "home_waitingNow").replace("{n}", queueCount) : t(lang, "vsReal")}</span>
         </Link>
         <Link to="/leaderboard" className="mode-tile px-2 py-3 text-center"
-          style={{ background: "linear-gradient(165deg,#0ea5e9,#059669)" }}>
+          style={{ background: "linear-gradient(165deg,#0284c7,#047857)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">{leagueFor(profile?.trophies || 0).emoji}</span>
           <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{(() => { const lg = leagueFor(profile?.trophies || 0); const s = t(lang, "league_" + lg.id); return (s === "league_" + lg.id ? lg.name : s).toUpperCase(); })()}</span>
           <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{t(lang, "home_trophiesLeague").replace("{n}", profile?.trophies || 0)}</span>
@@ -555,7 +555,7 @@ function Collapsible({ title, badge, children }) {
         <span className="font-heading text-lg font-extrabold text-white text-outline-sm">{title}</span>
         <span className="flex shrink-0 items-center gap-2">
           {badge != null && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full border-2 border-white bg-rose-500 px-1 text-xs font-black text-white">{badge}</span>
+            <span className="grid h-6 min-w-6 place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-xs font-black text-white">{badge}</span>
           )}
           <span aria-hidden="true" className={`text-2xl font-black leading-none text-white transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
         </span>

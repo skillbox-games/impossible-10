@@ -29,7 +29,7 @@ export function DailyChallengeCard({ profile, onPlay }) {
   return (
     <section
       className="overflow-hidden rounded-[24px] border-[3px] border-white p-4 text-center shadow-[0_7px_0_rgba(0,0,0,.35)]"
-      style={{ background: "linear-gradient(160deg,#f59e0b,#db2777 60%,#7c3aed)" }}
+      style={{ background: "linear-gradient(160deg,#d97706,#be185d 60%,#7c3aed)" }}
       aria-label={t4(lang, "dc_title")}
     >
       <p className="font-heading text-2xl font-extrabold text-white text-outline">

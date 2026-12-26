@@ -57,7 +57,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRI
             <button
               onClick={openChest}
               disabled={!canAfford || phase === "opening"}
-              className="mt-5 h-12 w-full rounded-xl bg-fuchsia-500 text-sm font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-40"
+              className="mt-5 h-12 w-full rounded-xl bg-fuchsia-700 text-sm font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-40"
             >
               {phase === "opening"
                 ? t(lang, "shop_opening")

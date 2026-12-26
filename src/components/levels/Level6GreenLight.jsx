@@ -74,13 +74,13 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
         disabled={phase === "done"}
         className={cn(
           "font-heading relative flex h-[clamp(13rem,44dvh,18rem)] w-full shrink-0 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 transition-colors duration-150 active:scale-[0.99]",
-          phase === "green"
+          phase === "green" || flash
             ? "border-emerald-300 text-[#04140e]"
             : "border-white/15 bg-white/[0.04] text-white",
         )}
         style={bg ? { backgroundColor: bg, borderColor: bg } : undefined}
       >
-        <span className="text-outline-sm text-[clamp(2.2rem,8dvh,3.2rem)] font-extrabold uppercase leading-none tracking-tight">
+        <span className={cn("text-[clamp(2.2rem,8dvh,3.2rem)] font-extrabold uppercase leading-none tracking-tight", !flash && phase !== "green" && "text-outline-sm")}>
           {phase === "green"
             ? t3(lang, "tapNow")
             : phase === "early"
@@ -92,7 +92,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
         <span
           className={cn(
             "mt-2 text-xs font-bold uppercase tracking-[0.25em]",
-            phase === "green" ? "text-[#04140e]/70" : "text-white/70",
+            phase === "green" || flash ? "text-[#04140e]/80" : "text-white/70",
           )}
         >
           {phase === "green"

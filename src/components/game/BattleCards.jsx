@@ -59,12 +59,12 @@ export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) 
         </span>
       </span>
       {level > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 grid h-7 min-w-7 place-items-center rounded-full border-[2.5px] border-white bg-sky-500 px-1 text-xs font-black text-white shadow-lg">
+        <span className="absolute -right-1.5 -top-1.5 grid h-7 min-w-7 place-items-center rounded-full border-[2.5px] border-white bg-sky-700 px-1 text-xs font-black text-white shadow-lg">
           ×{level}
         </span>
       )}
       {equipped && (
-        <span className="absolute -left-1.5 -top-1.5 rounded-full border-[2.5px] border-white bg-emerald-500 px-2 py-px text-[10px] font-black text-white shadow-lg">
+        <span className="absolute -left-1.5 -top-1.5 rounded-full border-[2.5px] border-white bg-emerald-700 px-2 py-px text-[10px] font-black text-white shadow-lg">
           {t(lang, "cards_equipped")}
         </span>
       )}
@@ -82,7 +82,7 @@ function PackOpening({ pack, ids, owned, onClose }) {
     if (motionOk(profile)) confetti({ particleCount: 130, spread: 100, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1e1b4b]/92 px-4 backdrop-blur">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#1e1b4b]/92 px-4 backdrop-blur">
       <div className="relative w-full max-w-md text-center">
         <div className="rays pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2" />
         <div className="relative">
@@ -90,7 +90,7 @@ function PackOpening({ pack, ids, owned, onClose }) {
           {stage === "shake" ? (
             <>
               <button onClick={open} className="animate-pack mx-auto mt-8 grid h-56 w-40 place-items-center rounded-[28px] border-4 border-white text-8xl shadow-[0_14px_0_rgba(0,0,0,.35),0_30px_50px_rgba(0,0,0,.5)]"
-                style={{ background: "linear-gradient(165deg,#f59e0b,#ec4899 55%,#7c3aed)" }} aria-label={t(lang, "cards_tapOpenAria")}>
+                style={{ background: "linear-gradient(165deg,#d97706,#db2777 55%,#7c3aed)" }} aria-label={t(lang, "cards_tapOpenAria")}>
                 {pack.emoji}
               </button>
               <p className="font-heading mt-6 animate-pulse text-2xl font-extrabold text-white text-outline">{t(lang, "cards_tapOpen")}</p>
@@ -183,7 +183,7 @@ export function CardsSection() {
         {PACKS.map((p, i) => (
           <button key={p.id} onClick={() => buyPack(p)} disabled={busy}
             className="relative rounded-[24px] border-[3px] border-white p-3 text-center shadow-[0_7px_0_rgba(0,0,0,.35),0_16px_28px_rgba(0,0,0,.35)] transition-transform active:translate-y-1 disabled:opacity-50"
-            style={{ background: ["linear-gradient(165deg,#38bdf8,#2563eb)", "linear-gradient(165deg,#c084fc,#7c3aed)", "linear-gradient(165deg,#fbbf24,#db2777 60%,#7c3aed)"][i] }}>
+            style={{ background: ["linear-gradient(165deg,#0284c7,#1d4ed8)", "linear-gradient(165deg,#9333ea,#6d28d9)", "linear-gradient(165deg,#d97706,#be185d 60%,#7c3aed)"][i] }}>
             <span className="block text-5xl drop-shadow-[0_4px_6px_rgba(0,0,0,.4)]">{p.emoji}</span>
             <span className="font-heading mt-1 block text-sm font-extrabold leading-tight text-white text-outline-sm">{tr("pack_" + p.id, p.name)}</span>
             <span className="mt-0.5 block text-[11px] font-bold leading-snug text-white text-outline-sm">{tr("packDesc_" + p.id, p.desc)}</span>
