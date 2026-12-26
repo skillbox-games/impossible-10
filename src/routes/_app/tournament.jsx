@@ -1,227 +1,338 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { Crown, Timer } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import confetti from "canvas-confetti";
 import { useProfile } from "@/lib/ProfileContext";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
 import { isRegistered } from "@/lib/discount";
 import { mergeTournamentBots } from "@/lib/bots";
-import { fetchHallOfFame, fetchTournament } from "@/lib/profileApi";
-import { formatCountdown, isoWeekKey, msUntilReset, previousWeekKey, weekProgress } from "@/lib/week";
+import { fetchTournament } from "@/lib/profileApi";
+import { formatCountdown, isoWeekKey, msUntilReset, weekProgress } from "@/lib/week";
+import {
+  LEAGUES, ROUND_NAMES, TROPHY_ROAD, buildBracket, fetchEntries, joinTournament,
+  leagueFor, localStartedAt, markStarted, myStanding, tournamentDefs,
+} from "@/lib/tournaments";
+import { loadSocial, saveSocial } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/tournament")({
-  head: () => ({ meta: [{ title: "Weekly Tournament — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Tournaments — IMPOSSIBLE 10" }] }),
   component: TournamentPage,
 });
 
-const PRIZES = [
-  { place: "1st", medal: "🥇", gems: 100, extra: "Legendary champion skin + frame", accent: "border-amber-400/50 bg-amber-400/10" },
-  { place: "2nd", medal: "🥈", gems: 50, extra: "Epic skin", accent: "border-white/25 bg-white/[0.06]" },
-  { place: "3rd", medal: "🥉", gems: 25, extra: "Bragging rights", accent: "border-orange-400/40 bg-orange-400/[0.08]" },
-];
+const WAIT_MS = 10 * 60 * 1000; // bots fill empty slots after this wait
 
 function TournamentPage() {
-  const { profile, addCurrency, setPref } = useProfile();
-  const [week, setWeek] = useState("");
-  const [rows, setRows] = useState([]);
-  const [hall, setHall] = useState([]);
-  const [now, setNow] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const awardedRef = useRef(false);
+  const { profile, spend, addCurrency, setPref } = useProfile();
+  const navigate = useNavigate();
+  const defs = useMemo(() => tournamentDefs(), []);
+  const [activeId, setActiveId] = useState("daily");
+  const def = defs.find((d) => d.id === activeId);
+  const [entries, setEntries] = useState([]);
+  const [cloud, setCloud] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [board, setBoard] = useState([]);
+  const claimRef = useRef("");
 
+  const refresh = useCallback(async () => {
+    const { entries: e, cloud: c } = await fetchEntries(def.key);
+    setEntries(e); setCloud(c);
+  }, [def.key]);
+
+  useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
-    setWeek(isoWeekKey(new Date()));
-    setNow(Date.now());
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    const t = window.setInterval(() => { setNow(Date.now()); refresh(); }, 15000);
     return () => window.clearInterval(t);
+  }, [refresh]);
+  useEffect(() => {
+    fetchTournament(isoWeekKey(new Date()))
+      .then((rows) => setBoard(mergeTournamentBots(rows, weekProgress(new Date()))))
+      .catch(() => {});
   }, []);
 
+  const joined = !!profile && entries.some((e) => e.nickname === profile.nickname);
+  const firstJoin = entries[0] ? Date.parse(entries[0].joined_at) : 0;
+  const started = entries.length >= 8 || localStartedAt(def.key) > 0 ||
+    (firstJoin > 0 && now - firstJoin > WAIT_MS);
+  const bracket = useMemo(
+    () => buildBracket(def, entries, { started }),
+    [def, entries, started],
+  );
+  const standing = profile ? myStanding(bracket, profile.nickname) : { state: "spectator" };
+  const league = leagueFor(profile?.trophies || 0);
+
+  // Prize + trophies, claimed once per tournament when my run ends.
   useEffect(() => {
-    if (!week) return;
-    let alive = true;
-    setLoading(true);
-    Promise.all([fetchTournament(week), fetchHallOfFame()])
-      .then(([scores, fame]) => {
-        if (!alive) return;
-        setRows(scores);
-        setHall(fame);
-      })
-      .catch(() => {})
-      .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [week]);
-
-  const merged = useMemo(() => {
-    if (!now) return [];
-    return mergeTournamentBots(rows, weekProgress(new Date(now)));
-  }, [rows, now]);
-
-  const myIndex = profile
-    ? merged.findIndex((e) => !e.isBot && e.nickname === profile.nickname)
-    : -1;
-
-  // Award last week's top-3 gems once, when the player opens the board.
-  useEffect(() => {
-    if (!profile || !week || awardedRef.current) return;
-    awardedRef.current = true;
-    const prev = previousWeekKey(new Date());
-    if (profile.awarded_week === prev) return;
+    if (!profile || !joined) return;
+    if (standing.state !== "champion" && standing.state !== "eliminated") return;
+    const claimKey = `${def.key}:${profile.nickname}`;
+    if (claimRef.current === claimKey) return;
+    if ((profile.tourney_claimed || []).includes(def.key)) return;
+    claimRef.current = claimKey;
+    const prize = def.prizes[Math.min(standing.placement, 5) - 1] || def.prizes[4];
     (async () => {
-      try {
-        const prevRows = await fetchTournament(prev);
-        if (!prevRows.length) return;
-        const list = mergeTournamentBots(prevRows, 1);
-        const rank = list.findIndex((e) => !e.isBot && e.nickname === profile.nickname);
-        if (rank >= 0 && rank < 3) {
-          const gems = [100, 50, 25][rank];
-          await addCurrency({ gems });
-          await setPref("awarded_week", prev);
-        }
-      } catch {
-        /* offline: try again next visit */
+      await addCurrency({ coins: prize.coins, gems: prize.gems });
+      await setPref("trophies", (profile.trophies || 0) + prize.trophies);
+      await setPref("tourney_claimed", [...(profile.tourney_claimed || []), def.key]);
+      if (standing.state === "champion") {
+        confetti({ particleCount: 220, spread: 110, origin: { y: 0.35 } });
+        toast.success(`🏆 CHAMPION! +${prize.coins} 🪙 +${prize.gems} 💎 +${prize.trophies} 🏆`);
+      } else {
+        toast(`Tournament over — place #${standing.placement}: +${prize.coins} 🪙 +${prize.trophies} 🏆`);
       }
     })();
-  }, [profile, week, addCurrency, setPref]);
+  }, [profile, joined, standing.state, standing.placement, def, addCurrency, setPref]);
 
-  const countdown = now ? formatCountdown(msUntilReset(new Date(now))) : null;
+  const join = async () => {
+    if (!profile || busy) return;
+    setBusy(true);
+    const ok = await spend({ coins: def.entry });
+    if (!ok) { setBusy(false); toast.error(`Entry is ${def.entry} coins 🪙`); return; }
+    await joinTournament(def.key, profile.nickname);
+    await refresh();
+    setBusy(false);
+    toast.success(`You're in the ${def.name}! ${def.emoji}`);
+  };
+
+  const startNow = () => { markStarted(def.key); setNow(Date.now()); refresh(); };
+
+  const playMatch = () => {
+    if (!profile || standing.state !== "play") return;
+    saveSocial({
+      pendingTourney: {
+        key: def.key, round: standing.round, name: def.name,
+        opponent: standing.opponent?.nickname || "???",
+        oppIsBot: !!standing.opponent?.isBot,
+      },
+    });
+    toast(`⚔️ ${ROUND_NAMES[standing.round]} vs ${standing.opponent?.nickname || "???"} — one run, best score wins!`);
+    navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+  };
+
+  const claimRoad = async (step) => {
+    if (!profile) return;
+    if ((profile.trophies || 0) < step.at) return;
+    if ((profile.trophy_road_claimed || []).includes(step.at)) return;
+    await addCurrency({ coins: step.coins, gems: step.gems || 0 });
+    await setPref("trophy_road_claimed", [...(profile.trophy_road_claimed || []), step.at]);
+    toast.success(`🏆 Trophy Road: ${step.label}`);
+  };
+
+  const countdown = formatCountdown(msUntilReset(new Date(now)));
 
   return (
-    <div>
-      <header className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Weekly</p>
-        <h1 className="font-heading mt-1 text-3xl text-white">TOURNAMENT</h1>
-        <p className="mt-1.5 text-xs text-white/45">
-          Resets every Monday 00:00. Prizes are in-game gems and cosmetics only.
+    <div className="mx-auto w-full max-w-md lg:max-w-3xl">
+      <header className="arena-banner relative overflow-hidden px-4 pb-5 pt-6 text-center">
+        <div className="rays pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 opacity-70" />
+        <div className="animate-bounce-soft relative text-6xl drop-shadow-[0_8px_10px_rgba(0,0,0,.45)]">🏆</div>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">TOURNAMENTS</h1>
+        <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
+          8 players · knockout bracket · winner takes the cup
+        </p>
+        <p className="relative text-xs font-semibold text-white/70">
+          Real registered players{cloud ? " (live)" : ""} · empty slots fill with labeled BOTs · prizes are in-game only
         </p>
       </header>
 
-      {!isRegistered(profile) && (
-        <div className="mt-4">
-          <RegisterPrompt context="Register free to enter the weekly tournament and win prizes. Guests can always keep playing — the board just stays locked for you." />
-        </div>
-      )}
-
-      <div className="mt-4 rounded-2xl border border-cyan-400/30 bg-cyan-400/[0.07] p-4 text-center">
-        <div className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
-          <Timer className="h-3.5 w-3.5" /> Reset in
-        </div>
-        <p className="font-heading mt-1 text-2xl tabular-nums text-white">
-          {countdown ? countdown.label : "—"}
-        </p>
-        <p className="mt-1 text-xs uppercase tracking-[0.16em] text-white/35">
-          Week {week || "…"}
-        </p>
-      </div>
-
-      <section className="mt-4">
-        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">Prize pool</h2>
-        <div className="mt-2 grid gap-2">
-          {PRIZES.map((p) => (
-            <div key={p.place} className={cn("flex items-center gap-3 rounded-xl border p-3", p.accent)}>
-              <span className="text-2xl">{p.medal}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-white">{p.place} place</p>
-                <p className="text-sm text-white/45">{p.extra}</p>
-              </div>
-              <span className="shrink-0 text-sm font-bold text-cyan-300">{p.gems} 💎</span>
+      {/* league + trophy road */}
+      <section className="panel-dark mt-4 p-4">
+        <div className="flex items-center gap-3">
+          <span className="league-badge" style={{ background: league.grad }}>{league.emoji}</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-heading text-lg font-extrabold leading-tight text-white text-outline-sm">
+              {league.name} League · {profile?.trophies || 0} 🏆
+            </p>
+            <div className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-white/70 bg-black/40">
+              <div className="h-full rounded-full transition-all duration-700"
+                style={{ width: `${Math.round(league.progress * 100)}%`, background: league.grad }} />
             </div>
-          ))}
+            <p className="mt-1 text-xs font-bold text-white/70">
+              {league.next ? `${league.next.min - (profile?.trophies || 0)} 🏆 to ${league.next.name} ${league.next.emoji}` : "Top league. Legend status 👑"}
+            </p>
+          </div>
         </div>
-      </section>
-
-      <section className="mt-5">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">
-            This week
-          </h2>
-          <span className="text-xs text-white/30">{merged.length} entries</span>
-        </div>
-
-        <div className="mt-2 grid gap-1.5">
-          {loading && <p className="py-8 text-center text-xs text-white/35">Loading board…</p>}
-          {!loading && merged.length === 0 && (
-            <p className="py-8 text-center text-xs text-white/35">No scores yet this week. Be first.</p>
-          )}
-          {merged.map((e, i) => {
-            const mine = !e.isBot && profile && e.nickname === profile.nickname;
+        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" aria-label="Trophy road">
+          {TROPHY_ROAD.map((s) => {
+            const claimed = (profile?.trophy_road_claimed || []).includes(s.at);
+            const ready = (profile?.trophies || 0) >= s.at && !claimed;
             return (
-              <div
-                key={e.id || `${e.nickname}-${i}`}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-xl border px-3 py-2.5",
-                  mine
-                    ? "border-emerald-400/60 bg-emerald-400/10"
-                    : i === 0
-                      ? "border-amber-400/40 bg-amber-400/[0.08]"
-                      : "border-white/10 bg-white/[0.03]",
-                )}
-              >
-                <span className="w-6 shrink-0 text-center text-sm font-bold text-white/40">
-                  {i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
-                    {e.emoji && <span>{e.emoji}</span>}
-                    <span className="truncate">{e.nickname}</span>
-                    {e.isBot && (
-                      <span className="shrink-0 rounded bg-white/10 px-1 text-[8px] font-bold uppercase tracking-wider text-white/40">
-                        Bot
-                      </span>
-                    )}
-                    {mine && (
-                      <span className="shrink-0 rounded bg-emerald-400/20 px-1 text-[8px] font-bold uppercase tracking-wider text-emerald-300">
-                        You
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-white/30">Level {e.level}</p>
-                </div>
-                <span className="shrink-0 text-sm font-bold tabular-nums text-white/80">
-                  {Number(e.score || 0).toLocaleString("en-US")}
-                </span>
-              </div>
+              <button key={s.at} onClick={() => claimRoad(s)} disabled={!ready}
+                className={cn("shrink-0 rounded-2xl border-[2.5px] px-2.5 py-2 text-center text-xs font-black",
+                  claimed ? "border-white/25 bg-white/10 text-white/45"
+                    : ready ? "animate-wiggle border-amber-200 bg-amber-400 text-amber-950 shadow-[0_4px_0_#92400e]"
+                    : "border-white/40 bg-indigo-950/60 text-white/75")}>
+                {claimed ? "✅" : "🏆"} {s.at}<br />{s.label}
+              </button>
             );
           })}
         </div>
-
-        <p className="mt-2 text-center text-xs text-white/30">
-          {myIndex >= 0
-            ? `You're #${myIndex + 1} this week. Scores submit automatically after every run.`
-            : isRegistered(profile)
-              ? "Finish a run this week to enter the board."
-              : "Register free to enter — playing stays unlimited either way."}
-        </p>
-      </section>
-
-      <section className="mt-6">
-        <h2 className="flex items-center gap-1.5 font-heading text-xs uppercase tracking-[0.22em] text-white/45">
-          <Crown className="h-3.5 w-3.5 text-amber-300" /> Hall of fame
-        </h2>
-        <div className="mt-2 grid gap-1.5">
-          {hall.length === 0 && (
-            <p className="rounded-xl border border-dashed border-white/12 py-6 text-center text-xs text-white/30">
-              The first champion will be remembered here.
-            </p>
-          )}
-          {hall.map((h) => (
-            <div
-              key={h.id}
-              className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5"
-            >
-              <span className="text-base">👑</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-white">{h.champion}</p>
-                <p className="text-xs text-white/30">{h.week_key} · Level {h.level || 10}</p>
-              </div>
-              <span className="text-xs font-bold tabular-nums text-amber-300">
-                {Number(h.score || 0).toLocaleString("en-US")}
-              </span>
-            </div>
+        <div className="mt-2 flex justify-center gap-2">
+          {LEAGUES.map((l) => (
+            <span key={l.id} title={`${l.name} · ${l.min} trophies`}
+              className={cn("grid h-9 w-9 place-items-center rounded-full border-2 text-base",
+                l.id === league.id ? "border-amber-200 ring-2 ring-amber-300" : "border-white/40 opacity-60")}
+              style={{ background: l.grad }}>{l.emoji}</span>
           ))}
         </div>
       </section>
+
+      {!isRegistered(profile) && (
+        <div className="mt-4">
+          <RegisterPrompt context="Register free so real players can find you in tournaments. Guests can still enter a local bracket vs BOTs." />
+        </div>
+      )}
+
+      {/* tournament picker */}
+      <div className="mt-4 grid grid-cols-2 gap-3" role="tablist" aria-label="Choose tournament">
+        {defs.map((d) => (
+          <button key={d.id} role="tab" aria-selected={activeId === d.id} onClick={() => setActiveId(d.id)}
+            className={cn("tourney-card p-3 text-left", activeId === d.id && "tourney-card-active")}>
+            <span className="text-3xl">{d.emoji}</span>
+            <span className="font-heading block text-base font-extrabold leading-tight text-white text-outline-sm">{d.name}</span>
+            <span className="block text-xs font-bold text-amber-200">Entry {d.entry} 🪙 · win {d.prizes[0].coins} 🪙 + {d.prizes[0].gems} 💎</span>
+          </button>
+        ))}
+      </div>
+
+      <section className="panel-dark mt-3 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-heading text-xl font-extrabold text-white text-outline-sm">{def.emoji} {def.name}</h2>
+          <span className="rounded-full border-2 border-white/60 bg-black/35 px-2.5 py-0.5 text-xs font-black text-white">
+            {bracket.realCount}/8 real players
+          </span>
+        </div>
+        <p className="mt-0.5 text-sm font-semibold text-white/75">{def.tagline}</p>
+
+        <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+          {["🥇", "🥈", "🥉", "4th"].map((m, i) => (
+            <div key={m} className="rounded-2xl border-2 border-white/35 bg-black/30 px-1 py-2">
+              <p className="text-lg leading-none">{m}</p>
+              <p className="mt-1 text-xs font-black text-amber-200">{def.prizes[i].coins} 🪙</p>
+              <p className="text-[11px] font-bold text-cyan-200">+{def.prizes[i].gems} 💎 · {def.prizes[i].trophies} 🏆</p>
+            </div>
+          ))}
+        </div>
+
+        {!profile && <p className="mt-4 text-center font-bold text-white/80">Pick a nickname on the home screen first 👋</p>}
+        {profile && !joined && (
+          <button onClick={join} disabled={busy} className="btn-3d btn-gold mt-4 h-14 w-full text-xl">
+            {busy ? "JOINING…" : `ENTER FOR ${def.entry} 🪙`}
+          </button>
+        )}
+        {profile && joined && !started && (
+          <div className="mt-4 text-center">
+            <p className="font-heading animate-pulse text-lg font-extrabold text-white text-outline-sm">
+              ⏳ Waiting for players… {bracket.realCount}/8
+            </p>
+            <p className="text-sm font-semibold text-white/70">Bracket starts at 8 players, or BOTs fill in after 10 minutes.</p>
+            <button onClick={startNow} className="btn-3d btn-pink mt-3 px-8 py-3 text-lg">START NOW (fill with BOTs)</button>
+          </div>
+        )}
+        {standing.state === "play" && (
+          <button onClick={playMatch} className="btn-3d btn-green animate-play mt-4 h-16 w-full text-2xl">
+            ⚔️ PLAY {ROUND_NAMES[standing.round].toUpperCase()} vs {standing.opponent?.nickname}
+            {standing.opponent?.isBot ? " (BOT)" : ""}
+          </button>
+        )}
+        {standing.state === "waiting-opponent" && (
+          <p className="mt-4 text-center font-heading text-lg font-extrabold text-amber-200 text-outline-sm">
+            ✅ You scored {standing.myScore}. Waiting for {standing.opponent?.nickname} to play…
+          </p>
+        )}
+        {standing.state === "champion" && (
+          <p className="mt-4 text-center font-heading text-2xl font-extrabold text-amber-300 text-outline">👑 YOU ARE THE CHAMPION!</p>
+        )}
+        {standing.state === "eliminated" && (
+          <p className="mt-4 text-center font-heading text-lg font-extrabold text-white text-outline-sm">
+            Knocked out in the {ROUND_NAMES[standing.round]} — place #{standing.placement}. Next cup, revenge 😤
+          </p>
+        )}
+
+        {/* bracket */}
+        {started && (
+          <div className="mt-5 space-y-4">
+            {["qf", "sf", "f"].map((round) => (
+              <div key={round}>
+                <h3 className="font-heading text-center text-sm font-extrabold uppercase tracking-widest text-amber-200 text-outline-sm">
+                  {round === "f" ? "🏆 FINAL" : ROUND_NAMES[round] + "s"}
+                </h3>
+                <div className={cn("mt-2 grid gap-2", round === "qf" ? "sm:grid-cols-2" : round === "sf" ? "sm:grid-cols-2" : "mx-auto max-w-sm")}>
+                  {bracket.rounds[round].map((m, i) => (
+                    <MatchCard key={i} m={m} me={profile?.nickname} />
+                  ))}
+                </div>
+              </div>
+            ))}
+            {bracket.champion && (
+              <p className="text-center font-heading text-xl font-extrabold text-amber-300 text-outline-sm">
+                👑 Champion: {bracket.champion.nickname}{bracket.champion.isBot ? " (BOT)" : ""}
+              </p>
+            )}
+          </div>
+        )}
+        {!started && entries.length > 0 && (
+          <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+            {entries.map((e) => (
+              <span key={e.nickname} className="rounded-full border-2 border-white/50 bg-indigo-950/60 px-2.5 py-1 text-xs font-black text-white">
+                🦊 {e.nickname}{e.nickname === profile?.nickname ? " (you)" : ""}
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* weekly score board */}
+      <section className="panel-dark mt-4 p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">📅 Weekly Score Board</h2>
+          <span className="text-xs font-black text-cyan-200">resets in {countdown?.label || "—"}</span>
+        </div>
+        <div className="mt-2 space-y-1.5">
+          {board.slice(0, 8).map((e, i) => (
+            <div key={e.id || i} className={cn("flex items-center gap-2 rounded-2xl border-2 px-3 py-2",
+              profile && e.nickname === profile.nickname && !e.isBot
+                ? "border-emerald-300 bg-emerald-400/20" : "border-white/25 bg-black/25")}>
+              <span className="w-7 text-center font-black text-white">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span>
+              <span className="min-w-0 flex-1 truncate font-bold text-white">
+                {e.emoji || "🦊"} {e.nickname}
+                {e.isBot && <span className="ml-1 rounded bg-white/20 px-1 text-[9px] font-black uppercase">Bot</span>}
+              </span>
+              <span className="font-black tabular-nums text-amber-200">{Number(e.score || 0).toLocaleString("en-US")}</span>
+            </div>
+          ))}
+          {board.length === 0 && <p className="py-4 text-center font-bold text-white/60">No scores yet this week. Be first!</p>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function MatchCard({ m, me }) {
+  const row = (p, score) => {
+    const isMe = p && p.nickname === me;
+    const won = m.winner && p && m.winner.nickname === p.nickname;
+    const lost = m.winner && p && m.winner.nickname !== p.nickname;
+    return (
+      <div className={cn("flex items-center gap-2 rounded-xl px-2.5 py-2",
+        won ? "bg-amber-400/25 ring-2 ring-amber-300" : isMe ? "bg-emerald-400/20" : "bg-black/25",
+        lost && "opacity-45")}>
+        <span className="text-lg leading-none">{p ? (p.emoji || "🦊") : "❓"}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-black text-white">
+          {p ? p.nickname : "Waiting…"}
+          {p?.isBot && <span className="ml-1 rounded bg-white/25 px-1 text-[9px] font-black uppercase">Bot</span>}
+          {isMe && <span className="ml-1 rounded bg-emerald-400 px-1 text-[9px] font-black uppercase text-emerald-950">You</span>}
+        </span>
+        <span className="font-black tabular-nums text-amber-200">{score == null ? "—" : score.toLocaleString("en-US")}</span>
+        {won && <span>👑</span>}
+      </div>
+    );
+  };
+  return (
+    <div className="bracket-match space-y-1.5 p-2">
+      {row(m.a, m.scoreA)}
+      <p className="text-center text-[10px] font-black uppercase tracking-widest text-white/50">vs</p>
+      {row(m.b, m.scoreB)}
     </div>
   );
 }

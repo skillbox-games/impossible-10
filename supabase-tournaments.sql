@@ -1,0 +1,25 @@
+-- IMPOSSIBLE 10 tournaments (v6): knockout brackets vs real players.
+-- Run once in Supabase SQL Editor (project smbdkoticbximbnwsgfj).
+-- Until then the game uses a local bracket with labeled BOT opponents.
+-- Coins/gems/trophies are in-game only. No real money, ever.
+create table if not exists public.tournament_entries (
+  tournament_key text not null,
+  nickname text not null,
+  scores jsonb not null default '{}'::jsonb,
+  joined_at timestamptz not null default now(),
+  primary key (tournament_key, nickname)
+);
+create index if not exists tournament_entries_key_idx
+  on public.tournament_entries (tournament_key, joined_at);
+alter table public.tournament_entries enable row level security;
+drop policy if exists "read tournament entries" on public.tournament_entries;
+drop policy if exists "join tournament" on public.tournament_entries;
+drop policy if exists "submit tournament score" on public.tournament_entries;
+create policy "read tournament entries" on public.tournament_entries
+  for select using (true);
+create policy "join tournament" on public.tournament_entries
+  for insert with check (auth.role() = 'authenticated');
+create policy "submit tournament score" on public.tournament_entries
+  for update using (auth.role() = 'authenticated');
+-- 1v1 matchmaking queue reuses public.challenges (status='queue'),
+-- created by supabase-social.sql. Nothing extra needed for the queue.

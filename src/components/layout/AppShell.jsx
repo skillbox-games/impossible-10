@@ -52,6 +52,7 @@ export function AppShell({ children }) {
           <div className="ml-auto flex items-center gap-1.5">
             <Pill icon="🪙" value={profile?.coins || 0} />
             <Pill icon="💎" value={profile?.gems || 0} />
+            <Pill icon="🏆" value={profile?.trophies || 0} />
             <Link to="/settings" aria-label="Settings"
               className="grid h-10 w-10 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
               <Settings className="h-5 w-5" />
@@ -70,7 +71,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">Delete account</Link>
             <Link to="/contact" className="hover:text-amber-300">Contact</Link>
           </div>
-          <p>IMPOSSIBLE 10 · v5.0 · skillbox@muse.ai</p>
+          <p>IMPOSSIBLE 10 · v6.0 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />

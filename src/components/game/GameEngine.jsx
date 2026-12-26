@@ -18,6 +18,7 @@ import Level5StarCatch from "@/components/levels/Level5StarCatch";
 import { playTone } from "@/lib/sound";
 import { cardEffects } from "@/lib/cards";
 import { loadSocial, saveSocial } from "@/lib/social";
+import { ROUND_NAMES, submitTourneyScore } from "@/lib/tournaments";
 import Level6GreenLight from "@/components/levels/Level6GreenLight";
 import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
 import Level8HigherLower from "@/components/levels/Level8HigherLower";
@@ -138,6 +139,16 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     });
     setPhase("end");
     if (won) fireConfetti();
+    try {
+      const tourney = loadSocial().pendingTourney;
+      if (tourney && profile?.nickname) {
+        saveSocial({ pendingTourney: null });
+        const submitted = await submitTourneyScore(tourney.key, profile.nickname, tourney.round, finalScore);
+        toast.success(`🏆 ${ROUND_NAMES[tourney.round]} score submitted: ${submitted}`, {
+          description: `vs ${tourney.opponent}${tourney.oppIsBot ? " (BOT)" : ""} — check the bracket for the result!`,
+        });
+      }
+    } catch { /* ignore */ }
     try {
       const pending = loadSocial().pendingChallenge;
       if (pending) {

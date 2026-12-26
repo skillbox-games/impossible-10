@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
 import { challengeLink, cloudInsert, groupLink, loadSocial, makeCode, saveSocial } from "@/lib/social";
+import { acceptQueue, fetchQueue, joinQueue, leaveQueue } from "@/lib/tournaments";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/friends")({
@@ -21,6 +22,9 @@ function FriendsPage() {
   const [joinCode, setJoinCode] = useState("");
   const [groupName, setGroupName] = useState("");
   const [incoming, setIncoming] = useState(null);
+  const [queue, setQueue] = useState(null); // null = cloud unavailable
+  const [myQueue, setMyQueue] = useState(() => loadSocial().myQueue || null);
+  const [queueBusy, setQueueBusy] = useState(false);
 
   useEffect(() => {
     setSocial(loadSocial());
@@ -28,6 +32,44 @@ function FriendsPage() {
     if (q.get("ch")) setIncoming({ code: q.get("ch"), from: q.get("from") || "A friend", stake: Number(q.get("stake")) || 100, target: Number(q.get("target")) || 500 });
     if (q.get("group")) setJoinCode(q.get("group"));
   }, []);
+
+  const refreshQueue = async () => { if (profile) setQueue(await fetchQueue(profile.nickname)); };
+  useEffect(() => { refreshQueue(); const t = window.setInterval(refreshQueue, 12000); return () => window.clearInterval(t); }, [profile?.nickname]);
+
+  const enterQueue = async () => {
+    if (!profile || queueBusy) return;
+    setQueueBusy(true);
+    const ok = await spend({ coins: stake });
+    if (!ok) { setQueueBusy(false); toast.error("Not enough coins 🪙"); return; }
+    const code = makeCode("Q");
+    const target = Math.max(300, profile.best_score || 0);
+    const joinedQ = await joinQueue(code, profile.nickname, stake, target);
+    setQueueBusy(false);
+    if (!joinedQ) { await addCurrency({ coins: stake }); toast.error("Matchmaking needs a registered account — register free first!"); return; }
+    const mine = { code, stake, target };
+    setMyQueue(mine); saveSocial({ myQueue: mine });
+    toast.success("⚔️ You're in the queue! A real player can accept your battle now.");
+    refreshQueue();
+  };
+  const exitQueue = async () => {
+    if (!myQueue) return;
+    await leaveQueue(myQueue.code);
+    await addCurrency({ coins: myQueue.stake });
+    setMyQueue(null); saveSocial({ myQueue: null });
+    toast("Left the queue — stake refunded 🪙");
+  };
+  const acceptQueued = async (ch) => {
+    if (!profile || queueBusy) return;
+    setQueueBusy(true);
+    const ok = await spend({ coins: ch.stake });
+    if (!ok) { setQueueBusy(false); toast.error(`You need ${ch.stake} coins 🪙`); return; }
+    const won = await acceptQueue(ch.code, profile.nickname);
+    setQueueBusy(false);
+    if (!won) { await addCurrency({ coins: ch.stake }); toast.error("Too late — someone else took that battle!"); refreshQueue(); return; }
+    saveSocial({ pendingChallenge: { code: ch.code, from: ch.from, stake: ch.stake, target: ch.target } });
+    toast.success(`⚔️ Matched vs ${ch.from}! Beat ${ch.target} to win ${ch.stake * 2} 🪙`);
+    navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+  };
 
   const copy = async (text, msg) => {
     try { await navigator.clipboard.writeText(text); toast.success(msg); }
@@ -103,7 +145,7 @@ function FriendsPage() {
 
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-24 pt-4 sm:max-w-xl lg:max-w-2xl">
-      <h1 className="text-center text-3xl font-black text-white">⚔️ Friends & Groups</h1>
+      <h1 className="font-heading text-outline text-center text-4xl font-extrabold text-white">⚔️ BATTLE ARENA</h1>
       <p className="mt-1 text-center text-sm text-white/50">Battle for coins 🪙 · coins only, never real money</p>
 
       {incoming && (
@@ -115,8 +157,48 @@ function FriendsPage() {
         </section>
       )}
 
-      <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
-        <h2 className="text-xl font-black text-white">⚔️ 1v1 Friend Battle</h2>
+      <section className="arena-banner mt-5 p-4">
+        <h2 className="font-heading relative text-2xl font-extrabold text-white text-outline-sm">🌍 1v1 vs REAL PLAYERS</h2>
+        <p className="relative mt-1 text-sm font-semibold text-white/85">
+          Join the queue or accept a waiting player. Both pay the stake, one run each — winner takes the pot 🪙
+        </p>
+        <div className="relative mt-3 flex gap-2">
+          {STAKES.map((s) => (
+            <button key={s} onClick={() => setStake(s)}
+              className={cn("flex-1 rounded-2xl border-[2.5px] py-2 font-black active:scale-95",
+                stake === s ? "border-amber-200 bg-amber-400 text-amber-950" : "border-white/50 bg-black/30 text-white")}>{s} 🪙</button>
+          ))}
+        </div>
+        {myQueue ? (
+          <div className="relative mt-3 text-center">
+            <p className="font-heading animate-pulse text-lg font-extrabold text-amber-200 text-outline-sm">
+              ⏳ In queue for {myQueue.stake} 🪙 — waiting for a challenger…
+            </p>
+            <button onClick={exitQueue} className="btn-3d btn-pink mt-2 px-6 py-2.5">LEAVE & REFUND</button>
+          </div>
+        ) : (
+          <button onClick={enterQueue} disabled={queueBusy || !profile} className="btn-3d btn-green relative mt-3 h-14 w-full text-xl">
+            ⚔️ FIND A MATCH · {stake} 🪙
+          </button>
+        )}
+        <div className="relative mt-3 space-y-1.5">
+          {queue === null && <p className="text-center text-sm font-bold text-white/70">Register free to unlock live matchmaking vs real players.</p>}
+          {queue?.length === 0 && <p className="text-center text-sm font-bold text-white/70">Nobody waiting right now — join the queue and be first!</p>}
+          {(queue || []).map((ch) => (
+            <div key={ch.code} className="flex items-center gap-2 rounded-2xl border-2 border-white/40 bg-black/30 px-3 py-2">
+              <span className="text-xl">🦊</span>
+              <span className="min-w-0 flex-1 truncate font-black text-white">{ch.from}
+                <span className="block text-xs font-bold text-white/65">beat {ch.target} pts · pot {ch.stake * 2} 🪙</span>
+              </span>
+              <button onClick={() => acceptQueued(ch)} disabled={queueBusy}
+                className="btn-3d btn-gold shrink-0 px-4 py-2 text-sm">FIGHT {ch.stake} 🪙</button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel-dark mt-5 p-4">
+        <h2 className="font-heading text-xl font-extrabold text-white text-outline-sm">⚔️ 1v1 Friend Battle</h2>
         <p className="mt-1 text-sm text-white/55">Your best score becomes the target. Your friend plays one run — beat it, winner takes the coins. Equip battle cards below first!</p>
         <div className="mt-3 flex gap-2">
           {STAKES.map((s) => (
@@ -136,7 +218,7 @@ function FriendsPage() {
         ))}
       </section>
 
-      <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+      <section className="panel-dark mt-5 p-4">
         <h2 className="text-xl font-black text-white">🏰 Group / Clan</h2>
         {!group ? (
           <>
@@ -174,7 +256,7 @@ function FriendsPage() {
         )}
       </section>
 
-      <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+      <section className="panel-dark mt-5 p-4">
         <h2 className="mb-3 text-xl font-black text-white">🎴 Battle Cards</h2>
         <CardsSection />
       </section>

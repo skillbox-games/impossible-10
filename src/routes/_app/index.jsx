@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, prettyDate, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
+import { leagueFor } from "@/lib/tournaments";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/")({
@@ -136,9 +137,11 @@ function HomePage() {
             bg="linear-gradient(180deg,#fcd34d,#d97706)" to="/shop" />
         </div>
 
-        <div className="relative flex flex-1 flex-col items-center px-1">
+        <div className="mascot-stage relative flex flex-1 flex-col items-center px-1">
+          <span className="sparkle absolute left-2 top-4 text-2xl">✨</span>
+          <span className="sparkle absolute right-2 top-14 text-xl" style={{animationDelay:".6s"}}>⭐</span>
           <div className="rays pointer-events-none absolute top-2 h-56 w-56" />
-          <div className="animate-bounce-soft relative grid h-36 w-36 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-sky-300 via-sky-400 to-blue-600 text-[84px] shadow-[0_10px_0_rgba(30,27,75,.55),0_24px_40px_rgba(0,0,0,.4)] sm:h-44 sm:w-44 sm:text-[104px]">
+          <div className="animate-mascot relative grid h-36 w-36 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-sky-300 via-sky-400 to-blue-600 text-[84px] shadow-[0_10px_0_rgba(30,27,75,.55),0_24px_40px_rgba(0,0,0,.4)] sm:h-44 sm:w-44 sm:text-[104px]">
             🦊
             <span className="absolute -right-2 -top-2 rotate-12 text-4xl drop-shadow">👑</span>
           </div>
@@ -199,6 +202,28 @@ function HomePage() {
           Unlimited retries · {today?.label || "today"}
         </p>
       </div>
+
+      {/* battle modes */}
+      <section className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-2.5" aria-label="Battle modes">
+        <Link to="/tournament" className="mode-tile px-2 py-3 text-center"
+          style={{ background: "linear-gradient(165deg,#f59e0b,#db2777)" }}>
+          <span className="relative z-10 block text-4xl drop-shadow">🏆</span>
+          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">TOURNAMENT</span>
+          <span className="relative z-10 block text-[11px] font-bold text-white/90">8 players · win 🪙💎</span>
+        </Link>
+        <Link to="/friends" className="mode-tile px-2 py-3 text-center"
+          style={{ background: "linear-gradient(165deg,#ef4444,#7c3aed)" }}>
+          <span className="relative z-10 block text-4xl drop-shadow">⚔️</span>
+          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">1v1 LIVE</span>
+          <span className="relative z-10 block text-[11px] font-bold text-white/90">vs real players</span>
+        </Link>
+        <Link to="/leaderboard" className="mode-tile px-2 py-3 text-center"
+          style={{ background: "linear-gradient(165deg,#0ea5e9,#059669)" }}>
+          <span className="relative z-10 block text-4xl drop-shadow">{leagueFor(profile?.trophies || 0).emoji}</span>
+          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{leagueFor(profile?.trophies || 0).name.toUpperCase()}</span>
+          <span className="relative z-10 block text-[11px] font-bold text-white/90">{profile?.trophies || 0} 🏆 league</span>
+        </Link>
+      </section>
 
       {/* equipped cards */}
       <section className="panel-dark mx-auto mt-5 max-w-md p-4">
