@@ -28,9 +28,10 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 55 static checks: version sync, odds vs rolls,
+npm run audit   # 67 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
-                # routes/links, no white-on-pale, overflow guards (v24)
+                # routes/links, no white-on-pale, overflow guards,
+                # PWA/offline, magic-link-only, top-bar RTL (v25)
 npm run lint
 npm run build   # -> dist/, pushed to the gh-pages branch
 ```
@@ -47,3 +48,22 @@ nickname change for registered players — first change free, then
 5 gems, enforced by the profiles guard trigger). Do not re-run
 `supabase-grants-fix.sql` / `supabase-security-v15.sql` after v16/v21.
 Security notes: `SECURITY.md`.
+
+## Changelog
+
+### v25 — 2026-12-26
+- PWA install prompt: benefit card (free / no store / full-screen) in
+  10 languages, iOS "Add to Home Screen" steps, 14-day snooze, and
+  early `beforeinstallprompt` capture so the prompt is never missed;
+  global offline banner (including `/play`) with a back-online note.
+- Share/manifest: 1200×630 share image for og/twitter large cards;
+  manifest gains a stable id, categories and Play/Tournament shortcuts.
+- Login is magic-link only: the code-entry field is removed from the
+  welcome gate and register page — players just tap the emailed link
+  (code verification stays dormant in the account lib).
+- Top bar RTL fix: logical layout (grid + wrap, ps/pe) instead of
+  physical push, the map label is always visible (league text
+  truncates instead), and the avatar skin picker stays selectable
+  and inside the viewport in Hebrew/Arabic.
+- Audit grows to 67 checks guarding all of the above; no regressions
+  in odds, i18n parity, routes, contrast or overflow checks.
