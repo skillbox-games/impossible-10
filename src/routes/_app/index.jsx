@@ -15,6 +15,7 @@ import { DailyRewardCard } from "@/components/home/DailyRewardCard";
 import { DailyChallengeCard } from "@/components/home/DailyChallengeCard";
 import { t4 } from "@/lib/i18n4";
 import { MissionsCard } from "@/components/home/MissionsCard";
+import { RaffleBanner } from "@/components/home/RaffleBanner";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
@@ -282,6 +283,9 @@ function HomePage() {
           </span>
         )}
       </Link>
+
+      {/* 50 registered players -> crazy live raffles (in-game prizes only) */}
+      <RaffleBanner registered={registered} />
 
       {/* nickname for guests */}
       {!profile && (

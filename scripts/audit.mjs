@@ -1036,5 +1036,25 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "no 'level up' / 'every run' promise left in card UI text");
 }
 
+// 50-player live-raffle banner: honest in every language (50 goal,
+// in-game prizes only, no real money), wired on home, no fake count.
+{
+  const { t4 } = await import("../src/lib/i18n4.js");
+  const home = readFileSync(new URL("../src/routes/_app/index.jsx", import.meta.url), "utf8");
+  const banner = readFileSync(new URL("../src/components/home/RaffleBanner.jsx", import.meta.url), "utf8");
+  check("raffle banner: 50 goal + in-game-only x10, wired, no fake count",
+    langs.every((l) => t4(l, "raffle_title").includes("50")
+      && t4(l, "raffle_body").includes("50")
+      && t4(l, "raffle_note").length > 10
+      && t4(l, "raffle_cta").length > 3
+      && t4(l, "raffle_ctaIn").length > 3)
+    && t4("en", "raffle_note").includes("no real money")
+    && t4("he", "raffle_note").includes("בלי כסף אמיתי")
+    && home.includes("<RaffleBanner registered={registered} />")
+    && banner.includes('to="/register"')
+    && !/get_game_stats|registered_count|playerCount/.test(banner),
+    "title/body/note/cta x10; guest CTA -> /register; stats RPC is owner-only so no count shown");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
