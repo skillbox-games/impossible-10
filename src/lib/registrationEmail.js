@@ -1,7 +1,7 @@
 
 // Welcome/thank-you email via FormSubmit (free form-to-email): delivered as
 // an automatic reply to the player, notification to the owner mailbox.
-// Sign-in codes are sent separately by Supabase Auth.
+// Sign-in links are sent separately by Supabase Auth.
 const FORM_ENDPOINT="https://formsubmit.co/ajax/99c097ed95d817ba557cdc9778ab0aae";
 export const GAME_URL="https://skillbox-games.github.io/impossible-10/";
 export const CONTACT_EMAIL="skillbox@muse.ai";
@@ -26,11 +26,11 @@ export function longThankYou(nickname){
   `💾 Your progress saved to your account — coins, gems, skins, streak and best level, restored when you sign in with this email.\n`+
   `👑 A shot at the crown: beat the Final Boss and wear the champion frame.\n\n`+
   `HOW SIGNING IN WORKS\n`+
-  `There is no password to remember. When you return, enter this email and we send you a 6-digit verification code. `+
+  `There is no password to remember. When you return, enter this email and we email you a sign-in link — tap it and you are back in, progress restored. `+
   `Type the code, and you are back exactly where you left off.\n\n`+
   `A FEW PROMISES\n`+
   `• Playing is free forever, with unlimited tries. No card is ever required to play.\n`+
-  `• We never sell your data. Your email is used for sign-in codes and, only if you opted in, game updates.\n`+
+  `• We never sell your data. Your email is used for sign-in links and, only if you opted in, game updates.\n`+
   `• You can delete your account and data at any time in Settings, or by writing to ${CONTACT_EMAIL}.\n`+
   `• Privacy Policy, Terms, Cookie Policy and deletion info are linked at the bottom of the game.\n\n`+
   `Good luck, ${nickname}. The traps are waiting — prove you are the 1%.\n\n`+

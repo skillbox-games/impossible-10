@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, magicLinkPromise } from "@/lib/supabase";
+import { toast } from "sonner";
 import { signOutCloud } from "@/lib/account";
 
 const AuthContext = createContext(null);
@@ -15,7 +16,15 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession()
+    magicLinkPromise
+      .then((viaLink) => {
+        if (viaLink) toast.success("Signed in! Your progress is restored.");
+        try {
+          const err = window.sessionStorage.getItem("imp10_auth_error");
+          if (err) { window.sessionStorage.removeItem("imp10_auth_error"); toast.error(err); }
+        } catch { /* ignore */ }
+        return supabase.auth.getSession();
+      })
       .then(({ data }) => { if (alive) { setUser(toUser(data.session?.user)); setIsLoadingAuth(false); } })
       .catch(() => { if (alive) setIsLoadingAuth(false); });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -26,7 +35,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   // Records the marketing choice locally; the actual account is created by
-  // Supabase when the email code is verified (see WelcomeGate / register).
+  // Supabase when the magic link is tapped (see WelcomeGate / register).
   const register = useCallback((email, optIn) => {
     try { window.localStorage.setItem(MARKETING_KEY, optIn ? "1" : "0"); } catch { /* ignore */ }
     return { email: (email || "").trim() };

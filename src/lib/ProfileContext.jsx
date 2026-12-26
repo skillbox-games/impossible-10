@@ -17,7 +17,8 @@ import {
 import { isoWeekKey } from "@/lib/week";
 import { saveRun } from "@/lib/leaderboard";
 import { REWARDED_DAILY_CAP } from "@/lib/rewardedAds";
-import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud } from "@/lib/account";
+import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud, loadPendingRegistration, clearPendingRegistration } from "@/lib/account";
+import { sendRegistrationEmail } from "@/lib/registrationEmail";
 
 const ProfileContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -113,15 +114,23 @@ export function ProfileProvider({ children }) {
           const restored = { ...cloud.progress, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
           const p = await restoreProfileSnapshot(restored);
           if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); }
+          clearPendingRegistration();
           cloudLoadedFor.current = user.id;
           return;
         }
       } catch (e) { console.error("cloud profile load failed", e); }
       cloudLoadedFor.current = user.id;
-      const cur = ref.current;
-      if (!cur || cur.user_id === user.id) return;
-      let optIn = false;
-      try { optIn = window.localStorage.getItem(MARKETING_KEY) === "1"; } catch { /* storage unavailable */ }
+      // First sign-in (magic link may land on a fresh device with no local
+      // profile): rebuild from the pending registration saved before sending.
+      const pending = loadPendingRegistration();
+      let cur = ref.current;
+      if (!cur && pending?.nickname) {
+        cur = await load(pending.nickname);
+        if (cur) window.localStorage.setItem(NICK_KEY, cur.nickname);
+      }
+      if (!cur || cur.user_id === user.id) { clearPendingRegistration(); return; }
+      let optIn = Boolean(pending?.optIn);
+      try { optIn = optIn || window.localStorage.getItem(MARKETING_KEY) === "1"; } catch { /* storage unavailable */ }
       const patchObj = {
         user_id: user.id,
         email: user.email || "",
@@ -130,9 +139,15 @@ export function ProfileProvider({ children }) {
       };
       if (!cur.shop_discount_until) patchObj.shop_discount_until = new Date(Date.now() + DISCOUNT_MS).toISOString();
       const next = await patch(patchObj);
-      if (next) upsertCloudProfile(user, next).catch((e) => console.error("cloud save failed", e));
+      if (next) {
+        upsertCloudProfile(user, next).catch((e) => console.error("cloud save failed", e));
+        // Long thank-you letter on first registration.
+        sendRegistrationEmail({ nickname: next.nickname, email: user.email || next.email, optIn }).catch(() => {});
+        toast.success("You're in! Thank-you email sent - tournament + 10% off unlocked.");
+      }
+      clearPendingRegistration();
     })();
-  }, [user, patch]);
+  }, [user, patch, load]);
 
   // Debounced cloud sync: every progress change is saved to the account,
   // localStorage stays as the on-device cache.

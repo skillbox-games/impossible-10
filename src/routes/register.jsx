@@ -4,8 +4,7 @@ import { Mail, Trophy, Percent, Bell, Play } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
-import { sendRegistrationEmail } from "@/lib/registrationEmail";
-import { requestCode, verifyCode, fetchCloudProfile, normEmail } from "@/lib/account";
+import { requestCode, verifyCode, fetchCloudProfile, normEmail, savePendingRegistration } from "@/lib/account";
 
 export const Route = createFileRoute("/register")({ component: RegisterPage });
 
@@ -15,7 +14,8 @@ function RegisterPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [step, setStep] = useState("form"); // form | code
+  const [step, setStep] = useState("form"); // form | sent
+  const [showCode, setShowCode] = useState(false);
   const [optIn, setOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -27,10 +27,11 @@ function RegisterPage() {
     setBusy(true); setError("");
     try {
       register(clean, optIn);
+      savePendingRegistration({ nickname: profile?.nickname || "", email: clean, optIn, mode: "register" });
       await requestCode({ email: clean });
-      setStep("code");
-      toast.success("Code sent! Check your email (also spam) - 6 digits.");
-    } catch (err) { setError(err?.message || "Could not send the code. Try again."); }
+      setStep("sent");
+      toast.success("Sign-in link sent! Check your email (also spam).");
+    } catch (err) { setError(err?.message || "Could not send the link. Try again."); }
     finally { setBusy(false); }
   };
 
@@ -43,8 +44,7 @@ function RegisterPage() {
       if (!r.ok) { setError(r.error); return; }
       const cloud = await fetchCloudProfile(r.user.id).catch(() => null);
       if (!cloud) {
-        sendRegistrationEmail({ nickname: profile?.nickname || "Player", email: clean, optIn }).catch(() => {});
-        toast.success("You're in! Thank-you email sent - tournament + 10% off unlocked.");
+        toast.success("You're in! Tournament + 10% off unlocked.");
       } else {
         toast.success("Welcome back! Your progress was restored.");
       }
@@ -56,10 +56,10 @@ function RegisterPage() {
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-white placeholder:text-white/25 focus:border-emerald-400/60 focus:outline-none";
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-10">
-      <h1 className="font-heading text-3xl text-white">{step === "code" ? "Check your email" : "Join the tournament"}</h1>
+      <h1 className="font-heading text-3xl text-white">{step === "sent" ? "Check your email" : "Join the tournament"}</h1>
       <p className="mt-2 text-sm text-white/60">
-        {step === "code"
-          ? <>We emailed a <b className="text-white">6-digit code</b> to <b className="text-emerald-300">{email}</b>. Type it here - no password, ever.</>
+        {step === "sent"
+          ? <>Check your email and <b className="text-white">tap the sign-in link</b> we sent to <b className="text-emerald-300">{email}</b>. It brings you back here logged in, progress restored.</>
           : "Guests play free forever. Registering with your email unlocks:"}
       </p>
       {step === "form" && (
@@ -86,7 +86,7 @@ function RegisterPage() {
           </label>
           {error && <p className="text-sm text-rose-400">{error}</p>}
           <button disabled={busy} className="font-heading h-14 w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-all active:scale-95 disabled:opacity-60">
-            {busy ? "SENDING CODE…" : "REGISTER FREE — EMAIL MY CODE"}
+            {busy ? "SENDING LINK…" : "REGISTER FREE — EMAIL MY LINK"}
           </button>
           <p className="text-center text-[11px] leading-relaxed text-white/40">
             By registering you agree to the <Link to="/terms" className="text-emerald-300 hover:underline">Terms</Link> and{" "}
@@ -94,18 +94,32 @@ function RegisterPage() {
           </p>
         </form>
       ) : (
-        <form onSubmit={confirm} className="mt-6 space-y-4">
-          <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •"
-            className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/20 focus:outline-none" />
-          {error && <p className="text-center text-sm text-rose-400">{error}</p>}
-          <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
-            <Play className="h-5 w-5" /> {busy ? "CHECKING…" : "VERIFY & PLAY"}
-          </button>
+        <div className="mt-6 space-y-4">
+          <div className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-center text-sm leading-relaxed text-white/85">
+            📧 Open your email and tap <b className="text-emerald-300">"Sign in"</b>.<br />
+            You'll come right back here, logged in — progress restored.
+            <span className="mt-1 block text-[12px] text-white/45">No email? Check spam/promotions. The link expires soon.</span>
+          </div>
           <button type="button" onClick={sendCode} disabled={busy} className="w-full text-center text-[13px] text-white/50 hover:text-white">
-            Didn't get it? Resend code
+            Didn't get it? Resend link
           </button>
-        </form>
+          {!showCode ? (
+            <button type="button" onClick={() => setShowCode(true)} className="w-full text-center text-[12px] text-white/35 hover:text-white/70 hover:underline">
+              Got a 6-digit code instead? Enter it here
+            </button>
+          ) : (
+            <form onSubmit={confirm} className="space-y-4">
+              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •"
+                className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/20 focus:outline-none" />
+              {error && <p className="text-center text-sm text-rose-400">{error}</p>}
+              <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
+                <Play className="h-5 w-5" /> {busy ? "CHECKING…" : "VERIFY & PLAY"}
+              </button>
+            </form>
+          )}
+          {error && !showCode && <p className="text-center text-sm text-rose-400">{error}</p>}
+        </div>
       )}
       <Link to="/" className="mt-6 text-center text-sm text-emerald-300 hover:underline">Keep playing as a guest</Link>
     </div>

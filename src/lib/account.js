@@ -6,7 +6,32 @@ import { supabase } from "@/lib/supabase";
 
 export const normEmail = (e) => (e || "").trim().toLowerCase();
 
-/** Ask Supabase to email a 6-digit sign-in code. Creates the account if new. */
+const PENDING_KEY = "imp10_pending_reg";
+
+/** Remember nickname/opt-in across the magic-link redirect (even another device tab). */
+export function savePendingRegistration({ nickname, email, optIn, mode }) {
+  try {
+    window.localStorage.setItem(PENDING_KEY, JSON.stringify({
+      nickname: nickname || "", email: normEmail(email), optIn: Boolean(optIn),
+      mode: mode || "register", ts: Date.now(),
+    }));
+  } catch { /* ignore */ }
+}
+export function loadPendingRegistration() {
+  try {
+    const raw = window.localStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    if (!v || Date.now() - (v.ts || 0) > 24 * 3600 * 1000) return null;
+    return v;
+  } catch { return null; }
+}
+export function clearPendingRegistration() {
+  try { window.localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
+}
+
+/** Ask Supabase to email a magic sign-in link. Creates the account if new.
+ *  The link returns to the game, which consumes the session from the URL. */
 export async function requestCode({ email }) {
   const { error } = await supabase.auth.signInWithOtp({
     email: normEmail(email),
@@ -32,8 +57,8 @@ export async function verifyCode(email, code) {
 function friendlyAuthError(error) {
   const msg = (error?.message || "").toLowerCase();
   if (msg.includes("rate") || msg.includes("too many") || error?.status === 429)
-    return "Too many codes requested. Wait a minute and try again.";
-  if (msg.includes("expired")) return "Code expired. Tap resend for a new one.";
+    return "Too many links requested. Wait a minute and try again.";
+  if (msg.includes("expired")) return "That link/code expired. Request a new one.";
   if (msg.includes("invalid") || msg.includes("token")) return "Wrong code. Check your email and try again.";
   if (msg.includes("email")) return "That email address was not accepted. Check it and try again.";
   return error?.message || "";
