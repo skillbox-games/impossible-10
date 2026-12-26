@@ -4,6 +4,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Flame, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
+import { InstallPrompt } from "@/components/game/PwaPrompt";
 import { WelcomeGate } from "@/components/game/WelcomeGate";
 import { OnboardingTour } from "@/components/game/OnboardingTour";
 import { HomePopups, WheelPopup, InvitePopup } from "@/components/game/Popups";
@@ -54,17 +55,11 @@ function HomePage() {
   const [invite, setInvite] = useState(false);
   const [ad, setAd] = useState(false);
   const [lineKey] = useState(() => LINE_KEYS[Math.floor(Math.random() * LINE_KEYS.length)]);
-  const [installEvt, setInstallEvt] = useState(null);
   const [queueCount, setQueueCount] = useState(0);
   useEffect(() => {
     if (!profile?.nickname) return;
     fetchQueue(profile.nickname).then((q) => setQueueCount(q?.length || 0)).catch(() => {});
   }, [profile?.nickname]);
-  useEffect(() => {
-    const onPrompt = (e) => { e.preventDefault(); setInstallEvt(e); };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, []);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -516,10 +511,7 @@ function HomePage() {
         </div>
       )}
 
-      {installEvt && (
-        <button onClick={async () => { installEvt.prompt(); await installEvt.userChoice; setInstallEvt(null); }}
-          className="btn-3d btn-blue mx-auto mt-4 flex px-8 py-3 text-lg">{t(lang, "home_install")}</button>
-      )}
+      <InstallPrompt />
 
       {registered && (
         <div className="panel-cartoon mx-auto mt-4 flex max-w-md items-center gap-2.5 px-4 py-3">

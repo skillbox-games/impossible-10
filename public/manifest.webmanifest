@@ -1,7 +1,14 @@
 {
  "name": "TRAP TOWN 10",
  "short_name": "TRAP 10",
+ "id": "./",
  "description": "10 maps, 100 traps, tournaments vs real players. Only 1% beat Level 10.",
+ "lang": "en",
+ "dir": "ltr",
+ "categories": [
+  "games",
+  "entertainment"
+ ],
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -26,6 +33,34 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Play TRAP TOWN 10",
+   "short_name": "Play",
+   "description": "Jump straight into a run",
+   "url": "./#/play",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Tournament",
+   "short_name": "Tournament",
+   "description": "Weekly tournament standings",
+   "url": "./#/tournament",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
   }
  ]
 }

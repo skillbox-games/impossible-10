@@ -661,5 +661,48 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "body clip, top-bar + nav shrink, pack rays clipped");
 }
 
+
+// 23. PWA / offline / share image (v24 extra): install card explains
+// itself + iOS steps + snooze, offline banner is global (incl. /play)
+// with a back-online note, and the social share image is a real
+// 1200x630 card — not the square app icon.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const pwa = readSrc("components/game/PwaPrompt.jsx");
+  const main = readSrc("main.jsx");
+  const root = readSrc("routes/__root.jsx");
+  const home = readSrc("routes/_app/index.jsx");
+  const shell = readSrc("components/layout/AppShell.jsx");
+  const count = (re) => (pwa.match(re) || []).length;
+  check("pwa: install card benefit/ios/snooze in 10 langs",
+    ["benefit", "ios", "notNow", "installed", "offlineDetail", "backOnline"]
+      .every((k) => count(new RegExp(`^\\s*${k}:`, "gm")) === 10)
+    && pwa.includes("SNOOZE_MS") && pwa.includes("appinstalled")
+    && pwa.includes("display-mode: standalone"),
+    "explains free/no-store/full-screen, iOS steps, 14-day snooze");
+  check("pwa: early capture + home card, no bare button",
+    main.includes("__ttInstallEvt") && home.includes("<InstallPrompt />")
+    && !home.includes("installEvt"),
+    "beforeinstallprompt captured in main.jsx before home mounts");
+  check("offline: global banner incl. /play + back-online",
+    root.includes("<OfflineBanner />") && !shell.includes('t2(lang, "offline")')
+    && pwa.includes("wasOffline") && pwa.includes('aria-live="polite"'),
+    "one banner in __root, saved-progress detail, reconnect note");
+  const png = readFileSync(new URL("../public/share-1200x630.png", import.meta.url));
+  const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+  check("share image: 1200x630 png + large-card meta",
+    png.subarray(1, 4).toString() === "PNG" && w === 1200 && h === 630
+    && html.includes("share-1200x630.png") && html.includes("summary_large_image")
+    && html.includes('og:image:width" content="1200"') && html.includes("og:image:alt"),
+    `${w}x${h}, og+twitter point at the card, not icon-512`);
+  const manifest = JSON.parse(readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
+  check("manifest: id/categories/shortcuts/icons",
+    manifest.id === "./" && manifest.categories?.includes("games")
+    && manifest.shortcuts?.length === 2
+    && manifest.shortcuts.every((x) => x.url.startsWith("./#/"))
+    && manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"),
+    "stable id, Play/Tournament shortcuts, maskable icon kept");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

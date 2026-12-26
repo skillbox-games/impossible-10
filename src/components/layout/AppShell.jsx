@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Layers, Play, Settings, ShoppingBag, Trophy, Users } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
@@ -45,15 +45,6 @@ export function AppShell({ children }) {
     return !!profile && (!Number.isFinite(last) || Date.now() - last >= 86400000);
   })();
 
-  const [online, setOnline] = useState(true);
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
-  }, []);
-
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.skin = profile?.equipped_skin || "neon";
@@ -68,11 +59,7 @@ export function AppShell({ children }) {
         {t4(lang, "a11y_skip")}
       </button>
       <LanguageGate />
-      {!online && (
-        <div role="alert" className="sticky top-0 z-40 bg-rose-600 px-3 py-2 text-center text-sm font-black text-white">
-          {t2(lang, "offline")}
-        </div>
-      )}
+  {/* Offline banner lives in __root (OfflineBanner) so /play gets it too. */}
       {/* top bar */}
       <header className="sticky top-0 z-30 px-3 pt-2.5">
         <div className="mx-auto flex w-full max-w-md items-center gap-2 sm:max-w-2xl lg:max-w-4xl">

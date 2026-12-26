@@ -21,6 +21,10 @@ function reloadForStaleChunk(key) {
     window.location.replace(u.toString());
   } catch { /* ignore */ }
 }
+// Capture the PWA install prompt as early as possible: it can fire
+// before the home route (the only place showing the install card)
+// mounts, and a missed event means no install button at all.
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__ttInstallEvt = e; });
 window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadForStaleChunk("preload"); });
 window.addEventListener("unhandledrejection", (e) => {
   const msg = String(e?.reason?.message || e?.reason || "");
