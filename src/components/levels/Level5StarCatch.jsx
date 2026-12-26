@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from "react";
+import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { playTone } from "@/lib/sound";
+import { cn } from "@/lib/utils";
+
+// Catch the Star — tap ⭐, never tap 💣. Kid-friendly reflex, no math.
+export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true }) {
+  const NEED = Math.min(18, 6 + (map - 1)); // stars to catch
+  const TOTAL = Math.max(9000, 16000 - (map - 1) * 700);
+  const SPAWN = Math.max(420, 900 - (map - 1) * 55); // ms between spawns
+  const LIFE = Math.max(650, 1300 - (map - 1) * 75); // how long a tile stays
+  const BOMB_CHANCE = Math.min(0.45, 0.18 + (map - 1) * 0.03);
+  const COLS = map >= 6 ? 4 : 3;
+  const CELLS = COLS * COLS;
+
+  const startRef = useRef(performance.now());
+  const doneRef = useRef(false);
+  const idRef = useRef(0);
+  const [tiles, setTiles] = useState({}); // cell -> {id, kind}
+  const [caught, setCaught] = useState(0);
+  const [boom, setBoom] = useState(null);
+
+  const finish = (pass, why = "") => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    onDone(pass, performance.now() - startRef.current, why);
+  };
+
+  const remaining = useCountdown(TOTAL, () => finish(false, "The stars got away! Tap ⭐ faster next time."), true, 0, boost);
+
+  useEffect(() => {
+    const spawn = () => {
+      if (doneRef.current) return;
+      setTiles((prev) => {
+        const empty = Array.from({ length: CELLS }, (_, i) => i).filter((i) => !prev[i]);
+        if (!empty.length) return prev;
+        const cell = empty[Math.floor(rng() * empty.length)];
+        const kind = rng() < BOMB_CHANCE ? "bomb" : "star";
+        const id = ++idRef.current;
+        window.setTimeout(() => {
+          setTiles((p) => (p[cell]?.id === id ? { ...p, [cell]: undefined } : p));
+        }, LIFE);
+        return { ...prev, [cell]: { id, kind } };
+      });
+    };
+    spawn();
+    const iv = window.setInterval(spawn, SPAWN);
+    return () => window.clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const tap = (cell) => {
+    if (doneRef.current) return;
+    const tile = tiles[cell];
+    if (!tile) return;
+    if (tile.kind === "bomb") {
+      setBoom(cell);
+      playTone("bomb", soundOn);
+      finish(false, "BOOM! You tapped the bomb 💣 — only tap the stars ⭐.");
+      return;
+    }
+    playTone("star", soundOn);
+    setTiles((p) => ({ ...p, [cell]: undefined }));
+    const next = caught + 1;
+    setCaught(next);
+    if (next >= NEED) finish(true);
+  };
+
+  return (
+    <LevelFrame prompt="Catch the stars! ⭐" sub={`Tap ${NEED} stars. NEVER tap a bomb 💣`}>
+      <div className="mb-3 flex items-center justify-between text-base font-bold uppercase tracking-wider text-white/50">
+        <span>⭐ {caught} / {NEED}</span>
+        <span className="font-mono text-emerald-400">{(remaining / 1000).toFixed(0)}s</span>
+      </div>
+      <TimerBar remaining={remaining} total={TOTAL} className="mb-4" />
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0,1fr))` }}>
+        {Array.from({ length: CELLS }, (_, cell) => {
+          const tile = tiles[cell];
+          return (
+            <button
+              key={cell}
+              onClick={() => tap(cell)}
+              aria-label={tile ? (tile.kind === "star" ? "star" : "bomb") : "empty"}
+              className={cn(
+                "flex aspect-square items-center justify-center rounded-2xl border text-4xl transition-all active:scale-90 sm:text-5xl",
+                boom === cell
+                  ? "border-rose-500 bg-rose-500/40"
+                  : tile?.kind === "star"
+                    ? "border-amber-300/60 bg-amber-300/15 shadow-[0_0_18px_rgba(252,211,77,0.35)]"
+                    : tile?.kind === "bomb"
+                      ? "border-rose-500/50 bg-rose-500/10"
+                      : "border-white/10 bg-white/[0.03]",
+              )}
+            >
+              {tile ? (tile.kind === "star" ? "⭐" : "💣") : ""}
+            </button>
+          );
+        })}
+      </div>
+    </LevelFrame>
+  );
+}

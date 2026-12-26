@@ -1,16 +1,16 @@
 import { useMemo, useRef, useState } from "react";
 import { LevelFrame, TimerBar, useCountdown } from "./shared";
-import { BACKWARDS_WORDS } from "@/lib/gameData";
+import { backwardsWordsForMap } from "@/lib/gameData";
 import { pick } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
 
 
 export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
-  const TOTAL = Math.max(3200, 8000 - (map - 1) * 550);
+  const TOTAL = map <= 3 ? 14000 : map <= 6 ? 10000 : Math.max(3200, 8000 - (map - 7) * 900);
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
-  const word = useMemo(() => pick(rng, BACKWARDS_WORDS), []);
+  const word = useMemo(() => pick(rng, backwardsWordsForMap(map)), []);
   const reversed = useMemo(() => word.split("").reverse().join(""), [word]);
   const [value, setValue] = useState("");
   const [wrong, setWrong] = useState(false);

@@ -14,7 +14,8 @@ import Level1Timing from "@/components/levels/Level1Timing";
 import Level2Stroop from "@/components/levels/Level2Stroop";
 import Level3Memory from "@/components/levels/Level3Memory";
 import Level4MissingShape from "@/components/levels/Level4MissingShape";
-import Level5Math from "@/components/levels/Level5Math";
+import Level5StarCatch from "@/components/levels/Level5StarCatch";
+import { playTone } from "@/lib/sound";
 import Level6GreenLight from "@/components/levels/Level6GreenLight";
 import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
 import Level8HigherLower from "@/components/levels/Level8HigherLower";
@@ -31,7 +32,7 @@ const LEVEL_COMPONENTS = [
   Level2Stroop,
   Level3Memory,
   Level4MissingShape,
-  Level5Math,
+  Level5StarCatch,
   Level6GreenLight,
   Level7OddEmoji,
   Level8HigherLower,
@@ -96,6 +97,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   }, [phase, level, attempt, breather]);
 
   const animationsOn = profile?.animations_on !== false;
+  const soundOn = profile?.sound_on !== false;
 
   const fireConfetti = (small = false) => {
     if (!animationsOn) return;
@@ -154,6 +156,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
   const handleDone = (success, elapsedMs = 0, failReason = "") => {
     if (success) {
+      playTone(level === 10 ? "win" : "pass", soundOn);
       const newStreak = streak + 1;
       const gained = levelPoints(level, elapsedMs, newStreak);
       const newScore = score + gained;
@@ -179,6 +182,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       return;
     }
 
+    playTone("fail", soundOn);
     setRoast(roastFor(level, Math.floor(Math.random() * FAIL_ROASTS.length)));
     setReason(failReason);
     setFlash(true);
@@ -379,7 +383,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
         {phase !== "intro" && (
           <div key={`${level}-${attempt}-${runId}`} className="mt-6 animate-level-in">
-            <LevelComponent rng={rng} onDone={handleDone} boost={boost} hint={hint} map={map} />
+            <LevelComponent rng={rng} onDone={handleDone} boost={boost} hint={hint} map={map} soundOn={soundOn} />
           </div>
         )}
       </div>

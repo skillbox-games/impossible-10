@@ -118,6 +118,12 @@ function SettingsPage() {
           onClick={() => toggle("mascot_on")}
         />
         <Toggle
+          label="Sound"
+          desc="Beeps, stars and booms"
+          on={profile?.sound_on !== false}
+          onClick={() => toggle("sound_on")}
+        />
+        <Toggle
           label="Animations"
           desc="Glow, shake and confetti"
           on={profile?.animations_on !== false}

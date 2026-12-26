@@ -5,7 +5,7 @@ export const LEVEL_META = [
   { n: 2, name: "Stroop Trap", tag: "Say the ink, not the word", icon: "🎨", timed: true, hint: false },
   { n: 3, name: "Memory Code", tag: "7 digits, 2 seconds", icon: "🔢", timed: true, hint: true },
   { n: 4, name: "Missing Shape", tag: "Spot what never appeared", icon: "🔺", timed: true, hint: true },
-  { n: 5, name: "Math Panic", tag: "5 sums, 2.2s each", icon: "➗", timed: true, hint: false },
+  { n: 5, name: "Catch the Star", tag: "Tap ⭐, never 💣", icon: "⭐", timed: true, hint: false },
   { n: 6, name: "Green Light", tag: "One wrong tap = doom", icon: "🟢", timed: false, hint: false },
   { n: 7, name: "Odd Emoji", tag: "Find the imposter", icon: "👀", timed: true, hint: false },
   { n: 8, name: "Higher or Lower", tag: "6 in a row, close calls", icon: "📈", timed: false, hint: false },
@@ -36,7 +36,7 @@ export const LEVEL_ROASTS = {
   2: "The word says RED. The ink says otherwise. The ink wins.",
   3: "Six digits. You remembered four. Which four? Unclear.",
   4: "It was never there. You saw it anyway. That's called imagination.",
-  5: "Math. Under pressure. The two things humans hate most.",
+  5: "A bomb. You tapped a BOMB. The stars were right there.",
   6: "You tapped early. You always tap early. We knew.",
   7: "The odd one was RIGHT THERE. So were the other 63.",
   8: "Higher. Lower. Turns out: neither. Nice.",
@@ -98,6 +98,15 @@ export const BACKWARDS_WORDS = [
   "IMPOSSIBLE", "VICTORY", "SURVIVE", "LEGENDARY", "CHAMPION", "NIGHTMARE",
   "DANGEROUS", "REFLEXES", "TOURNAMENT", "UNSTOPPABLE",
 ];
+
+// Kid-friendly word tiers: short & simple on early maps, brutal later.
+export const BACKWARDS_EASY = ["CAT", "DOG", "SUN", "STAR", "MOON", "FISH", "CAKE", "BALL", "HERO", "KING"];
+export const BACKWARDS_MEDIUM = ["TIGER", "ROBOT", "PIZZA", "MAGIC", "SUPER", "HAPPY", "DANCE", "POWER", "STORM", "BRAVE"];
+export function backwardsWordsForMap(map = 1) {
+  if (map <= 3) return BACKWARDS_EASY;
+  if (map <= 6) return BACKWARDS_MEDIUM;
+  return BACKWARDS_WORDS;
+}
 
 export const HIGHER_LOWER_FACTS = [
   { label: "Population of Iceland", value: 390000, unit: "people", display: (v) => `${Math.round(v / 1000)}k` },
