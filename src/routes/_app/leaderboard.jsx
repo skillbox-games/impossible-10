@@ -66,16 +66,32 @@ function RanksPage() {
         <span className="text-xs uppercase tracking-[0.16em] text-white/70">{t2(lang, "top20")}</span>
         <button
           onClick={() => setNonce((n) => n + 1)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/70"
+          aria-busy={status === "loading"}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-bold uppercase tracking-[0.16em] text-white/85"
         >
           <RefreshCw className="h-3 w-3" /> {t2(lang, "refresh")}
         </button>
       </div>
 
       <div className="mt-2 grid gap-1.5">
-        {status === "loading" && <p className="py-8 text-center text-xs text-white/70">{t2(lang, "loading")}</p>}
+        {status === "loading" && (
+          <div role="status" aria-busy="true" aria-label={t2(lang, "loading")} className="grid gap-1.5">
+            {[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton-row" aria-hidden="true" />)}
+            <p className="py-2 text-center text-sm font-bold text-white/85">{t2(lang, "loading")}</p>
+          </div>
+        )}
         {status === "error" && (
-          <p className="py-8 text-center text-xs text-rose-300">{t2(lang, "boardError")}</p>
+          <div role="alert" className="rounded-2xl border-2 border-rose-300/50 bg-rose-500/10 px-4 py-6 text-center">
+            <p className="text-base font-black text-rose-200">⚠️ {t2(lang, "boardError")}</p>
+            <button onClick={() => setNonce((n) => n + 1)} className="btn-3d btn-blue mt-3 min-h-11 px-5 py-2.5">
+              <RefreshCw className="h-4 w-4" /> {t2(lang, "refresh")}
+            </button>
+          </div>
+        )}
+        {status === "ready" && merged.length === 0 && (
+          <p role="status" className="rounded-2xl border-2 border-white/25 bg-white/[0.05] px-4 py-8 text-center text-base font-bold text-white/90">
+            👑 {t2(lang, "noScores")}
+          </p>
         )}
         {status === "ready" &&
           merged.map((e, i) => {
@@ -101,12 +117,12 @@ function RanksPage() {
                     <span className="truncate">{e.nickname}</span>
                     {!e.isBot && <VerifiedBadge show={verifiedNicks.has((e.nickname || "").toLowerCase()) || Boolean(mine && profile?.user_id)} />}
                     {e.isBot && (
-                      <span className="shrink-0 rounded bg-white/10 px-1 text-[8px] font-bold uppercase tracking-wider text-white/70">
+                      <span className="shrink-0 rounded bg-white/10 px-1 text-[10px] font-bold uppercase tracking-wider text-white/70">
                         {t2(lang, "bot")}
                       </span>
                     )}
                     {mine && (
-                      <span className="shrink-0 rounded bg-emerald-400/20 px-1 text-[8px] font-bold uppercase tracking-wider text-emerald-300">
+                      <span className="shrink-0 rounded bg-emerald-400/20 px-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
                         {t2(lang, "you")}
                       </span>
                     )}
@@ -147,7 +163,7 @@ function RanksPage() {
                 onClick={() =>
                   navigate({ to: "/play", search: { bot: bot.nickname, nick: profile?.nickname || "" } })
                 }
-                className="shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300 active:scale-95"
+                className="min-h-11 shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300 active:scale-95"
               >
                 {t2(lang, "challenge")}
               </button>

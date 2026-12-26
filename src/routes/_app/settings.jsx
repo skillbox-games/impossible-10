@@ -113,7 +113,7 @@ function SettingsPage() {
             </p>
             <button
               onClick={logout}
-              className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
+              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
             >
               <LogOut className="h-4 w-4" /> {t2(lang, "signOut")}
             </button>

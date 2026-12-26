@@ -169,7 +169,7 @@ export function WelcomeGate() {
                 {t(lang, "wg_optIn")}
               </label>
             )}
-            {error && <p className="text-sm font-medium text-rose-400">{error}</p>}
+            {error && <p role="alert" className="text-sm font-bold text-rose-300">{error}</p>}
             <button disabled={busy} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-60">
               <Mail className="h-5 w-5" /> {busy ? t(lang, "wg_sending") : mode === "login" ? t(lang, "wg_emailMyLink") : t(lang, "wg_registerBtn")}
             </button>
@@ -185,7 +185,7 @@ export function WelcomeGate() {
               <RotateCcw className="h-3.5 w-3.5" /> {t(lang, "wg_resend")}
             </button>
             {!showCode ? (
-              <button type="button" onClick={() => setShowCode(true)} className="w-full text-center text-[12px] text-white/70 hover:text-white/70 hover:underline">
+              <button type="button" onClick={() => setShowCode(true)} className="min-h-11 w-full text-center text-sm font-bold text-white/85 hover:underline">
                 {t(lang, "wg_gotCode")}
               </button>
             ) : (
@@ -194,13 +194,13 @@ export function WelcomeGate() {
                 <input id="wg-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •" autoFocus
                   className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/80 focus:outline-none" />
-                {error && <p className="text-center text-sm font-medium text-rose-400">{error}</p>}
+                {error && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
                 <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
                   <Play className="h-5 w-5" /> {busy ? t(lang, "wg_checking") : t(lang, "wg_verifyPlay")}
                 </button>
               </form>
             )}
-            {error && !showCode && <p className="text-center text-sm font-medium text-rose-400">{error}</p>}
+            {error && !showCode && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
           </div>
         )}
 

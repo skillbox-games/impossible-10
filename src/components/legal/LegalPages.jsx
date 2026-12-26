@@ -74,7 +74,7 @@ export function LegalPage({ page }) {
     <div className="mt-3 flex flex-wrap justify-center gap-1.5">
       {LANGS.filter((l) => PAGES[page][l.code]).map((l) => (
         <button key={l.code} onClick={() => setLang(l.code)} aria-pressed={lang === l.code}
-          className={"rounded-full px-3 py-1.5 text-xs font-bold " + (lang === l.code ? "bg-emerald-400 text-black" : "bg-white/10 text-white/70")}>{l.native}</button>
+          className={"min-h-11 rounded-full px-3.5 py-2 text-sm font-bold " + (lang === l.code ? "bg-emerald-400 text-black" : "bg-white/10 text-white/70")}>{l.native}</button>
       ))}
     </div></header>
     {d.sections.map(([t, b]) => <section key={t} className="mt-5"><h2 className="font-heading text-sm uppercase tracking-[0.14em] text-white">{t}</h2>
@@ -92,7 +92,7 @@ export function CookieConsent() {
     <p className="text-sm font-bold text-white">{ui.cookieTitle}</p>
     <p className="mt-1 text-xs leading-relaxed text-white/80">{ui.cookieBody} <a href="#/cookies" className="text-emerald-300 underline">{ui.cookieLink}</a></p>
     <div className="mt-3 flex gap-2">
-      <button onClick={() => pick("accepted")} className="h-10 flex-1 rounded-xl bg-emerald-400 text-sm font-bold text-black">{ui.accept}</button>
-      <button onClick={() => pick("declined")} className="h-10 flex-1 rounded-xl bg-white/10 text-sm font-bold text-white">{ui.decline}</button>
+      <button onClick={() => pick("accepted")} className="h-11 flex-1 rounded-xl bg-emerald-400 text-sm font-bold text-black">{ui.accept}</button>
+      <button onClick={() => pick("declined")} className="h-11 flex-1 rounded-xl bg-white/10 text-sm font-bold text-white">{ui.decline}</button>
     </div></div>;
 }

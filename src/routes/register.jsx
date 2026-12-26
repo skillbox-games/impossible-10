@@ -93,14 +93,14 @@ function RegisterPage() {
         <form onSubmit={sendCode} className="mt-6 space-y-4">
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" />
-            <input type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email}
+            <input type="email" autoComplete="email" autoFocus aria-label={t(lang, "wg_yourEmail")} aria-invalid={Boolean(error) || undefined} placeholder="you@example.com" value={email}
               onChange={(e) => setEmail(e.target.value)} required className={inputCls + " pl-10"} />
           </div>
           {mode === "register" && (<label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
             <span className="text-[13px] leading-snug text-white/80">{t2(lang, "optInLabel")}</span>
           </label>)}
-          {error && <p className="text-sm text-rose-400">{error}</p>}
+          {error && <p role="alert" className="text-sm font-bold text-rose-300">{error}</p>}
           <button disabled={busy} className="btn-3d btn-green h-14 w-full text-lg">
             {busy ? t2(lang, "sendingLink") : mode === "login" ? t(lang, "wg_emailMyLink") : t2(lang, "registerFreeBtn")}
           </button>
@@ -116,33 +116,33 @@ function RegisterPage() {
             {t2(lang, "comeBack")}
             <span className="mt-1 block text-[12px] text-white/70">{t2(lang, "noEmailCheck")}</span>
           </div>
-          <button type="button" onClick={sendCode} disabled={busy} className="w-full text-center text-[13px] text-white/75 hover:text-white">
+          <button type="button" onClick={sendCode} disabled={busy} className="min-h-11 w-full text-center text-sm font-bold text-white/85 hover:text-white">
             {t2(lang, "resendLink")}
           </button>
           {!showCode ? (
-            <button type="button" onClick={() => setShowCode(true)} className="w-full text-center text-[12px] text-white/70 hover:text-white/70 hover:underline">
+            <button type="button" onClick={() => setShowCode(true)} className="min-h-11 w-full text-center text-sm font-bold text-white/85 hover:underline">
               {t2(lang, "gotCode")}
             </button>
           ) : (
             <form onSubmit={confirm} className="space-y-4">
-              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
+              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus aria-invalid={Boolean(error) || undefined} aria-label={t2(lang, "gotCode")}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •"
                 className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/80 focus:outline-none" />
-              {error && <p className="text-center text-sm text-rose-400">{error}</p>}
+              {error && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
               <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
                 <Play className="h-5 w-5" /> {busy ? t2(lang, "checking") : t2(lang, "verifyPlay")}
               </button>
             </form>
           )}
-          {error && !showCode && <p className="text-center text-sm text-rose-400">{error}</p>}
+          {error && !showCode && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
         </div>
       )}
       {!alreadyKnown && step === "form" && (
-        <button type="button" onClick={() => { setMode(mode === "register" ? "login" : "register"); setError(""); }} className="mt-4 text-center text-sm text-emerald-300 hover:underline">
+        <button type="button" onClick={() => { setMode(mode === "register" ? "login" : "register"); setError(""); }} className="mt-2 min-h-11 px-3 text-center text-sm font-bold text-emerald-300 hover:underline">
           {mode === "register" ? t(lang, "wg_alreadyRegistered") : t(lang, "wg_newHere")}
         </button>
       )}
-      <Link to="/" className="mt-6 text-center text-sm text-emerald-300 hover:underline">{t2(lang, "keepGuest")}</Link>
+      <Link to="/" className="mt-3 inline-flex min-h-11 items-center px-3 text-center text-sm font-bold text-emerald-300 hover:underline">{t2(lang, "keepGuest")}</Link>
     </div>
   );
 }

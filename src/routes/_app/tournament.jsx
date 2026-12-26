@@ -178,7 +178,7 @@ function TournamentPage() {
             const ready = (profile?.trophies || 0) >= s.at && !claimed;
             return (
               <button key={s.at} onClick={() => claimRoad(s)} disabled={!ready}
-                className={cn("shrink-0 rounded-2xl border-[2.5px] px-2.5 py-2 text-center text-xs font-black",
+                className={cn("min-h-11 shrink-0 rounded-2xl border-[2.5px] px-3 py-2 text-center text-xs font-black",
                   claimed ? "border-white/25 bg-white/10 text-white/70"
                     : ready ? "animate-wiggle border-amber-200 bg-amber-400 text-amber-950 shadow-[0_4px_0_#92400e]"
                     : "border-white/40 bg-indigo-950/60 text-white/75")}>
@@ -363,7 +363,7 @@ function TournamentPage() {
               <span className="font-black tabular-nums text-amber-200">{Number(e.score || 0).toLocaleString("en-US")}</span>
             </div>
           ))}
-          {board.length === 0 && <p className="py-4 text-center font-bold text-white/80">{t2(lang, "noScores")}</p>}
+          {board.length === 0 && <p role="status" className="rounded-2xl border-2 border-dashed border-white/30 bg-white/[0.04] px-4 py-6 text-center font-bold text-white/90">🏆 {t2(lang, "noScores")}</p>}
         </div>
       </section>
     </div>

@@ -58,6 +58,10 @@ export function AppShell({ children }) {
 
   return (
     <div className="relative min-h-screen">
+      <button type="button" onClick={() => document.getElementById("tt-main")?.focus()}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:font-black focus:text-indigo-950">
+        Skip to content ↓
+      </button>
       <LanguageGate />
       {!online && (
         <div role="alert" className="sticky top-0 z-40 bg-rose-600 px-3 py-2 text-center text-sm font-black text-white">
@@ -67,7 +71,7 @@ export function AppShell({ children }) {
       {/* top bar */}
       <header className="sticky top-0 z-30 px-3 pt-2.5">
         <div className="mx-auto flex w-full max-w-md items-center gap-2 sm:max-w-2xl lg:max-w-4xl">
-          <Link to="/settings" className="flex min-w-0 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
+          <Link to="/settings" className="flex min-h-12 min-w-0 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
             <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-amber-300 to-orange-500 text-lg">
               {profile ? "🦊" : "❓"}
               <span className="absolute -bottom-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-emerald-500 px-0.5 text-[10px] font-black text-white">
@@ -89,14 +93,14 @@ export function AppShell({ children }) {
             <Pill icon="💎" label={t2(lang, "gems")} value={profile?.gems || 0} />
             <Pill icon="🏆" label="🏆" value={profile?.trophies || 0} />
             <Link to="/settings" aria-label={t(lang, "settings")}
-              className="grid h-10 w-10 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
               <Settings className="h-5 w-5" />
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-4 pb-32 pt-4 sm:max-w-2xl lg:max-w-4xl">
+      <main id="tt-main" tabIndex={-1} className="mx-auto w-full max-w-md px-4 pb-32 pt-4 outline-none sm:max-w-2xl lg:max-w-4xl">
         {children}
         <footer className="mt-10 border-t-2 border-white/25 pt-4 text-center text-sm font-semibold leading-loose text-white/85 text-outline-sm">
           <div className="flex flex-wrap justify-center gap-x-3">
@@ -112,7 +116,7 @@ export function AppShell({ children }) {
       <CookieConsent />
 
       {/* bottom nav */}
-      <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-3 sm:max-w-2xl lg:max-w-4xl"
+      <nav aria-label="TRAP TOWN 10" className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-3 sm:max-w-2xl lg:max-w-4xl"
         style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom, 0px))" }}>
         <div className="relative mx-auto flex items-end justify-between rounded-[26px] border-[3px] border-white bg-indigo-950/70 px-2 pb-2 pt-2 shadow-[0_8px_0_rgba(30,27,75,.6),0_20px_36px_rgba(0,0,0,.4)] backdrop-blur-xl">
           {NAV.slice(0, 2).map((item) => <NavItem key={item.to} item={item} active={pathname === item.to}
@@ -137,7 +141,7 @@ function NavItem({ item, active, badge }) {
   const Icon = item.icon;
   return (
     <Link to={item.to} aria-current={active ? "page" : undefined}
-      className={cn("relative flex flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1 transition-transform active:scale-95", active && "-translate-y-1")}>
+      className={cn("relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1 transition-transform active:scale-95", active && "-translate-y-1")}>
       <span className={cn("relative grid h-11 w-11 place-items-center rounded-2xl border-[2.5px] border-white text-white shadow-[0_4px_0_rgba(0,0,0,.3)]", active && "ring-4 ring-amber-300")}
         style={{ background: item.bg }}>
         <Icon className="h-6 w-6" />
@@ -152,7 +156,7 @@ function NavItem({ item, active, badge }) {
 
 function Pill({ icon, label, value }) {
   return (
-    <Link to="/shop" aria-label={`${label}: ${Number(value || 0).toLocaleString("en-US")}`} className="flex items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2 pr-1 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
+    <Link to="/shop" aria-label={`${label}: ${Number(value || 0).toLocaleString("en-US")}`} className="flex min-h-11 items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2.5 pr-1.5 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
       <span className="text-base leading-none">{icon}</span>
       <span className="font-heading text-sm font-extrabold tabular-nums leading-none text-white text-outline-sm">
         {Number(value || 0).toLocaleString("en-US")}

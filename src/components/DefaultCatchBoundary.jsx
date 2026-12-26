@@ -32,8 +32,8 @@ export function DefaultCatchBoundary({ error }) {
     window.location.href = window.location.pathname + "?v=" + Date.now();
   };
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
-      <span className="animate-bounce-soft text-7xl">🦊💥</span>
+    <main role="alert" className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
+      <span aria-hidden="true" className="animate-bounce-soft text-7xl">🦊💥</span>
       <h1 className="font-heading text-outline text-3xl font-extrabold text-white">{t4(lang, "err_title")}</h1>
       <p className="font-semibold text-white/85 text-outline-sm">
         {t4(lang, "err_body")}
@@ -44,10 +44,10 @@ export function DefaultCatchBoundary({ error }) {
         <Link to="/" className="btn-3d btn-blue px-6 py-3 text-lg">{t4(lang, "err_home")}</Link>
       </div>
       {alreadyRetried && (
-        <button onClick={clearLocalData} className="text-sm font-bold text-white/80 underline">
+        <button onClick={clearLocalData} className="min-h-11 px-3 text-sm font-bold text-white/90 underline">
           {t4(lang, "err_clear")}
         </button>
       )}
-    </div>
+    </main>
   );
 }

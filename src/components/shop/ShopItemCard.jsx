@@ -52,46 +52,46 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
       <div className="mt-3">
         {item.kind === "upgrade" ? (
           maxHearts >= item.to ? (
-            <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300">
+            <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300">
               <Check className="h-3.5 w-3.5" /> {t(lang, "shop_active")}
             </div>
           ) : maxHearts !== item.from ? (
-            <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/70">
+            <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/70">
               <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_needsTier")}
             </div>
           ) : (
             <button
               disabled={busy}
               onClick={() => onBuy(item)}
-              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.07] text-sm font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-50"
+              className="flex h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.07] text-sm font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-50"
             >
               <ShoppingCart className="h-3.5 w-3.5" /> <Price item={item} profile={profile} />
             </button>
           )
         ) : item.bossOnly ? (
-          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-bold uppercase tracking-wider text-amber-300">
+          <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-bold uppercase tracking-wider text-amber-300">
             <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_beatLevel10")}
           </div>
         ) : item.tournamentOnly ? (
-          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-bold uppercase tracking-wider text-amber-300">
+          <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-bold uppercase tracking-wider text-amber-300">
             <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_tournamentOnly")}
           </div>
         ) : item.chestOnly ? (
-          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/75">
+          <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/75">
             <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_chestExclusive")}
           </div>
         ) : item.starter ? (
-          <div className="flex h-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold uppercase tracking-wider text-white/70">
+          <div className="flex h-11 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold uppercase tracking-wider text-white/70">
             {t(lang, "shop_starterItem")}
           </div>
         ) : equipped ? (
-          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300">
+          <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300">
             <Check className="h-3.5 w-3.5" /> {t(lang, "shop_equippedBtn")}
           </div>
         ) : owned ? (
           <button
             onClick={() => onEquip(item)}
-            className="h-9 w-full rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300 transition-all active:scale-95"
+            className="h-11 w-full rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300 transition-all active:scale-95"
           >
             {t(lang, "shop_equip")}
           </button>
@@ -99,7 +99,7 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
           <button
             disabled={busy}
             onClick={() => onBuy(item)}
-            className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.07] text-sm font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-50"
+            className="flex h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.07] text-sm font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-50"
           >
             <ShoppingCart className="h-3.5 w-3.5" /> <Price item={item} profile={profile} />
           </button>
@@ -145,7 +145,7 @@ export function ChestCard({ profile, onOpen, busy }) {
         onClick={onOpen}
         disabled={busy || !owned}
         className={cn(
-          "mt-3 h-10 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
+          "mt-3 h-11 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
           owned
             ? "bg-fuchsia-500 text-white shadow-[0_0_24px_-6px_rgba(232,64,255,0.9)]"
             : "border border-white/10 bg-white/5 text-white/70",

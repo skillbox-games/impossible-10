@@ -40,7 +40,7 @@ function MapPage() {
           const locked = m.n > unlocked;
           const prog = (profile?.map_progress || {})[m.n] || (m.n === 1 ? profile?.best_level || 0 : 0);
           return (
-            <button key={m.n} disabled={locked}
+            <button key={m.n} disabled={locked} aria-pressed={selectedMap === m.n}
               onClick={() => { setSelectedMap(m.n); setSelected(null); setCurrentMap(m.n); }}
               className={cn("mode-tile bg-gradient-to-b p-3 text-left", m.grad,
                 selectedMap === m.n ? "border-white/60 scale-[1.02]" : "border-white/12",

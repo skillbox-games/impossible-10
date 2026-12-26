@@ -50,7 +50,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
         </div>
       </div>
 
-      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-black/35 ring-1 ring-white/30">
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={level} aria-label={`${t3(lang, "lvl")} ${level}/10`} className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-black/35 ring-1 ring-white/30">
         <div
           className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-500"
           style={{ width: `${(level / 10) * 100}%` }}

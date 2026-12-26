@@ -104,7 +104,7 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
         onClick={onClaim}
         disabled={claimedToday || busy}
         className={cn(
-          "mt-3 h-10 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
+          "mt-3 h-11 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
           claimedToday
             ? "border border-white/10 bg-white/5 text-white/70"
             : "bg-emerald-400 text-[#0a0714] shadow-[0_0_24px_-6px_rgba(0,255,190,0.9)]",

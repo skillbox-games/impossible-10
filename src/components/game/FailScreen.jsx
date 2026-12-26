@@ -104,7 +104,7 @@ export function FailScreen({
 
         <button
           onClick={shareRoast}
-          className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
+          className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
         >
           <Share2 className="h-4 w-4" /> {t3(lang, "shareRoast")}
         </button>
@@ -120,7 +120,7 @@ export function FailScreen({
                 onClick={onSkip}
                 disabled={!canSkip || busy}
                 className={cn(
-                  "flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold uppercase tracking-wider transition-all active:scale-95",
+                  "flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold uppercase tracking-wider transition-all active:scale-95",
                   canSkip && !busy
                     ? "border border-amber-400/50 bg-amber-400/10 text-amber-300"
                     : "border border-white/10 bg-white/5 text-white/55",

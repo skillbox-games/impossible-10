@@ -541,3 +541,29 @@ body{
 .animate-gain-float{animation:gain-float 1.15s cubic-bezier(.22,1,.36,1) both}
 .orb{will-change:transform}
 @media (hover:none){body{background-attachment:scroll}}
+
+/* ===== v22.3 accessibility / mobile tap targets / states ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.tap-target{min-height:44px;min-width:44px}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+input[type="checkbox"]{width:22px;height:22px;flex-shrink:0}
+input[type="range"]{min-height:44px}
+[aria-invalid="true"]{outline:3px solid #fb7185;outline-offset:1px}
+@media (pointer:coarse){
+  /* primary game buttons + chrome links: real 44px+ touch height.
+     Level tiles keep their fitted sizes (100dvh play screen). */
+  .btn-3d{min-height:48px}
+  footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:.35rem}
+  /* >=16px stops iOS Safari auto-zoom on focus */
+  input:not([type="checkbox"]):not([type="range"]),select,textarea{font-size:max(16px,1em)}
+}
+@media (forced-colors:active){
+  :focus-visible{outline:3px solid Highlight;outline-offset:2px}
+  .btn-3d{border:2px solid ButtonText}
+}
+@media (prefers-reduced-data:reduce){
+  .starfield,.orb{display:none}
+}
+/* loading skeleton rows (leaderboard etc.) */
+.skeleton-row{height:52px;border-radius:14px;background:linear-gradient(100deg,rgba(255,255,255,.06) 40%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.06) 60%);background-size:200% 100%;animation:skeleton-slide 1.2s ease-in-out infinite}
+@keyframes skeleton-slide{from{background-position:120% 0}to{background-position:-80% 0}}

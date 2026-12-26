@@ -30,9 +30,9 @@ export function PowerUpBar({ profile, meta, onPlus5, onHint, busy }) {
         />
       )}
       <div className="ml-auto flex items-center gap-2 text-xs tabular-nums text-white/70">
-        <span title={t3(lang, "skipTokens")}>⏭ {profile?.skip_tokens || 0}</span>
-        <span title={t3(lang, "extraLives")}>❤️ {profile?.extra_lives || 0}</span>
-        <span title={t3(lang, "shields")}>🛡 {profile?.shields || 0}</span>
+        <span role="img" aria-label={t3(lang, "skipTokens")} title={t3(lang, "skipTokens")}>⏭ {profile?.skip_tokens || 0}</span>
+        <span role="img" aria-label={t3(lang, "extraLives")} title={t3(lang, "extraLives")}>❤️ {profile?.extra_lives || 0}</span>
+        <span role="img" aria-label={t3(lang, "shields")} title={t3(lang, "shields")}>🛡 {profile?.shields || 0}</span>
       </div>
     </div>
   );
@@ -45,7 +45,7 @@ function Boost({ icon, label, count, onClick, busy, tone }) {
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold uppercase tracking-wider transition-all active:scale-95",
+        "flex min-h-11 items-center gap-1 rounded-lg border px-3 py-1 text-xs font-bold uppercase tracking-wider transition-all active:scale-95",
         disabled
           ? "border-white/10 bg-white/[0.03] text-white/55"
           : tone === "amber"

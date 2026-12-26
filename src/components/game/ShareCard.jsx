@@ -145,7 +145,7 @@ export function ShareCard({ open, onClose, data }) {
           >
             <Download className="h-4 w-4" /> {t3(lang, "downloadCard")}
           </button>
-          <button onClick={onClose} className="h-9 text-xs text-white/70">
+          <button onClick={onClose} className="h-11 min-w-11 px-3 text-sm font-bold text-white/80">
             {t3(lang, "close")}
           </button>
         </div>

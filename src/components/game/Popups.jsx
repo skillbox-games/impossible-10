@@ -23,7 +23,7 @@ function Shell({ title, onClose, children }) {
       <div className="panel-cartoon relative max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:max-w-lg sm:p-7">
         <div className="flex items-start justify-between gap-2">
           <h2 className="ribbon text-xl sm:text-2xl">{title}</h2>
-          <button onClick={onClose} aria-label={t(lang, "closeBtn")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-[3px] border-white bg-rose-500 font-black text-white shadow-[0_4px_0_#9f1239] active:translate-y-0.5"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} aria-label={t(lang, "closeBtn")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-white bg-rose-500 font-black text-white shadow-[0_4px_0_#9f1239] active:translate-y-0.5"><X className="h-5 w-5" /></button>
         </div>
         {children}
       </div>

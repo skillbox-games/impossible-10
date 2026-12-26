@@ -514,7 +514,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={exitRun}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/30 bg-black/30 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white active:scale-95"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/30 bg-black/30 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white active:scale-95"
           >
             <X className="h-3 w-3" /> {t3(lang, "exit")}
           </button>
@@ -535,7 +535,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           />
         </div>
 
-        <div className="flex h-9 shrink-0 items-center">
+        <div className="flex min-h-11 shrink-0 items-center">
           {phase === "play" && (
           <PowerUpBar
             profile={profile}

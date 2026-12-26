@@ -109,13 +109,14 @@ function ShopPage() {
 
       <DiscountBanner profile={profile} className="mt-4" />
 
-      <div className="mt-4 flex gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">
+      <div role="tablist" aria-label={t(lang, "shop")} className="mt-4 flex gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">
         {TABS.map((tb) => (
           <button
             key={tb.id}
+            role="tab" aria-selected={tab === tb.id}
             onClick={() => setTab(tb.id)}
             className={cn(
-              "flex-1 rounded-lg px-2 py-2 text-sm font-bold uppercase tracking-wider transition-colors",
+              "min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-bold uppercase tracking-wider transition-colors",
               tab === tb.id ? "bg-white text-[#0a0714]" : "text-white/75",
             )}
           >
@@ -196,7 +197,7 @@ function ShopPage() {
               </ul>
               <button
                 disabled
-                className="mt-3 h-10 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/70"
+                className="mt-3 h-11 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/70"
               >
                 {t(lang, "shop_comingSoon")}
               </button>

@@ -320,8 +320,8 @@ function FriendsPage() {
         </p>
         <div className="relative mt-3 flex gap-2">
           {STAKES.map((s) => (
-            <button key={s} onClick={() => setStake(s)}
-              className={cn("flex-1 rounded-2xl border-[2.5px] py-2 font-black active:scale-95",
+            <button key={s} onClick={() => setStake(s)} aria-pressed={stake === s}
+              className={cn("min-h-11 flex-1 rounded-2xl border-[2.5px] py-2 font-black active:scale-95",
                 stake === s ? "border-amber-200 bg-amber-400 text-amber-950" : "border-white/50 bg-black/30 text-white")}>{s} 🪙</button>
           ))}
         </div>
@@ -358,8 +358,8 @@ function FriendsPage() {
         <p className="mt-1 text-sm text-white/75">{t2(lang, "friendBattleDesc")}</p>
         <div className="mt-3 flex gap-2">
           {STAKES.map((s) => (
-            <button key={s} onClick={() => setStake(s)}
-              className={cn("flex-1 rounded-xl border py-2 font-black active:scale-95",
+            <button key={s} onClick={() => setStake(s)} aria-pressed={stake === s}
+              className={cn("min-h-11 flex-1 rounded-xl border py-2 font-black active:scale-95",
                 stake === s ? "border-amber-300 bg-amber-300/20 text-amber-200" : "border-white/15 text-white/80")}>{s} 🪙</button>
           ))}
         </div>
@@ -369,7 +369,7 @@ function FriendsPage() {
         {(social.myChallenges || []).map((ch) => (
           <div key={ch.code} className="mt-2 flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-sm text-white/70">
             <span>{t2(lang, "targetLine", { code: ch.code, a: ch.target, b: ch.stake * 2 })}</span>
-            <button className="font-bold text-cyan-300" onClick={() => copy(challengeLink(ch), t2(lang, "linkCopied"))}>{t2(lang, "copyLink")}</button>
+            <button className="min-h-11 shrink-0 px-2 font-bold text-cyan-300" onClick={() => copy(challengeLink(ch), t2(lang, "linkCopied"))}>{t2(lang, "copyLink")}</button>
           </div>
         ))}
       </section>
@@ -379,20 +379,20 @@ function FriendsPage() {
         {!group ? (
           <>
             <div className="mt-3 flex gap-2">
-              <input value={groupName} maxLength={24} onChange={(e) => setGroupName(e.target.value)} placeholder={t2(lang, "groupNamePh")}
-                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-white placeholder:text-white/80" />
-              <button onClick={createGroup} className="rounded-xl bg-emerald-400 px-4 font-black text-black active:scale-95">{t2(lang, "create")}</button>
+              <input value={groupName} maxLength={24} onChange={(e) => setGroupName(e.target.value)} aria-label={t2(lang, "groupNamePh")} placeholder={t2(lang, "groupNamePh")}
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-white placeholder:text-white/80" />
+              <button onClick={createGroup} className="min-h-11 rounded-xl bg-emerald-400 px-4 font-black text-black active:scale-95">{t2(lang, "create")}</button>
             </div>
             <div className="mt-2 flex gap-2">
-              <input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder={t2(lang, "groupCodePh")}
-                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 uppercase text-white placeholder:text-white/80" />
-              <button onClick={joinGroup} className="rounded-xl bg-cyan-400 px-4 font-black text-black active:scale-95">{t2(lang, "join")}</button>
+              <input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} aria-label={t2(lang, "groupCodePh")} placeholder={t2(lang, "groupCodePh")}
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 uppercase text-white placeholder:text-white/80" />
+              <button onClick={joinGroup} className="min-h-11 rounded-xl bg-cyan-400 px-4 font-black text-black active:scale-95">{t2(lang, "join")}</button>
             </div>
           </>
         ) : (
           <>
             <p className="mt-1 text-lg font-black text-white">{group.emoji} {group.name} <span className="text-sm text-white/70">{group.code}</span></p>
-            <button className="text-sm font-bold text-cyan-300" onClick={() => copy(groupLink(group), t2(lang, "inviteCopied"))}>{t2(lang, "copyInviteLink")}</button>
+            <button className="min-h-11 px-1 text-sm font-bold text-cyan-300" onClick={() => copy(groupLink(group), t2(lang, "inviteCopied"))}>{t2(lang, "copyInviteLink")}</button>
             <div className="mt-3 space-y-1.5">
               {members.map((m, i) => (
                 <div key={m.nickname} className="flex justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-sm">

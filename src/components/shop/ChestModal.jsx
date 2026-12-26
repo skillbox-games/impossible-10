@@ -64,7 +64,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRI
                   ? t(lang, "shop_openPrice").replace("{price}", price)
                   : t(lang, "shop_notEnoughCoins")}
             </button>
-            <button onClick={close} disabled={phase === "opening"} className="mt-3 min-h-10 px-3 text-sm font-bold text-white/90 underline-offset-4 hover:underline disabled:opacity-30">
+            <button onClick={close} disabled={phase === "opening"} className="mt-3 min-h-11 px-3 text-sm font-bold text-white/90 underline-offset-4 hover:underline disabled:opacity-30">
               {t(lang, "closeBtn")}
             </button>
           </>
