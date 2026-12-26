@@ -6,7 +6,7 @@ import { supabase } from "./supabase";
 
 const KEY = "imp10_social";
 export function loadSocial() {
-  try { return JSON.parse(window.localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  try { const v=JSON.parse(window.localStorage.getItem(KEY)); return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; } catch { return {}; }
 }
 export function saveSocial(patch) {
   const next = { ...loadSocial(), ...patch };

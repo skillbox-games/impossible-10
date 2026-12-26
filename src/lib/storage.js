@@ -1,7 +1,10 @@
 // Local on-device storage (no server). All game data lives in localStorage.
 const PREFIX = "imp10_db_";
 export function readStore(key, fallback) {
-  try { const raw = window.localStorage.getItem(PREFIX + key); return raw ? JSON.parse(raw) : fallback; }
+  try { const raw = window.localStorage.getItem(PREFIX + key); if (!raw) return fallback; const v = JSON.parse(raw);
+    if (Array.isArray(fallback)) return Array.isArray(v) ? v : fallback;
+    if (fallback && typeof fallback === "object") return v && typeof v === "object" && !Array.isArray(v) ? v : fallback;
+    return v ?? fallback; }
   catch { return fallback; }
 }
 export function writeStore(key, value) {

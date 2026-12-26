@@ -61,7 +61,7 @@ export const clampScore = (s) => Math.max(0, Math.min(MAX_SCORE, Math.round(Numb
 
 const LOCAL_KEY = "imp10_tournaments";
 function loadLocal() {
-  try { return JSON.parse(window.localStorage.getItem(LOCAL_KEY)) || {}; } catch { return {}; }
+  try { const v=JSON.parse(window.localStorage.getItem(LOCAL_KEY)); return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; } catch { return {}; }
 }
 function saveLocal(patch) {
   const next = { ...loadLocal(), ...patch };

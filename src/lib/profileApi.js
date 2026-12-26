@@ -49,13 +49,47 @@ export function defaultProfile(nickname, refBy = "") {
     tourney_claimed: [],
     trophy_road_claimed: [],
     ref_by: refBy,
+    cards: {},
+    equipped_cards: [],
+    daily_quests: null,
+    group_code: "",
     mascot_on: true,
     animations_on: true,
   };
 }
 
-function profiles() { return readStore("profiles", {}); }
-export async function findProfile(nickname) { return profiles()[nickname] || null; }
+
+const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements","missions_claimed","invite_claimed","tourney_claimed","trophy_road_claimed","equipped_cards"];
+const OBJECT_FIELDS = ["map_progress","cards"];
+const NUMBER_FIELDS = ["coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies"];
+const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code"];
+/** Migrate any old/corrupt profile shape to the current one. Never throws. */
+export function normalizeProfile(raw, nicknameHint = "") {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const nickname = typeof src.nickname === "string" && src.nickname ? src.nickname : nicknameHint;
+  const out = { ...defaultProfile(nickname || "Player"), ...src, nickname: nickname || "Player" };
+  for (const f of ARRAY_FIELDS) out[f] = Array.isArray(src[f]) ? src[f].filter((x) => typeof x === "string" || typeof x === "number") : [...(defaultProfile("x")[f] || [])];
+  for (const f of OBJECT_FIELDS) {
+    if (Array.isArray(src[f])) { // old shape: list of ids -> count map
+      out[f] = {}; for (const id of src[f]) if (typeof id === "string") out[f][id] = (out[f][id] || 0) + 1;
+    } else out[f] = src[f] && typeof src[f] === "object" ? { ...src[f] } : {};
+  }
+  for (const f of NUMBER_FIELDS) { const n = Number(src[f]); out[f] = Number.isFinite(n) ? n : (defaultProfile("x")[f] ?? 0); }
+  for (const f of STRING_FIELDS) out[f] = typeof src[f] === "string" ? src[f] : "";
+  out.registered = Boolean(src.registered); out.marketing_opt_in = Boolean(src.marketing_opt_in);
+  out.mascot_on = src.mascot_on !== false; out.animations_on = src.animations_on !== false;
+  out.equipped_cards = out.equipped_cards.filter((x) => typeof x === "string").slice(0, 3);
+  const dq = src.daily_quests;
+  out.daily_quests = dq && typeof dq === "object" && !Array.isArray(dq)
+    ? { date: typeof dq.date === "string" ? dq.date : "", runs: Number(dq.runs) || 0, levels: Number(dq.levels) || 0, bestScore: Number(dq.bestScore) || 0, bestLevel: Number(dq.bestLevel) || 0, claimed: Array.isArray(dq.claimed) ? dq.claimed : [] }
+    : null;
+  if (!out.id || typeof out.id !== "string") out.id = newId();
+  return out;
+}
+
+function profiles() { const raw = readStore("profiles", {}); return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}; }
+
+export async function findProfile(nickname) { const raw = profiles()[nickname]; if (!raw) return null; const p = normalizeProfile(raw, nickname); const all = profiles(); all[nickname] = p; writeStore("profiles", all); return p; }
 export async function createProfile(nickname, refBy) {
   const all = profiles();
   if (!all[nickname]) { all[nickname] = { ...defaultProfile(nickname, refBy), id: newId() }; writeStore("profiles", all); }
@@ -65,7 +99,7 @@ export async function updateProfile(id, patch) {
   const all = profiles();
   const key = Object.keys(all).find((k) => all[k].id === id);
   if (!key) return null;
-  all[key] = { ...all[key], ...patch };
+  all[key] = normalizeProfile({ ...all[key], ...patch }, key);
   writeStore("profiles", all);
   return all[key];
 }
@@ -91,6 +125,6 @@ export async function fetchHallOfFame() { return readStore("hall_of_fame", []); 
 
 export async function restoreProfileSnapshot(snapshot){
   if(!snapshot?.nickname) return null;
-  const all=profiles(); all[snapshot.nickname]={...defaultProfile(snapshot.nickname),...snapshot,id:snapshot.id||newId()};
+  const all=profiles(); all[snapshot.nickname]=normalizeProfile(snapshot, snapshot.nickname);
   writeStore("profiles",all); return all[snapshot.nickname];
 }
