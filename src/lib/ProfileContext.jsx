@@ -537,6 +537,7 @@ export function ProfileProvider({ children }) {
           patchObj.daily_best_date = todayKey();
           patchObj.daily_best_score = run.score || 0;
           patchObj.daily_best_level = run.level || 0;
+          patchObj.daily_best_won = Boolean(run.won);
         }
         if (cur.daily_run_date !== todayKey()) {
           patchObj.daily_run_date = todayKey();

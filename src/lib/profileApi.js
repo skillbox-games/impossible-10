@@ -59,6 +59,7 @@ export function defaultProfile(nickname, refBy = "") {
     daily_best_date: "",
     daily_best_score: 0,
     daily_best_level: 0,
+    daily_best_won: false,
     best_streak_days: 0,
     team_box_claimed: [],
     group_code: "",
@@ -86,6 +87,7 @@ export function normalizeProfile(raw, nicknameHint = "") {
   for (const f of NUMBER_FIELDS) { const n = Number(src[f]); out[f] = Number.isFinite(n) ? n : (defaultProfile("x")[f] ?? 0); }
   for (const f of STRING_FIELDS) out[f] = typeof src[f] === "string" ? src[f] : "";
   out.registered = Boolean(src.registered); out.marketing_opt_in = Boolean(src.marketing_opt_in);
+  out.daily_best_won = Boolean(src.daily_best_won);
   out.ref_bonus_claimed = Boolean(src.ref_bonus_claimed); out.referral_claimed = Boolean(src.referral_claimed);
   out.mascot_on = src.mascot_on !== false; out.animations_on = src.animations_on !== false;
   out.equipped_cards = out.equipped_cards.filter((x) => typeof x === "string").slice(0, 3);

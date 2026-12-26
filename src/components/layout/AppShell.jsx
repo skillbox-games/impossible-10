@@ -9,6 +9,7 @@ import { applyDir, getLang, t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 import { LanguageGate } from "@/components/game/LanguagePicker";
 import { supabase } from "@/lib/supabase";
+import { APP_VERSION } from "@/lib/version";
 
 const NAV = [
   { to: "/", label: "home", icon: Home, bg: "linear-gradient(180deg,#7dd3fc,#0284c7)" },
@@ -105,7 +106,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">{t2(lang, "deleteAccount")}</Link>
             <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
           </div>
-          <p>TRAP TOWN 10 · v14.3 · skillbox@muse.ai</p>
+          <p>TRAP TOWN 10 · {APP_VERSION} · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />

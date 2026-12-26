@@ -49,11 +49,24 @@ export function resultShareText({
   return lines.join("\n");
 }
 
+// The invite link inside share text carries ?ref=<nick>. Stripping only
+// GAME_URL would leave a dangling "?ref=..." line and lose the referral,
+// so match the whole link and hand it to the share sheet as the URL.
+const GAME_LINK_RE = /https:\/\/skillbox-games\.github\.io\/trap-town-10\/(\?ref=[^\s]+)?/g;
+export function splitShareLink(text) {
+  const match = String(text || "").match(GAME_LINK_RE);
+  return {
+    url: match?.[0] || GAME_URL,
+    text: String(text || "").replace(GAME_LINK_RE, "").replace(/\n{3,}/g, "\n\n").trim(),
+  };
+}
+
 /** Native share sheet when the device has one, clipboard copy otherwise. */
 export async function shareResult(text, title = GAME_TITLE) {
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
     try {
-      await navigator.share({ title, text: text.replaceAll(GAME_URL,"").trim(), url: GAME_URL });
+      const parts = splitShareLink(text);
+      await navigator.share({ title, text: parts.text, url: parts.url });
       return { ok: true, method: "native" };
     } catch (err) {
       if (err?.name === "AbortError") return { ok: false, method: "cancelled" };
@@ -76,7 +89,7 @@ export function inviteText(profile, lang = getLang() || "en") {
 }
 export const shareLinks = (text, url = GAME_URL) => [
   { id: "whatsapp", label: "WhatsApp", emoji: "💬", href: `https://wa.me/?text=${encodeURIComponent(text)}` },
-  { id: "telegram", label: "Telegram", emoji: "✈️", href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text.replaceAll(url,""))}` },
+  { id: "telegram", label: "Telegram", emoji: "✈️", href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(splitShareLink(text).text)}` },
   { id: "x", label: "X", emoji: "𝕏", href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}` },
   { id: "facebook", label: "Facebook", emoji: "👍", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}` },
   { id: "sms", label: "SMS", emoji: "📱", href: `sms:?&body=${encodeURIComponent(text)}` },
@@ -84,10 +97,10 @@ export const shareLinks = (text, url = GAME_URL) => [
 ];
 
 /** Wordle-style daily result: date, emoji grid, score, referral link. */
-export function dailyShareText({ dateKey = "", level = 0, score = 0, nickname = "", lang = getLang() || "en" }) {
+export function dailyShareText({ dateKey = "", level = 0, score = 0, won = false, nickname = "", lang = getLang() || "en" }) {
   return [
     t4(lang, "dc_shareTitle", { date: dateKey }),
-    emojiGrid(level, level >= 10),
+    emojiGrid(level, won),
     t2(lang, "shareScore", { score: Number(score || 0).toLocaleString("en-US") }),
     t2(lang, "shareCanYou"),
     inviteUrl(nickname),

@@ -57,7 +57,7 @@ export function DailyChallengeCard({ profile, onPlay }) {
           onClick={async () => {
             const res = await shareResult(dailyShareText({
               dateKey: today, level: profile.daily_best_level || 0,
-              score: profile.daily_best_score || 0, nickname: profile.nickname, lang,
+              score: profile.daily_best_score || 0, won: Boolean(profile.daily_best_won), nickname: profile.nickname, lang,
             }));
             if (res.method === "copy") toast.success(t3(lang, "copied"));
           }}
