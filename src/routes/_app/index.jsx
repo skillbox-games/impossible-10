@@ -119,7 +119,9 @@ function HomePage() {
   })();
   const adUsed = profile?.ad_coins_date === todayKey() ? profile.ad_coins_today || 0 : 0;
   const adLeft = Math.max(0, AD_COIN_DAILY_CAP - adUsed);
-  const dailyReady = !!profile && profile.last_daily_claim !== today?.key;
+  // Badge on the Daily Challenge button = today's challenge not played yet
+  // (not the daily reward claim, which has its own card below).
+  const dailyReady = !!profile && profile.daily_run_date !== today?.key;
 
   return (
     <div>

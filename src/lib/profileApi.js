@@ -65,6 +65,7 @@ export function defaultProfile(nickname, refBy = "") {
     group_code: "",
     mascot_on: true,
     animations_on: true,
+    sound_on: true,
   };
 }
 
@@ -90,7 +91,33 @@ export function normalizeProfile(raw, nicknameHint = "") {
   out.daily_best_won = Boolean(src.daily_best_won);
   out.ref_bonus_claimed = Boolean(src.ref_bonus_claimed); out.referral_claimed = Boolean(src.referral_claimed);
   out.mascot_on = src.mascot_on !== false; out.animations_on = src.animations_on !== false;
-  out.equipped_cards = out.equipped_cards.filter((x) => typeof x === "string").slice(0, 3);
+  out.sound_on = src.sound_on !== false;
+  // Dedupe equipped cards: the same card listed twice would double-count
+  // its effect in cardEffects.
+  out.equipped_cards = [...new Set(out.equipped_cards.filter((x) => typeof x === "string"))].slice(0, 3);
+  for (const f of ["owned_skins", "owned_frames", "owned_effects", "achievements", "missions_claimed"]) {
+    out[f] = [...new Set(out[f])];
+  }
+  // Clamp numeric fields to sane ranges (corrupt/edited saves).
+  for (const f of NUMBER_FIELDS) out[f] = Math.max(0, out[f]);
+  out.unlocked_map = Math.min(10, Math.max(1, Math.floor(out.unlocked_map) || 1));
+  out.current_map = Math.min(out.unlocked_map, Math.max(1, Math.floor(out.current_map) || 1));
+  out.max_hearts = Math.min(5, Math.max(3, Math.floor(out.max_hearts) || 3));
+  out.best_level = Math.min(10, Math.floor(out.best_level));
+  out.daily_best_level = Math.min(10, Math.floor(out.daily_best_level));
+  out.best_score = Math.min(20000, Math.floor(out.best_score));
+  out.daily_best_score = Math.min(20000, Math.floor(out.daily_best_score));
+  out.invites_count = Math.min(10, Math.floor(out.invites_count));
+  for (const [k, v] of Object.entries(out.cards)) {
+    const n = Math.floor(Number(v));
+    if (!Number.isFinite(n) || n < 1) delete out.cards[k];
+    else out.cards[k] = Math.min(5, n);
+  }
+  out.equipped_cards = out.equipped_cards.filter((id) => out.cards[id]);
+  for (const [k, v] of Object.entries(out.map_progress)) {
+    const n = Math.floor(Number(v));
+    out.map_progress[k] = Number.isFinite(n) ? Math.min(10, Math.max(0, n)) : 0;
+  }
   const dq = src.daily_quests;
   out.daily_quests = dq && typeof dq === "object" && !Array.isArray(dq)
     ? { date: typeof dq.date === "string" ? dq.date : "", runs: Number(dq.runs) || 0, levels: Number(dq.levels) || 0, bestScore: Number(dq.bestScore) || 0, bestLevel: Number(dq.bestLevel) || 0, claimed: Array.isArray(dq.claimed) ? dq.claimed : [] }
