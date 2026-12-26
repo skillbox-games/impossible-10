@@ -26,6 +26,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
   const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l9FailTime").replace("{word}", word).replace("{rev}", reversed)), true, 0, boost);
   const submit = () => {
     if (doneRef.current) return;
+    if (!value.trim()) return;
     const clean = value.trim().toUpperCase().replace(/\s+/g, "");
     if (clean !== reversed) {
       setWrong(true);

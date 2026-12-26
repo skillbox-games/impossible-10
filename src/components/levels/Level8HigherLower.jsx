@@ -19,8 +19,8 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
   const [hi, setHi] = useState(MAX);
   const [msg, setMsg] = useState(null);
 
-  const finish = (pass, why = "") => {
-    if (doneRef.current) return;
+  const finish = (pass, why = "", force=false) => {
+    if (doneRef.current && !force) return;
     doneRef.current = true;
     onDone(pass, performance.now() - startRef.current, why);
   };
@@ -32,8 +32,9 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
     if (doneRef.current) return;
     const n = Math.min(hi, Math.max(lo, Math.round(value) || lo));
     if (n === secret) {
+      doneRef.current = true;
       setMsg({ ok: true, text: t3(lang, "l8Found").replace("{n}", secret).replace("{g}", history.length + 1) });
-      window.setTimeout(() => finish(true), 900);
+      window.setTimeout(() => finish(true,"",true), 900);
       return;
     }
     const dir = secret > n ? "higher" : "lower";
@@ -45,8 +46,9 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
     const heat = t3(lang, dist <= MAX * 0.05 ? "heatClose" : dist <= MAX * 0.15 ? "heatWarm" : dist <= MAX * 0.3 ? "heatCold" : "heatFreezing");
     setMsg({ ok: false, text: t3(lang, dir === "higher" ? "secretHigher" : "secretLower").replace("{heat}", heat).replace("{n}", n) });
     if (nextHistory.length >= GUESSES) {
+      doneRef.current = true;
       window.setTimeout(() => finish(false,
-        t3(lang, "l8Fail").replace("{n}", secret)), 1200);
+        t3(lang, "l8Fail").replace("{n}", secret), true), 1200);
     }
   };
 
