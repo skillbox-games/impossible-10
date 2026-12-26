@@ -1164,5 +1164,12 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "tutorial retry 1.6s; nickname RPC 900ms; unverified challenge rejected; reserved/profanity/bot names blocked at creation");
 }
 
+// v33: accidental-exit guard.
+{
+  const engine = readFileSync(new URL("../src/components/game/GameEngine.jsx", import.meta.url), "utf8");
+  check("v33: quit two-tap guard", engine.includes("quitArmed") && engine.includes("quitSure"),
+    "first EXIT tap with progress only arms; second tap quits");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

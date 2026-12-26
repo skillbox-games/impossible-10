@@ -82,6 +82,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const [roastIdx, setRoastIdx] = useState(0);
   const [reason, setReason] = useState("");
   const [shielded, setShielded] = useState(false);
+  const [quitArmed, setQuitArmed] = useState(false);
   const [end, setEnd] = useState(null);
   const [rewards, setRewards] = useState(null);
   const [runId, setRunId] = useState(0);
@@ -474,6 +475,12 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   };
 
   const exitRun = async () => {
+    // Accidental-tap guard: with progress on the line, first tap only arms.
+    if (!savedRef.current && (level > 1 || score > 0) && !quitArmed) {
+      setQuitArmed(true);
+      setTimeout(() => setQuitArmed(false), 3000);
+      return;
+    }
     if (!savedRef.current) {
       // Quitting mid-run forfeits all rewards and any pending challenge /
       // tournament attempt (score locked, stake lost). See finishRun.
@@ -582,9 +589,9 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={exitRun}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/30 bg-black/30 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white active:scale-95"
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white active:scale-95 ${quitArmed ? "border-red-300 bg-red-600" : "border-white/30 bg-black/30"}`}
           >
-            <X className="h-3 w-3" /> {t3(lang, "exit")}
+            <X className="h-3 w-3" /> {quitArmed ? t2(lang, "quitSure") : t3(lang, "exit")}
           </button>
           <button
             onClick={() => setPref?.("sound_on", !soundOn)}
