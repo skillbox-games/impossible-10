@@ -1063,6 +1063,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const { introSeconds } = await import("../src/lib/firstRun.js");
   const cases = [
     [{ level: 1, firstRun: true }, 6],
+    [{ level: 1, firstRun: true, attempt: 1 }, 1.6],
     [{ level: 2, celebrateFirstWin: true }, 6],
     [{ level: 5, bestLevel: 0 }, 5],
     [{ level: 5, bestLevel: 7 }, 2.2],
@@ -1148,6 +1149,19 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && home.includes("{!dailyClaimable && (")
     && home.indexOf("{dailyClaimable && (") < home.indexOf("TOURNAMENTS"),
     "returning player claims in one tap; claimed card stays in rewards");
+}
+
+// v32: instant tutorial retry, PLAY never hangs on RPC, challenge fail-closed, nick rules at creation.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const account = readSrc("lib/account.js");
+  const friends = readSrc("routes/_app/friends.jsx");
+  const profile = readSrc("lib/ProfileContext.jsx");
+  check("v32: retry/RPC-timeout/fail-closed/nick-rules",
+    account.includes("Promise.race") && account.includes("900")
+    && friends.includes('if (v.ok !== true)')
+    && profile.includes("validateNickname(name)") && profile.includes("nickInvalid"),
+    "tutorial retry 1.6s; nickname RPC 900ms; unverified challenge rejected; reserved/profanity/bot names blocked at creation");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

@@ -181,9 +181,11 @@ function FriendsPage() {
           : t2(lang, "challengeNotReal"));
         return;
       }
-      const verified = v.ok === true;
-      if (verified) ch = v.ch;
-      else ch = { ...ch, stake: Math.min(100, Math.max(50, Math.floor(Number(ch.stake)||100))), target: Math.max(300, Math.floor(Number(ch.target)||500)) };
+      // Fail closed: an unverifiable challenge (offline / RPC error) must
+      // not mint a pot from URL parameters — fabricated links farmed coins.
+      if (v.ok !== true) { toast.error(t2(lang, "challengeNotReal")); return; }
+      const verified = true;
+      ch = v.ch;
       if ((ch.from || "").toLowerCase() === profile.nickname.toLowerCase()) { toast.error(t2(lang, "ownChallenge")); return; }
       const ok = await spend({ coins: ch.stake });
       if (!ok) { toast.error(t2(lang, "needCoinsAccept", { n: ch.stake })); return; }

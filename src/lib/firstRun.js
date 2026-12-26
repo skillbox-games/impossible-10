@@ -14,10 +14,10 @@ export const FIRST_WIN_KEY = "imp10_first_win_done";
  */
 export function introSeconds({ level, attempt = 0, firstRun = false, bestLevel = 0, celebrateFirstWin = false } = {}) {
   const lv = Math.min(10, Math.max(1, Math.floor(level) || 1));
+  if (attempt > 0) return lv === 10 ? 3 : 1.6; // retry is instant, even in tutorial
   if (celebrateFirstWin) return 6;
   if (firstRun && lv <= 3) return 6;
-  if (lv === 10) return attempt > 0 ? 3 : bestLevel >= 10 ? 4 : 8;
-  if (attempt > 0) return 1.6;
+  if (lv === 10) return bestLevel >= 10 ? 4 : 8;
   if (lv <= bestLevel) return 2.2;
   return 5;
 }

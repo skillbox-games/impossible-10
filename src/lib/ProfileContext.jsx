@@ -108,6 +108,15 @@ export function ProfileProvider({ children }) {
     async (name) => {
       const clean = normalizeNick(name);
       if (clean.length < 2) return null;
+      // Same nickname rules as Settings rename (reserved/profanity/bot
+      // names) for NEW names; an existing profile on this device keeps
+      // its name even if rules tightened since it was created.
+      const storedNick = normalizeNick(window.localStorage.getItem(NICK_KEY) || "");
+      if (clean.toLowerCase() !== storedNick.toLowerCase()
+          && ref.current?.nickname?.toLowerCase() !== clean.toLowerCase()) {
+        const check = validateNickname(name);
+        if (!check.ok || BOTS.some((b) => b.nickname.toLowerCase() === clean.toLowerCase())) { toast.error(t2(getLang() || "en", "nickInvalid")); return null; }
+      }
       // A signed-in player's nickname is locked to their account — typing a
       // different name can never switch identity or impersonate another.
       if (ref.current?.user_id && ref.current.nickname.toLowerCase() !== clean.toLowerCase()) {

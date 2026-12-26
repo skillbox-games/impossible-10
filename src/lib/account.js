@@ -237,9 +237,13 @@ export async function nicknameTaken(nickname) {
   const nick = (nickname || "").trim();
   if (!nick) return false;
   try {
-    const { data, error } = await supabase.rpc("nickname_taken", { p_nick: nick });
-    if (error) return null;
-    return Boolean(data);
+    // Never let a slow network hang the PLAY button: 900ms budget, then
+    // proceed (null) — the server unique index still protects registration.
+    const rpc = supabase.rpc("nickname_taken", { p_nick: nick });
+    const timeout = new Promise((res) => setTimeout(() => res(null), 900));
+    const out = await Promise.race([rpc, timeout]);
+    if (!out || out.error) return null;
+    return Boolean(out.data);
   } catch { return null; }
 }
 
