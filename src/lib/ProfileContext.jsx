@@ -92,15 +92,16 @@ export function ProfileProvider({ children }) {
 
   useEffect(() => {
     (async () => {
-      const stored = normalizeNick(window.localStorage.getItem(NICK_KEY) || "");
-      if (stored) {
-        try {
-          await load(stored);
-        } catch (e) {
-          console.error("profile load failed", e);
-        }
+      try {
+        const stored = normalizeNick(window.localStorage.getItem(NICK_KEY) || "");
+        if (stored) await load(stored);
+      } catch (e) {
+        console.error("profile load failed", e);
+      } finally {
+        // PLAY gates on `ready`: it must flip even if storage throws,
+        // or the game can never start.
+        setReady(true);
       }
-      setReady(true);
     })();
   }, [load]);
 

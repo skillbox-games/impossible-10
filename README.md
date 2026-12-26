@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 95 static checks: version sync, odds vs rolls,
+npm run audit   # 101 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,25 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v37 — 2026-12-26
+- Pause: ⏸ button + Esc/P + auto-pause when the tab hides. `paused` is a
+  boolean over the current phase (not a phase), the overlay is fully
+  opaque, and every level freezes its countdown plus non-countdown
+  timers (memorize show windows, L1 timing, L5 spawns/tile life, L6
+  reaction schedule, boss deadlines/playback) with elapsed-time refs
+  shifted on resume — pausing can never stretch a trap window.
+  Pause/resume strings in all 10 languages.
+- PLAY fixes: bottom-nav PLAY now starts a run (it only went home),
+  sharing one `useBeginRun` with the home/daily buttons; profile
+  `ready` flips in a `finally`; a profile-save failure toasts and
+  falls back to a guest run instead of dead-ending.
+- Bundle-cache self-healing: chunk-guard also reloads once on failed
+  `/assets/` SCRIPT/LINK loads, an inline boot watchdog in index.html
+  (CSP-hash pinned) reloads once if the bundle never boots, reload
+  guards are cleared after a successful boot, and `version.json` is
+  checked on focus (never mid-run) with a one-tap update toast.
+  Audit: 101 checks.
 
 ### v35 — 2026-12-26
 - Tournament bracket authority prepared server-side

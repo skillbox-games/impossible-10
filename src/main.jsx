@@ -34,3 +34,13 @@ const router = createRouter({ routeTree, history: createHashHistory(), defaultPr
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode><RouterProvider router={router}/></React.StrictMode>
 );
+// Boot succeeded: disarm the index.html watchdog and clear the one-shot
+// reload guards, so a FUTURE deploy in this same tab session can still
+// self-heal from a stale bundle instead of being blocked by an old guard.
+window.__ttBooted = true;
+try { window.clearTimeout(window.__ttBootWatchdog); } catch { /* ignore */ }
+try {
+  for (const k of Object.keys(sessionStorage)) {
+    if (k.startsWith("tt_chunk_reload_") || k === "tt_boot_reload") sessionStorage.removeItem(k);
+  }
+} catch { /* ignore */ }

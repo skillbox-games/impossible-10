@@ -1,6 +1,8 @@
 // Stale-cache chunk recovery, loaded before the app bundle.
 // If a dynamically imported module 404s (cached page after a deploy),
-// reload once with a cache-bust param instead of an error screen.
+// or a hashed /assets/ script/stylesheet fails to load at all (stale
+// cached index.html pointing at a deleted bundle), reload once with a
+// cache-bust param instead of an error screen / eternal loading splash.
 (function () {
   function reloadOnce(key) {
     try {
@@ -17,6 +19,12 @@
     reloadOnce("preload");
   });
   window.addEventListener("error", function (e) {
+    // Resource load errors carry no message: the target is the element.
+    var el = e && e.target;
+    if (el && (el.tagName === "SCRIPT" || el.tagName === "LINK")) {
+      var url = String(el.src || el.href || "");
+      if (url.indexOf("/assets/") !== -1) { reloadOnce("resource"); return; }
+    }
     var m = String((e && e.message) || "");
     if (/dynamically imported module|ChunkLoadError|Importing a module script failed/i.test(m)) {
       reloadOnce("chunk");

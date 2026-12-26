@@ -1171,5 +1171,61 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "first EXIT tap with progress only arms; second tap quits");
 }
 
+// v37: pause (boolean, opaque, timers freeze), PLAY starts a run from
+// the bottom nav via shared logic, ready flips in finally, bundle-cache
+// self-healing (resource guard, boot watchdog, guard clearing,
+// version.json update check on focus, never mid-run).
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const engine = readSrc("components/game/GameEngine.jsx");
+  const shared = readSrc("components/levels/shared.jsx");
+  const levelFiles = ["Level1Timing","Level2Stroop","Level3Memory","Level4MissingShape",
+    "Level5StarCatch","Level6GreenLight","Level7OddEmoji","Level8SecretNumber",
+    "Level9Backwards","Level10Boss"];
+  const levels = levelFiles.map((n) => readSrc(`components/levels/${n}.jsx`));
+  check("v37 pause: boolean in engine, button, Esc/P, opaque, auto-pause",
+    engine.includes("const [paused, setPaused] = useState(false)")
+    && !engine.includes('setPhase("paused")')
+    && engine.includes("pause_btn") && engine.includes("⏸")
+    && engine.includes('e.key === "Escape"') && engine.includes('e.code === "KeyP"')
+    && engine.includes("bg-indigo-950 px-6") && !engine.includes("bg-indigo-950/9")
+    && engine.includes("visibilitychange") && engine.includes("setPaused(true)")
+    && engine.includes("paused={paused}"),
+    "paused boolean (not a phase), opaque overlay, visibility auto-pause");
+  check("v37 pause: every level freezes countdown + non-countdown timers",
+    shared.includes("usePausableTimers") && shared.includes("useShiftOnResume")
+    && levels.every((src) => src.includes("paused"))
+    && levels.filter((src) => src.includes("!paused")).length >= 8
+    && levels.filter((src) => src.includes("usePausableTimers(paused)")).length >= 7
+    && levels.every((src) => src.includes("useShiftOnResume(paused")),
+    "countdowns get !paused; show/spawn/reaction/boss timers bank remaining; elapsed refs shift");
+  const shell = readSrc("components/layout/AppShell.jsx");
+  const home = readSrc("routes/_app/index.jsx");
+  const begin = readSrc("lib/useBeginRun.js");
+  const ctx = readSrc("lib/ProfileContext.jsx");
+  check("v37 PLAY: bottom nav starts run, shared begin, catch+guest fallback",
+    shell.includes("useBeginRun") && shell.includes("onClick={beginRun}")
+    && home.includes("useBeginRun({ nick, setNick })")
+    && begin.includes("catch") && begin.includes("play_guestFallback")
+    && begin.includes("randomGuestNick()") && begin.includes('navigate({ to: "/play"')
+    && ctx.includes("finally") && ctx.includes("setReady(true)"),
+    "nav PLAY = home PLAY; failure toasts and still starts a guest run; ready in finally");
+  const guard = readFileSync(new URL("../public/chunk-guard.js", import.meta.url), "utf8");
+  const main = readSrc("main.jsx");
+  const rootRoute = readSrc("routes/__root.jsx");
+  const versionJson = JSON.parse(readFileSync(new URL("../public/version.json", import.meta.url), "utf8"));
+  check("v37 cache: resource guard, boot watchdog, guards cleared, version check",
+    guard.includes('el.tagName === "SCRIPT"') && guard.includes('el.tagName === "LINK"')
+    && guard.includes('"/assets/"') && guard.includes('reloadOnce("resource")')
+    && html.includes("__ttBootWatchdog") && html.includes("tt_boot_reload")
+    && html.includes("sha256-")
+    && main.includes("__ttBooted = true") && main.includes("tt_chunk_reload_")
+    && main.includes("sessionStorage.removeItem")
+    && versionJson.version === APP_VERSION
+    && rootRoute.includes("version.json") && rootRoute.includes('"focus"')
+    && rootRoute.includes('startsWith("#/play")'),
+    "SCRIPT/LINK /assets/ reload-once; watchdog in index.html; guards cleared after boot; focus check skips mid-run");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

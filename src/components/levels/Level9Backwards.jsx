@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LevelFrame, TimerBar, useCountdown, useShiftOnResume } from "./shared";
 import { backwardsWordsForMap } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { t3 } from "@/lib/i18n3";
 // and the reversed answer is never put into a message, placeholder, title
 // or aria-label. The paid hint shows only the first letter (= the shown
 // word's last letter). Guarded by audit §26.
-export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
+export default function Level9Backwards({ rng, onDone, boost, hint, map = 1, paused = false }) {
   const lang = useLang();
   const TOTAL = Math.max(13000, 20000 - (map - 1) * 700);
   const startRef = useRef(performance.now());
@@ -23,6 +23,9 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
   const [idx, setIdx] = useState(0);
   const [value, setValue] = useState("");
   const [wrong, setWrong] = useState(false);
+  useShiftOnResume(paused, startRef);
+  const inputRef = useRef(null);
+  useEffect(() => { if (!paused) inputRef.current?.focus({ preventScroll: true }); }, [paused]);
   const word = words[idx];
   const reversed = word.split("").reverse().join("");
   const finish = (pass, why = "") => {
@@ -30,9 +33,9 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
     doneRef.current = true;
     onDone(pass, performance.now() - startRef.current, why);
   };
-  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l9FailTime").replace("{word}", word)), true, 0, boost);
+  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l9FailTime").replace("{word}", word)), !paused, 0, boost);
   const submit = () => {
-    if (doneRef.current) return;
+    if (paused || doneRef.current) return;
     if (!value.trim()) return;
     const clean = value.trim().toUpperCase().replace(/\s+/g, "");
     if (clean !== reversed) {
@@ -60,7 +63,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
       <div dir="ltr" className="mb-3 flex items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] py-[clamp(1rem,4dvh,1.8rem)]">
         <span className="font-heading text-[clamp(1.9rem,7dvh,2.6rem)] leading-none tracking-[0.18em] text-white neon-text-soft">{word}</span>
       </div>
-      <input dir="ltr" value={value} autoFocus
+      <input dir="ltr" ref={inputRef} value={value} autoFocus disabled={paused}
         onChange={(e) => setValue(e.target.value.toUpperCase())}
         onKeyDown={(e) => e.key === "Enter" && submit()}
         autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}

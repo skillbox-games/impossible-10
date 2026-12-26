@@ -7,9 +7,9 @@
 <meta name="description" content="10 brutal traps. Unlimited free runs. Only 1% beat Level 10. How far can you get?"/>
 <meta name="google-adsense-account" content="ca-pub-4423716373123664"/>
 <meta http-equiv="Cache-Control" content="no-cache"/>
-<meta name="version" content="36"/>
+<meta name="version" content="37"/>
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://smbdkoticbximbnwsgfj.supabase.co https://formsubmit.co https://ipwho.is https://pagead2.googlesyndication.com; frame-src https://googleads.g.doubleclick.net; base-uri 'self'; object-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'self' https://formsubmit.co"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pwkzQ2byCXTdbjHLCXffgOXaDuF0hbrbeNVrAir3hPI=' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://smbdkoticbximbnwsgfj.supabase.co https://formsubmit.co https://ipwho.is https://pagead2.googlesyndication.com; frame-src https://googleads.g.doubleclick.net; base-uri 'self'; object-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'self' https://formsubmit.co"/>
 <meta name="theme-color" content="#5b21b6"/>
 <link rel="apple-touch-icon" href="./icon-192.png"/>
 <link rel="manifest" href="./manifest.webmanifest"/>
@@ -34,9 +34,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://smbdkoticbximbnwsgfj.supabase.co" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap"></head>
 <body>
-<div id="root"><div role="status" aria-label="Loading TRAP TOWN 10" style="position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#312e81,#5b21b6 45%,#2563eb);color:#fff;font-family:system-ui,sans-serif;text-align:center"><div><div aria-hidden="true" style="font-size:64px;line-height:1">🦊</div><div style="font-size:28px;font-weight:800;letter-spacing:.02em;margin-top:10px">TRAP TOWN 10</div><div aria-hidden="true" style="margin-top:8px;font-size:15px;font-weight:700;opacity:.85">Loading…</div></div></div></div>
+<div id="root"><div role="status" aria-label="Loading TRAP TOWN 10" style="position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#312e81,#5b21b6 45%,#2563eb);color:#fff;font-family:system-ui,sans-serif;text-align:center"><div><div aria-hidden="true" style="font-size:64px;line-height:1">🦊</div><div style="font-size:28px;font-weight:800;letter-spacing:.02em;margin-top:10px">TRAP TOWN 10</div><div id="tt-loading-msg" aria-hidden="true" style="margin-top:8px;font-size:15px;font-weight:700;opacity:.85">Loading…</div></div></div></div>
 <noscript><p style="padding:24px;text-align:center;font-family:system-ui,sans-serif">TRAP TOWN 10 needs JavaScript enabled to play.</p></noscript>
 <script src="./chunk-guard.js"></script>
+<!-- Boot watchdog: if the bundle never boots (stale cache / deleted
+     asset), reload once with a cache-bust instead of spinning forever.
+     main.jsx sets __ttBooted and clears this after a successful boot.
+     Inline script is pinned by its sha256 hash in the CSP above. -->
+<script>window.__ttBootWatchdog=setTimeout(function(){try{if(window.__ttBooted)return;var g="tt_boot_reload";if(!sessionStorage.getItem(g)){sessionStorage.setItem(g,"1");var u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.toString());}else{var el=document.getElementById("tt-loading-msg");if(el){el.textContent="Still loading \u2014 tap to reload";el.style.cursor="pointer";el.onclick=function(){location.reload();};}}}catch(e){}},12000);</script>
 <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

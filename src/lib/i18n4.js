@@ -73,6 +73,9 @@ const D = {
     raffle_cta: "REGISTER FREE — GET IN 🎟️",
     raffle_ctaIn: "✅ You're registered — you're in the raffle pool!",
     raffle_note: "Prizes are in-game items only — no real money, no cash-out. Registered players only.",
+    pause_btn: "Pause", paused_title: "⏸ PAUSED", resume_btn: "▶ RESUME",
+    pause_hint: "Timers are frozen. Press Esc or P to resume.",
+    play_guestFallback: "Couldn't save your profile — playing as a guest this run.", update_ready: "🔄 New version ready — tap to update",
   },
   he: {
     dc_share: "📤 שתף תוצאה", dc_shareTitle: "🔥 האתגר היומי של TRAP TOWN 10 · {date}",
@@ -146,6 +149,9 @@ const D = {
     raffle_cta: "הירשמו חינם — להיכנס להגרלה 🎟️",
     raffle_ctaIn: "✅ אתם רשומים — אתם בפנים!",
     raffle_note: "הפרסים הם פריטים במשחק בלבד — בלי כסף אמיתי ובלי משיכה. לשחקנים רשומים בלבד.",
+    pause_btn: "השהיה", paused_title: "⏸ מושהה", resume_btn: "▶ המשך",
+    pause_hint: "הטיימרים קפואים. לחץ Esc או P להמשך.",
+    play_guestFallback: "לא הצלחנו לשמור את הפרופיל — משחקים כאורח בסיבוב הזה.", update_ready: "🔄 גרסה חדשה מוכנה — לחץ לעדכון",
   },
   ar: {
     dc_share: "📤 شارك النتيجة", dc_shareTitle: "🔥 تحدي TRAP TOWN 10 اليومي · {date}",
@@ -219,6 +225,9 @@ const D = {
     raffle_cta: "سجّل مجانًا — ادخل السحب 🎟️",
     raffle_ctaIn: "✅ أنت مسجل — أنت داخل السحب!",
     raffle_note: "الجوائز عناصر داخل اللعبة فقط — لا مال حقيقي ولا سحب نقدي. للاعبين المسجلين فقط.",
+    pause_btn: "إيقاف مؤقت", paused_title: "⏸ متوقف مؤقتًا", resume_btn: "▶ استئناف",
+    pause_hint: "المؤقّتات مجمّدة. اضغط Esc أو P للاستئناف.",
+    play_guestFallback: "تعذّر حفظ ملفك — تلعب كضيف في هذه الجولة.", update_ready: "🔄 إصدار جديد جاهز — اضغط للتحديث",
   },
   ru: {
     dc_share: "📤 ПОДЕЛИТЬСЯ", dc_shareTitle: "🔥 Ежедневный вызов TRAP TOWN 10 · {date}",
@@ -292,6 +301,9 @@ const D = {
     raffle_cta: "РЕГИСТРАЦИЯ БЕСПЛАТНО — УЧАСТВУЙ 🎟️",
     raffle_ctaIn: "✅ Ты зарегистрирован — ты в розыгрыше!",
     raffle_note: "Призы — только предметы в игре: без настоящих денег и вывода. Только для зарегистрированных игроков.",
+    pause_btn: "Пауза", paused_title: "⏸ ПАУЗА", resume_btn: "▶ ПРОДОЛЖИТЬ",
+    pause_hint: "Таймеры заморожены. Нажми Esc или P, чтобы продолжить.",
+    play_guestFallback: "Не удалось сохранить профиль — играешь как гость.", update_ready: "🔄 Новая версия готова — нажми, чтобы обновить",
   },
   es: {
     dc_share: "📤 COMPARTIR", dc_shareTitle: "🔥 Reto diario de TRAP TOWN 10 · {date}",
@@ -365,6 +377,9 @@ const D = {
     raffle_cta: "REGÍSTRATE GRATIS — ENTRA 🎟️",
     raffle_ctaIn: "✅ Ya estás registrado: ¡estás dentro del sorteo!",
     raffle_note: "Los premios son solo objetos del juego: sin dinero real ni retiros. Solo jugadores registrados.",
+    pause_btn: "Pausa", paused_title: "⏸ PAUSA", resume_btn: "▶ SEGUIR",
+    pause_hint: "Los temporizadores están congelados. Pulsa Esc o P para seguir.",
+    play_guestFallback: "No se pudo guardar tu perfil: juegas como invitado.", update_ready: "🔄 Nueva versión lista: toca para actualizar",
   },
   pt: {
     dc_share: "📤 COMPARTILHAR", dc_shareTitle: "🔥 Desafio diário do TRAP TOWN 10 · {date}",
@@ -438,6 +453,9 @@ const D = {
     raffle_cta: "REGISTRE-SE GRÁTIS — ENTRE 🎟️",
     raffle_ctaIn: "✅ Você está registrado — está no sorteio!",
     raffle_note: "Os prêmios são só itens do jogo — sem dinheiro real e sem saque. Só para jogadores registrados.",
+    pause_btn: "Pausar", paused_title: "⏸ PAUSADO", resume_btn: "▶ CONTINUAR",
+    pause_hint: "Os temporizadores estão congelados. Pressione Esc ou P para continuar.",
+    play_guestFallback: "Não foi possível salvar seu perfil — jogando como convidado.", update_ready: "🔄 Nova versão pronta — toque para atualizar",
   },
   fr: {
     dc_share: "📤 PARTAGER", dc_shareTitle: "🔥 Défi du jour TRAP TOWN 10 · {date}",
@@ -511,6 +529,9 @@ const D = {
     raffle_cta: "INSCRIPTION GRATUITE — PARTICIPE 🎟️",
     raffle_ctaIn: "✅ Tu es inscrit — tu es dans le tirage !",
     raffle_note: "Les prix sont uniquement des objets du jeu — pas d'argent réel, pas de retrait. Joueurs inscrits uniquement.",
+    pause_btn: "Pause", paused_title: "⏸ PAUSE", resume_btn: "▶ REPRENDRE",
+    pause_hint: "Les minuteurs sont gelés. Appuie sur Échap ou P pour reprendre.",
+    play_guestFallback: "Impossible d'enregistrer ton profil — tu joues en invité.", update_ready: "🔄 Nouvelle version prête — touche pour mettre à jour",
   },
   de: {
     dc_share: "📤 TEILEN", dc_shareTitle: "🔥 TRAP TOWN 10 Tages-Challenge · {date}",
@@ -584,6 +605,9 @@ const D = {
     raffle_cta: "KOSTENLOS REGISTRIEREN — DABEI SEIN 🎟️",
     raffle_ctaIn: "✅ Du bist registriert — du bist im Lostopf!",
     raffle_note: "Preise sind nur Spielgegenstände — kein echtes Geld, keine Auszahlung. Nur für registrierte Spieler.",
+    pause_btn: "Pause", paused_title: "⏸ PAUSIERT", resume_btn: "▶ WEITER",
+    pause_hint: "Timer sind eingefroren. Drücke Esc oder P, um weiterzuspielen.",
+    play_guestFallback: "Profil konnte nicht gespeichert werden — du spielst als Gast.", update_ready: "🔄 Neue Version bereit — tippen zum Aktualisieren",
   },
   hi: {
     dc_share: "📤 रिज़ल्ट शेयर करो", dc_shareTitle: "🔥 TRAP TOWN 10 रोज़ की चुनौती · {date}",
@@ -657,6 +681,9 @@ const D = {
     raffle_cta: "मुफ़्त रजिस्टर करो — शामिल हो 🎟️",
     raffle_ctaIn: "✅ तुम रजिस्टर्ड हो — तुम रैफ़ल में हो!",
     raffle_note: "इनाम सिर्फ़ गेम की चीज़ें हैं — असली पैसा नहीं, कैश-आउट नहीं। सिर्फ़ रजिस्टर्ड खिलाड़ियों के लिए।",
+    pause_btn: "रोकें", paused_title: "⏸ रुका हुआ", resume_btn: "▶ फिर शुरू करें",
+    pause_hint: "टाइमर जमे हुए हैं। फिर शुरू करने के लिए Esc या P दबाएँ।",
+    play_guestFallback: "प्रोफ़ाइल सहेज नहीं सका — इस रन में अतिथि के रूप में खेल रहे हैं।", update_ready: "🔄 नया संस्करण तैयार है — अपडेट के लिए टैप करें",
   },
   tr: {
     dc_share: "📤 SONUCU PAYLAŞ", dc_shareTitle: "🔥 TRAP TOWN 10 Günlük Meydan Okuma · {date}",
@@ -730,6 +757,9 @@ const D = {
     raffle_cta: "ÜCRETSİZ KAYDOL — KATIL 🎟️",
     raffle_ctaIn: "✅ Kayıtlısın — çekiliştesin!",
     raffle_note: "Ödüller yalnızca oyun içi eşyalar — gerçek para yok, nakde çevirme yok. Yalnızca kayıtlı oyuncular.",
+    pause_btn: "Duraklat", paused_title: "⏸ DURAKLATILDI", resume_btn: "▶ DEVAM ET",
+    pause_hint: "Süreler dondu. Devam etmek için Esc veya P'ye bas.",
+    play_guestFallback: "Profilin kaydedilemedi — bu oyunda misafir olarak oynuyorsun.", update_ready: "🔄 Yeni sürüm hazır — güncellemek için dokun",
   },
 };
 

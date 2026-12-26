@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, usePausableTimers, useShiftOnResume } from "./shared";
 import { SHAPES } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { t3 } from "@/lib/i18n3";
 
 
 
-export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }) {
+export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1, paused = false }) {
   const lang = useLang();
   const TOTAL = Math.max(2600, 4500 - (map - 1) * 260);
   const SHOW = Math.max(700, 1200 - (map - 1) * 70); // 6 shapes must actually be seeable
@@ -28,9 +28,12 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
     return shuffle(rng, [missing, ...decoys]);
   }, [missing, shown]);
 
+  // Memorize window freezes under the opaque overlay (see Level3).
+  const timers = usePausableTimers(paused);
+  useShiftOnResume(paused, startRef);
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase("guess"), SHOW);
-    return () => window.clearTimeout(t);
+    const t = timers.later(SHOW, () => setPhase("guess"));
+    return () => timers.clear(t);
   }, []);
 
   const finish = (pass, why = "") => {
@@ -42,7 +45,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
   const timer = useCountdown(
     TOTAL,
     () => finish(false, t3(lang, "l4FailTime").replace("{x}", missing.glyph)),
-    phase === "guess",
+    phase === "guess" && !paused,
     0,
     boost,
   );
@@ -79,12 +82,10 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
                 data-kbd
                 aria-keyshortcuts={String(i + 1)}
                 aria-label={`${s.glyph} ${i + 1}`}
-                onClick={() =>
-                  finish(
+                onClick={() => { if (!paused) finish(
                     s.id === missing.id,
                     s.id === missing.id ? "" : t3(lang, "l4FailWrong").replace("{x}", missing.glyph).replace("{y}", s.glyph),
-                  )
-                }
+                  ); } }
                 className={cn(
                   "font-heading flex h-[clamp(4rem,13.5dvh,6rem)] items-center justify-center rounded-2xl border border-white/15 bg-white/[0.05]",
                   "text-3xl text-white transition-transform active:scale-95 hover:border-cyan-400/50",

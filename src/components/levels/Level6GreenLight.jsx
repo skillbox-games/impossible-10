@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LevelFrame, TimerBar, inMountGrace, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, inMountGrace, useCountdown, usePausableTimers, useShiftOnResume } from "./shared";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
@@ -7,7 +7,7 @@ import { t3 } from "@/lib/i18n3";
 // Fake flashes are NEVER green — green always means TAP.
 const FAKE_COLORS = ["#ff3b5c", "#38bdf8", "#ffd23b", "#a855f7", "#fb923c", "#f472b6"];
 
-export default function Level6GreenLight({ rng, onDone, map = 1 }) {
+export default function Level6GreenLight({ rng, onDone, map = 1, paused = false }) {
   const lang = useLang();
   const LIMIT = Math.max(300, 600 - (map - 1) * 38); // 300ms floor: median tap reaction + display lag
   const startRef = useRef(performance.now());
@@ -17,25 +17,29 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
   const [flash, setFlash] = useState(null);
   const [reaction, setReaction] = useState(null);
   const [greenKey, setGreenKey] = useState(0);
+  // Reaction window: fake/green schedule freezes, greenAt shifts on
+  // resume and the countdown stops — pausing on green buys nothing.
+  const timers = usePausableTimers(paused);
+  useShiftOnResume(paused, startRef, greenAt);
 
   useEffect(() => {
-    const timers = [];
+    const ids = [];
     const fakes = 2 + Math.floor(map / 2) + Math.floor(rng() * 3);
     let t = 700;
     for (let i = 0; i < fakes; i++) {
       const color = FAKE_COLORS[Math.floor(rng() * FAKE_COLORS.length)];
-      timers.push(window.setTimeout(() => setFlash(color), t));
-      timers.push(window.setTimeout(() => setFlash(null), t + 240));
+      ids.push(timers.later(t, () => setFlash(color)));
+      ids.push(timers.later(t + 240, () => setFlash(null)));
       t += 380 + Math.floor(rng() * 520);
     }
-    timers.push(
-      window.setTimeout(() => {
+    ids.push(
+      timers.later(t + 320, () => {
         setFlash(null);
         setPhase("green");
         greenAt.current = performance.now(); setGreenKey((k) => k + 1);
-      }, t + 320),
+      }),
     );
-    return () => timers.forEach((id) => window.clearTimeout(id));
+    return () => ids.forEach((id) => timers.clear(id));
   }, []);
 
   const finish = (pass, why = "") => {
@@ -44,9 +48,9 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const timer = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green", greenKey);
+  const timer = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green" && !paused, greenKey);
   const tap = () => {
-    if (doneRef.current || inMountGrace(startRef)) return;
+    if (paused || doneRef.current || inMountGrace(startRef)) return;
     if (phase !== "green") {
       setPhase("early");
       finish(

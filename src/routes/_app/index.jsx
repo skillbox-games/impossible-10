@@ -19,7 +19,8 @@ import { RaffleBanner } from "@/components/home/RaffleBanner";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
-import { normalizeNick, randomGuestNick, todayKey } from "@/lib/gameLogic";
+import { todayKey } from "@/lib/gameLogic";
+import { useBeginRun } from "@/lib/useBeginRun";
 import { isRegistered } from "@/lib/discount";
 import { TROPHY_ROAD, fetchQueue, leagueFor, tournamentDefs } from "@/lib/tournaments";
 import { DAILY_REWARDS, MISSIONS, activeEvent, dailyQuests, missionProgress, nextPassTier } from "@/lib/economy";
@@ -47,10 +48,12 @@ const LINE_KEYS = ["home_line1", "home_line2", "home_line3", "home_line4"];
 
 function HomePage() {
   const lang = useLang();
-  const { profile, ready, startProfile, claimDaily, claimMission, claimAdCoins, claimDailyQuest } = useProfile();
+  const { profile, claimDaily, claimMission, claimAdCoins, claimDailyQuest } = useProfile();
   const { user } = useAuth();
   const [nick, setNick] = useState("");
-  const [busy, setBusy] = useState(false);
+  // Shared PLAY logic with the bottom-nav button (guest creation,
+  // catch + toast + guest fallback live in useBeginRun).
+  const { begin, beginDaily, ensureProfile, busy } = useBeginRun({ nick, setNick });
   const [today, setToday] = useState(null);
   const [wheel, setWheel] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -75,44 +78,7 @@ function HomePage() {
     if (profile) return setWheel(true);
     // Guest: silently create the same guest profile PLAY would, so the
     // wheel prize has somewhere to land (before: spin failed as "recharging").
-    if (!ready || busy) return;
-    let clean = normalizeNick(nick);
-    if (clean.length < 2) { clean = randomGuestNick(); setNick(clean); }
-    setBusy(true);
-    try { if (await startProfile(clean)) setWheel(true); } finally { setBusy(false); }
-  };
-
-  const beginDaily = async () => {
-    // Daily without a profile used to run unsaved (no best, no +100):
-    // create the same silent guest profile PLAY would, then go.
-    if (!ready || busy) return;
-    playTone("click", profile?.sound_on !== false);
-    const key = today?.key || todayKey();
-    if (profile) return goPlay({ nick: profile.nickname, daily: key });
-    let clean = normalizeNick(nick);
-    if (clean.length < 2) { clean = randomGuestNick(); setNick(clean); }
-    setBusy(true);
-    try {
-      const p = await startProfile(clean);
-      if (p) goPlay({ nick: p.nickname, daily: key });
-    } finally { setBusy(false); }
-  };
-
-  const begin = async () => {
-    if (!ready) return;
-    playTone("click", profile?.sound_on !== false);
-    if (profile) return goPlay({ nick: profile.nickname, map: profile.current_map || 1 });
-    // First-run quick play: an empty/short nickname never blocks PLAY —
-    // auto-pick a fun guest name (registration can claim a real one later).
-    let clean = normalizeNick(nick);
-    if (clean.length < 2) { clean = randomGuestNick(); setNick(clean); }
-    setBusy(true);
-    try {
-      const p = await startProfile(clean);
-      if (p) goPlay({ nick: p.nickname });
-    } finally {
-      setBusy(false);
-    }
+    if (await ensureProfile()) setWheel(true);
   };
 
   const claimFx = () => {
@@ -245,12 +211,12 @@ function HomePage() {
 
       {/* PLAY — the one clear hero action */}
       <div className="mx-auto mt-4 max-w-sm">
-        <button onClick={begin} disabled={busy || !ready}
+        <button onClick={begin} disabled={busy}
           className="btn-3d btn-green animate-play h-[84px] w-full text-4xl">
           ▶ {t(lang, "play")}
         </button>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={beginDaily} disabled={busy || !ready}
+          <button onClick={beginDaily} disabled={busy}
             className="btn-3d btn-orange relative min-h-12 px-2 py-1.5 text-base leading-tight disabled:opacity-60">
             <Flame className="h-5 w-5 shrink-0" /> {t4(lang, "dc_title")}
             {dailyReady && <span className="badge-dot">!</span>}

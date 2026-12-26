@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, usePausableTimers, useShiftOnResume } from "./shared";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
@@ -8,7 +8,7 @@ import { fr } from "@/lib/firstRun";
 
 
 
-export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstRun = false }) {
+export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstRun = false, paused = false }) {
   const lang = useLang();
   // v14.2: back to a fair 7 digits on every map (never 8+); later maps
   // only trim the time a little.
@@ -24,10 +24,15 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstR
   const [phase, setPhase] = useState("show");
   const [entry, setEntry] = useState("");
   const [shake, setShake] = useState(false);
+  // Memorize window cannot be stretched by pausing: the show timer
+  // freezes and the opaque pause overlay hides the code.
+  const timers = usePausableTimers(paused);
+  useShiftOnResume(paused, startRef);
+  const pausedRef = useRef(paused); pausedRef.current = paused;
 
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase("type"), SHOW);
-    return () => window.clearTimeout(t);
+    const t = timers.later(SHOW, () => setPhase("type"));
+    return () => timers.clear(t);
   }, []);
 
   const finish = (pass, why = "") => {
@@ -39,7 +44,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstR
   const timer = useCountdown(
     TOTAL,
     () => finish(false, t3(lang, "l3FailTime").replace("{code}", code)),
-    phase === "type",
+    phase === "type" && !paused,
     0,
     boost,
   );
@@ -48,7 +53,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstR
   const pressRef = useRef(null);
   useEffect(() => {
     const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (pausedRef.current || e.metaKey || e.ctrlKey || e.altKey) return;
       if (/^[0-9]$/.test(e.key)) pressRef.current?.(e.key);
       else if (e.key === "Backspace") setEntry((v) => v.slice(0, -1));
     };
@@ -57,7 +62,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstR
   }, []);
 
   const press = (digit) => {
-    if (doneRef.current || phase !== "type") return;
+    if (paused || doneRef.current || phase !== "type") return;
     const next = (entry + digit).slice(0, LENGTH);
     setEntry(next);
     if (next.length === LENGTH) {
