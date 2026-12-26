@@ -12,10 +12,12 @@ import {
   findProfile,
   submitTournament,
   updateProfile,
+  restoreProfileSnapshot,
 } from "@/lib/profileApi";
 import { isoWeekKey } from "@/lib/week";
 import { saveRun } from "@/lib/leaderboard";
 import { REWARDED_DAILY_CAP } from "@/lib/rewardedAds";
+import { saveAccountSnapshot } from "@/lib/account";
 
 const ProfileContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -399,13 +401,21 @@ export function ProfileProvider({ children }) {
     } catch {
       /* storage unavailable */
     }
+    try{ const {deleteAccount}=await import("@/lib/account"); if(cur.email) deleteAccount(cur.email);
+      window.localStorage.removeItem("imp10_account"); window.localStorage.removeItem("imp10_marketing_opt_in"); }catch{}
     ref.current = null;
     setProfile(null);
     return true;
   }, []);
 
+  useEffect(()=>{ if(profile?.registered&&profile?.email){ try{saveAccountSnapshot(profile.email,{nickname:profile.nickname,optIn:!!profile.marketing_opt_in,profile});}catch{} } },[profile]);
+  const restoreAccount = useCallback(async (snapshot)=>{
+    const p=await restoreProfileSnapshot(snapshot);
+    if(p){ window.localStorage.setItem(NICK_KEY,p.nickname); ref.current=p; setProfile(p); }
+    return p;
+  },[]);
   const value = {
-    profile,
+    profile, restoreAccount,
     ready,
     startProfile,
     deleteProfile,

@@ -76,3 +76,9 @@ export async function fetchTournament(weekKey) {
   return readStore("tournament", []).filter((r) => r.week_key === weekKey).sort((a, b) => b.score - a.score).slice(0, 100);
 }
 export async function fetchHallOfFame() { return readStore("hall_of_fame", []); }
+
+export async function restoreProfileSnapshot(snapshot){
+  if(!snapshot?.nickname) return null;
+  const all=profiles(); all[snapshot.nickname]={...defaultProfile(snapshot.nickname),...snapshot};
+  writeStore("profiles",all); return all[snapshot.nickname];
+}

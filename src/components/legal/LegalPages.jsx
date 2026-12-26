@@ -1,0 +1,73 @@
+
+import { useState } from "react";
+const CONTACT="skillbox@muse.ai"; const UPDATED="26 December 2026";
+// Truthful legal pages based on the actual code/services. English primary, Hebrew summary toggle.
+// Not a claim of legal approval — owner should have them reviewed before ads/payments.
+const PAGES={
+privacy:{en:{title:"PRIVACY POLICY",sections:[
+["The short version","IMPOSSIBLE 10 is a free game. You can play as a guest. If you register, we use your email to send a sign-in code and a thank-you email, unlock the tournament and a 10% shop discount, and save your progress. We never sell your data."],
+["What we collect","• Registration: nickname and email address. No password is asked for or stored — sign-in uses a 6-digit email code (stored only as a one-way hash, expires in 10 minutes, limited attempts).\n• Game progress: best level/score, coins, gems, skins/frames/effects, streak, achievements, missions, tournament score.\n• Preferences: marketing opt-in (only if you tick it), cookie-consent choice, sound/animation settings.\n• Technical: our host (GitHub Pages) and email form provider (FormSubmit) may process IP address, browser/device data and timestamps in their server logs to deliver the site/email and prevent abuse. We do not run our own analytics or tracking pixels."],
+["Where data is stored","Currently your account snapshot and progress are stored in your browser's local storage on your device, keyed to your email, so signing in on the same device restores them. Registration/code emails are processed by FormSubmit and delivered to the owner's mailbox (skillbox@muse.ai) as a notification. If a cloud backend is connected later, this policy will be updated before it is used."],
+["Third parties","GitHub (GitHub Pages hosting), FormSubmit (registration/code email delivery). Future: Google AdSense may be added for ads — see Cookies. No ads are active now, and no data is shared with advertisers today. We do not sell or rent personal data."],
+["Security","The site is served over HTTPS. No passwords exist to leak. Verification codes are hashed, expire quickly and are attempt-limited. Only collect what the game needs. No system is 100% secure; report issues to "+CONTACT+"."],
+["Your rights","You may request access, correction or deletion of your data, and withdraw marketing consent, by emailing "+CONTACT+". You can also delete everything yourself in Settings → Delete my data. Clearing browser data removes local storage."],
+["Children","Not directed at children under 13. If you are under your country's age of digital consent, ask a parent/guardian before registering."],
+["Future advertising","If Google AdSense is enabled later, Google and partners may use advertising cookies/identifiers to serve and measure ads, subject to your cookie consent where required. This page and the Cookie Policy will describe it before ads go live."],
+["Changes & contact","Changes are posted here with a new date. Questions: "+CONTACT+"."]]},
+he:{title:"מדיניות פרטיות (תקציר)",sections:[["בקצרה","המשחק חינמי. בהרשמה נשמרים כינוי ואימייל, בלי סיסמה — כניסה בקוד למייל. ההתקדמות נשמרת בדפדפן במכשיר. האתר מאוחסן ב-GitHub Pages, מיילי הרשמה/קוד עוברים דרך FormSubmit. לא מוכרים מידע. למחיקה: הגדרות ← Delete my data, או "+CONTACT+". פרסומות עתידיות (AdSense) יופעלו רק אחרי עדכון מדיניות והסכמת עוגיות."]]}},
+terms:{en:{title:"TERMS OF SERVICE",sections:[
+["The game","IMPOSSIBLE 10 is a free skill game: 10 trap levels, unlimited tries, virtual coins/gems/items with no cash value. Guests may play; registered players may enter the weekly tournament."],
+["Accounts","Register with a valid email and nickname. Sign-in is by email code — keep your email secure and never share codes. You are responsible for activity under your account. One person, one tournament identity."],
+["Fair play","No cheating, bots, scripts, exploiting bugs, manipulating scores/storage, impersonation, harassment, hate speech, spam or illegal content. We may remove scores, prizes or accounts that break these rules."],
+["Virtual items & prizes","Coins, gems, skins and prizes are in-game only, have no monetary value, cannot be exchanged for cash, and may be adjusted for balance/fairness. Tournament prizes are as described in-game."],
+["Intellectual property","The game, name, art, text and code are owned by the operator or licensors. You may play and share links/screenshots; you may not copy, resell or rebrand the game."],
+["Suspension","We may suspend or delete accounts that violate these terms, abuse systems, or create legal/security risk."],
+["Liability","The game is provided 'as is' without warranties, to the extent permitted by law. We are not liable for indirect losses, lost progress due to device/browser clearing, or third-party service outages. Nothing limits liability that cannot be limited by law."],
+["Changes & contact","Terms may change; the current version is posted here. Contact: "+CONTACT+"."]]},
+he:{title:"תנאי שימוש (תקציר)",sections:[["כללים","משחק חינמי, מטבעות וירטואליים בלי ערך כספי. אסור לרמות, להשתמש בבוטים/באגים, להטריד או להתחזות. חשבון שמפר כללים עלול להיחסם/להימחק. ליצירת קשר: "+CONTACT+"."]]}},
+cookies:{en:{title:"COOKIE POLICY",sections:[
+["What we use today","No advertising or tracking cookies are active today. The game uses browser local storage (similar technology) for essentials: nickname/profile, progress, account snapshot, sign-in code hash, discount timer, settings and your cookie-consent choice."],
+["Essential storage","Without this storage the game cannot save progress or sign you in. It stays on your device until you delete your data or clear browser data."],
+["Future advertising cookies","If Google AdSense is added later, Google/partners may set advertising cookies and use ad identifiers to serve, personalize (where consented) and measure ads. They will only be used after consent where the law requires it, via the consent banner."],
+["Your choices","Use the consent banner (Accept / Decline) — declining keeps ads off. You can change your choice by clearing site data, and delete game data in Settings. Browser settings can block cookies/storage, but progress/sign-in may stop working."],
+["Contact","Questions: "+CONTACT+"."]]},
+he:{title:"מדיניות עוגיות (תקציר)",sections:[["היום","אין עוגיות פרסום/מעקב. יש אחסון מקומי הכרחי להתקדמות וכניסה. פרסומות עתידיות רק עם הסכמה בבאנר. שאלות: "+CONTACT+"."]]}},
+deletion:{en:{title:"DELETE ACCOUNT & DATA",sections:[
+["Delete it yourself (fastest)","Open Settings → Delete my data → tap again to confirm. This deletes your profile, progress, coins/gems/items, account snapshot and sign-in data from this device and signs you out."],
+["Request by email","Email "+CONTACT+" from your registered address with subject 'Delete my IMPOSSIBLE 10 data'. We will confirm and delete owner-held registration records (e.g. notification emails) without undue delay, subject to legal retention duties."],
+["What is deleted","Nickname, email registration record, progress/scores, virtual items, streak/achievements, marketing opt-in. Tournament/leaderboard entries tied to your nickname are removed from this device's records."],
+["What may remain briefly","Host/email-provider server logs (e.g. IP/timestamps) are controlled by GitHub/FormSubmit under their policies and deleted on their schedules. Backups of code (GitHub) contain no player passwords."],
+["After deletion","You may play again as a guest or register fresh. Deleted progress cannot be restored."]]},
+he:{title:"מחיקת חשבון ומידע (תקציר)",sections:[["מחיקה","הגדרות ← Delete my data, או מייל ל-"+CONTACT+" מהכתובת הרשומה. המחיקה מסירה פרופיל, התקדמות וחשבון מהמכשיר."]]}},
+contact:{en:{title:"CONTACT & REPORT",sections:[
+["Contact","Email: "+CONTACT+" — questions, privacy/data requests, account deletion, bug reports, cheating reports, copyright or safety concerns."],
+["Report a problem","Include: your nickname, device/browser, what happened, level/screen, and a screenshot if possible. Never send passwords or sign-in codes — we will never ask for them."],
+["Response","We read reports and fix real issues. No business postal address is published; email is the contact channel."]]},
+he:{title:"יצירת קשר (תקציר)",sections:[["מייל",CONTACT+" — שאלות, מחיקת מידע, באגים ודיווחים. לא לשלוח סיסמאות/קודים."]]}},
+};
+export function LegalPage({page}){
+  const [lang,setLang]=useState("en"); const d=PAGES[page][lang]||PAGES[page].en;
+  return <article dir={lang==="he"?"rtl":"ltr"} className="pb-6 text-[13px] leading-relaxed text-white/65">
+    <header className="text-center"><p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">Legal · {UPDATED}</p>
+    <h1 className="font-heading mt-1 text-2xl text-white">{d.title}</h1>
+    <div className="mt-3 flex justify-center gap-2">
+      <button onClick={()=>setLang("en")} className={"rounded-full px-4 py-1.5 text-xs font-bold "+(lang==="en"?"bg-emerald-400 text-black":"bg-white/10 text-white/70")}>English</button>
+      <button onClick={()=>setLang("he")} className={"rounded-full px-4 py-1.5 text-xs font-bold "+(lang==="he"?"bg-emerald-400 text-black":"bg-white/10 text-white/70")}>עברית</button>
+    </div></header>
+    {d.sections.map(([t,b])=><section key={t} className="mt-5"><h2 className="font-heading text-sm uppercase tracking-[0.14em] text-white">{t}</h2>
+      {b.split("\n").map((line,i)=><p key={i} className="mt-1.5 whitespace-pre-line">{line}</p>)}</section>)}
+    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] text-white/40">Contact: {CONTACT}</p>
+  </article>;
+}
+export function CookieConsent(){
+  const [choice,setChoice]=useState(()=>{try{return localStorage.getItem("imp10_cookie_consent")}catch{return "x"}});
+  if(choice) return null;
+  const pick=v=>{try{localStorage.setItem("imp10_cookie_consent",v)}catch{} setChoice(v);};
+  return <div className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-white/15 bg-[#17102b]/95 p-4 shadow-2xl backdrop-blur">
+    <p className="text-sm font-bold text-white">🍪 Cookies & privacy</p>
+    <p className="mt-1 text-xs leading-relaxed text-white/60">We use essential local storage to save progress and sign you in. No ads or tracking cookies are active now. If ads are added later, they will only run with your consent. <a href="#/cookies" className="text-emerald-300 underline">Cookie Policy</a></p>
+    <div className="mt-3 flex gap-2">
+      <button onClick={()=>pick("accepted")} className="h-10 flex-1 rounded-xl bg-emerald-400 text-sm font-bold text-black">Accept</button>
+      <button onClick={()=>pick("declined")} className="h-10 flex-1 rounded-xl bg-white/10 text-sm font-bold text-white">Decline ads</button>
+    </div></div>;
+}

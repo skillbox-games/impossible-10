@@ -5,6 +5,7 @@ import { Starfield } from "@/components/layout/Starfield";
 import { useProfile } from "@/lib/ProfileContext";
 import { frameClass } from "@/lib/economy";
 import { cn } from "@/lib/utils";
+import { CookieConsent } from "@/components/legal/LegalPages";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
@@ -63,7 +64,19 @@ export function AppShell({ children }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-4 pb-28 pt-5">{children}</main>
+      <main className="mx-auto w-full max-w-md px-4 pb-28 pt-5">{children}
+        <footer className="mt-10 border-t border-white/10 pt-4 text-center text-[11px] leading-loose text-white/40">
+          <div className="flex flex-wrap justify-center gap-x-3">
+            <Link to="/privacy" className="hover:text-emerald-300">Privacy</Link>
+            <Link to="/terms" className="hover:text-emerald-300">Terms</Link>
+            <Link to="/cookies" className="hover:text-emerald-300">Cookies</Link>
+            <Link to="/deletion" className="hover:text-emerald-300">Delete account</Link>
+            <Link to="/contact" className="hover:text-emerald-300">Contact</Link>
+          </div>
+          <p>IMPOSSIBLE 10 · v3.0 · skillbox@muse.ai</p>
+        </footer>
+      </main>
+      <CookieConsent />
 
       <nav
         className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-white/10 bg-[#0a0714]/92 backdrop-blur-xl"
