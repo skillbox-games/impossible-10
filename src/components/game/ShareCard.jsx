@@ -104,6 +104,24 @@ export function ShareCard({ open, onClose, data }) {
   };
 
   const share = async () => {
+    // Prefer sharing the card IMAGE itself (WhatsApp/TikTok-ready) when
+    // the device supports file sharing; text share is the fallback.
+    const canvas = canvasRef.current;
+    if (canvas && typeof navigator !== "undefined" && navigator.canShare) {
+      try {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (blob) {
+          const file = new File([blob], `traptown10-level-${data.level}.png`, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], text: resultShareText(data) });
+            return;
+          }
+        }
+      } catch (err) {
+        if (err?.name === "AbortError") return;
+        // fall through to text share
+      }
+    }
     const res = await shareResult(resultShareText(data));
     if (res.method === "native") return;
     setNote(res.ok ? t3(lang, "copied") : t3(lang, "copyFailed"));
