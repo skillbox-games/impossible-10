@@ -83,7 +83,7 @@ export function FailScreen({
             />
           ))}
         </div>
-        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-white/35">
+        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-white/70">
           {lives === 1 ? t3(lang, "heartsLeft1") : t3(lang, "heartsLeftN").replace("{n}", lives)}
         </p>
 
@@ -119,13 +119,13 @@ export function FailScreen({
                   "flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold uppercase tracking-wider transition-all active:scale-95",
                   canSkip && !busy
                     ? "border border-amber-400/50 bg-amber-400/10 text-amber-300"
-                    : "border border-white/10 bg-white/5 text-white/25",
+                    : "border border-white/10 bg-white/5 text-white/55",
                 )}
               >
                 <SkipForward className="h-4 w-4" />
                 {t3(lang, "skipLevel")} · {freeSkips > 0 ? t(lang, "freeBadge") : skipTokens > 0 ? t3(lang, "oneToken") : `${skipPrice} 🪙`}
               </button>
-              <p className="mt-1.5 text-xs text-white/30">
+              <p className="mt-1.5 text-xs text-white/70">
                 {skipsLeft === 1 ? t3(lang, "skipsLeft1") : t3(lang, "skipsLeftN").replace("{n}", skipsLeft)}
               </p>
             </>

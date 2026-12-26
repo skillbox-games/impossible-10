@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { t, useLang } from "@/lib/i18n";
 import { CardsSection } from "@/components/game/BattleCards";
-import { Mascot } from "@/components/game/Mascot";
 
 export const Route = createFileRoute("/_app/cards")({
   head: () => ({ meta: [{ title: "Battle Cards — TRAP TOWN 10" }] }),
@@ -19,7 +18,6 @@ function CardsPage() {
           {t(lang, "cards_rarer")}
         </p>
       </header>
-      <div className="mt-4"><Mascot mood="shop" message={t(lang, "cards_mascot")} /></div>
       <div className="mt-5"><CardsSection /></div>
     </div>
   );

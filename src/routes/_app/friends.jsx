@@ -302,12 +302,12 @@ function FriendsPage() {
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-24 pt-4 sm:max-w-xl lg:max-w-2xl">
       <h1 className="font-heading text-outline text-center text-4xl font-extrabold text-white">{t2(lang, "battleArena")}</h1>
-      <p className="mt-1 text-center text-sm text-white/50">{t2(lang, "battleSub")}</p>
+      <p className="mt-1 text-center text-sm text-white/75">{t2(lang, "battleSub")}</p>
 
       {incoming && (
         <section className="mt-5 rounded-3xl border-2 border-rose-400/60 bg-rose-400/10 p-4 text-center">
           <p className="flex items-center justify-center gap-1.5 text-lg font-black text-white">{t2(lang, "challengesYou", { name: incoming.from })}<VerifiedBadge show={isVerified(incoming.from)} /></p>
-          <p className="text-sm text-white/60">{t2(lang, "beatPayWin", { a: incoming.target, b: incoming.stake, c: incoming.stake * 2 })}</p>
+          <p className="text-sm text-white/80">{t2(lang, "beatPayWin", { a: incoming.target, b: incoming.stake, c: incoming.stake * 2 })}</p>
           <button onClick={() => acceptChallenge(incoming)}
             className="mt-3 w-full rounded-2xl bg-rose-500 py-3 text-lg font-black text-white active:scale-95">{t2(lang, "acceptPlay")}</button>
         </section>
@@ -355,12 +355,12 @@ function FriendsPage() {
 
       <section className="panel-dark mt-5 p-4">
         <h2 className="font-heading text-xl font-extrabold text-white text-outline-sm">{t2(lang, "friendBattle")}</h2>
-        <p className="mt-1 text-sm text-white/55">{t2(lang, "friendBattleDesc")}</p>
+        <p className="mt-1 text-sm text-white/75">{t2(lang, "friendBattleDesc")}</p>
         <div className="mt-3 flex gap-2">
           {STAKES.map((s) => (
             <button key={s} onClick={() => setStake(s)}
               className={cn("flex-1 rounded-xl border py-2 font-black active:scale-95",
-                stake === s ? "border-amber-300 bg-amber-300/20 text-amber-200" : "border-white/15 text-white/60")}>{s} 🪙</button>
+                stake === s ? "border-amber-300 bg-amber-300/20 text-amber-200" : "border-white/15 text-white/80")}>{s} 🪙</button>
           ))}
         </div>
         <button onClick={createChallenge} className="mt-3 w-full rounded-2xl bg-amber-400 py-3 text-lg font-black text-black active:scale-95">
@@ -380,31 +380,31 @@ function FriendsPage() {
           <>
             <div className="mt-3 flex gap-2">
               <input value={groupName} maxLength={24} onChange={(e) => setGroupName(e.target.value)} placeholder={t2(lang, "groupNamePh")}
-                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-white placeholder:text-white/30" />
+                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-white placeholder:text-white/80" />
               <button onClick={createGroup} className="rounded-xl bg-emerald-400 px-4 font-black text-black active:scale-95">{t2(lang, "create")}</button>
             </div>
             <div className="mt-2 flex gap-2">
               <input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder={t2(lang, "groupCodePh")}
-                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 uppercase text-white placeholder:text-white/30" />
+                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 uppercase text-white placeholder:text-white/80" />
               <button onClick={joinGroup} className="rounded-xl bg-cyan-400 px-4 font-black text-black active:scale-95">{t2(lang, "join")}</button>
             </div>
           </>
         ) : (
           <>
-            <p className="mt-1 text-lg font-black text-white">{group.emoji} {group.name} <span className="text-sm text-white/40">{group.code}</span></p>
+            <p className="mt-1 text-lg font-black text-white">{group.emoji} {group.name} <span className="text-sm text-white/70">{group.code}</span></p>
             <button className="text-sm font-bold text-cyan-300" onClick={() => copy(groupLink(group), t2(lang, "inviteCopied"))}>{t2(lang, "copyInviteLink")}</button>
             <div className="mt-3 space-y-1.5">
               {members.map((m, i) => (
                 <div key={m.nickname} className="flex justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
                   <span className="inline-flex items-center gap-1 font-bold text-white">{i === 0 ? "👑 " : `${i + 1}. `}{m.nickname}<VerifiedBadge show={isVerified(m.nickname)} /></span>
-                  <span className="text-white/55">{t2(lang, "ptsDonated", { a: m.score || 0, b: m.donated || 0 })}</span>
+                  <span className="text-white/75">{t2(lang, "ptsDonated", { a: m.score || 0, b: m.donated || 0 })}</span>
                 </div>
               ))}
             </div>
             <div className="mt-3 rounded-2xl border-2 border-white/30 bg-black/25 p-3">
               <p className="font-heading font-extrabold text-white text-outline-sm">{t2(lang, "groupChat")}</p>
               <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto" aria-live="polite">
-                {chatMsgs.length === 0 && <p className="text-sm font-semibold text-white/55">{t2(lang, "sayHi")}</p>}
+                {chatMsgs.length === 0 && <p className="text-sm font-semibold text-white/75">{t2(lang, "sayHi")}</p>}
                 {chatMsgs.slice(-20).map((m, i) => (
                   <p key={i} className="text-sm text-white/90"><b className="inline-flex items-center gap-1 text-amber-200">{m.nickname}<VerifiedBadge show={isVerified(m.nickname)} />:</b> {m.body}</p>
                 ))}
@@ -413,7 +413,7 @@ function FriendsPage() {
                 <input value={chatText} onChange={(e) => setChatText(e.target.value.slice(0, 200))}
                   onKeyDown={(e) => { if (e.key === "Enter") document.getElementById("group-chat-send")?.click(); }}
                   placeholder={t2(lang, "msgGroupPh")} aria-label={t2(lang, "groupChatMsg")}
-                  className="min-w-0 flex-1 rounded-xl border border-white/25 bg-white/[0.06] px-3 py-2 text-white placeholder:text-white/35" />
+                  className="min-w-0 flex-1 rounded-xl border border-white/25 bg-white/[0.06] px-3 py-2 text-white placeholder:text-white/80" />
                 <button id="group-chat-send" className="btn-3d btn-blue px-4 py-2"
                   onClick={async () => {
                     const raw = chatText.trim(); if (!raw || !profile) return;
@@ -462,7 +462,7 @@ function FriendsPage() {
                 </div>
               );
             })()}
-            <p className="mt-3 text-sm text-white/60">{t2(lang, "groupBankLine", { n: group.bank || 0 })}</p>
+            <p className="mt-3 text-sm text-white/80">{t2(lang, "groupBankLine", { n: group.bank || 0 })}</p>
             <div className="mt-2 flex gap-2">
               {[50, 100, 250].map((a) => (
                 <button key={a} onClick={() => donate(a)} className="flex-1 rounded-xl border border-amber-300/40 py-2 font-black text-amber-200 active:scale-95">{t2(lang, "donateN", { n: a })}</button>

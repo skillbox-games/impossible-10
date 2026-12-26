@@ -36,7 +36,7 @@ function HowToPlayPage() {
       </Panel>
 
       <section className="mt-6">
-        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">
+        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/70">
           {t2(lang, "traps10")}
         </h2>
         <div className="mt-2">
@@ -45,7 +45,7 @@ function HowToPlayPage() {
       </section>
 
       <section className="mt-6">
-        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">
+        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/70">
           {t2(lang, "powerUps")}
         </h2>
         <div className="mt-2 grid gap-2">
@@ -57,7 +57,7 @@ function HowToPlayPage() {
               <span className="text-xl">{p.icon}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-white">{t2(lang, "pu_" + p.id + "_name")}</p>
-                <p className="text-sm text-white/45">{t2(lang, "pu_" + p.id + "_desc")}</p>
+                <p className="text-sm text-white/70">{t2(lang, "pu_" + p.id + "_desc")}</p>
               </div>
             </div>
           ))}
@@ -65,7 +65,7 @@ function HowToPlayPage() {
             <span className="text-xl">⏭</span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white">{t2(lang, "skippingRules")}</p>
-              <p className="text-sm text-white/45">{t2(lang, "skippingDesc")}</p>
+              <p className="text-sm text-white/70">{t2(lang, "skippingDesc")}</p>
             </div>
           </div>
         </div>
@@ -82,15 +82,15 @@ function HowToPlayPage() {
       </section>
 
       <section className="mt-6">
-        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">
+        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/70">
           {t2(lang, "fairPlay")}
         </h2>
         <Panel className="mt-2">
-          <p className="text-[12px] leading-relaxed text-white/55">{t2(lang, "fairPlayDesc")}</p>
+          <p className="text-[12px] leading-relaxed text-white/75">{t2(lang, "fairPlayDesc")}</p>
         </Panel>
       </section>
 
-      <p className="mt-4 text-center text-sm text-white/35">{t2(lang, "freeForeverNote")}</p>
+      <p className="mt-4 text-center text-sm text-white/70">{t2(lang, "freeForeverNote")}</p>
 
       <NeonButton as={Link} to="/play" size="lg" className="mt-4 w-full">
         {t2(lang, "letsGo")}

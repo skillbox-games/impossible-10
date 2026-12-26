@@ -78,7 +78,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
 
   return (
     <LevelFrame prompt={t3(lang, "catchStars")} sub={t3(lang, "l5Sub").replace("{n}", NEED)}>
-      <div className="mb-2 flex shrink-0 items-center justify-between text-base font-bold uppercase tracking-wider text-white/60">
+      <div className="mb-2 flex shrink-0 items-center justify-between text-base font-bold uppercase tracking-wider text-white/80">
         <span>⭐ {caught} / {NEED}</span>
       </div>
       <TimerBar timer={timer} className="mb-3" />

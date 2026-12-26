@@ -6,7 +6,12 @@ import { useProfile } from "@/lib/ProfileContext";
 import { playTone } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
+import { t4 } from "@/lib/i18n4";
 import { discountedPrice, isDiscountActive } from "@/lib/discount";
+
+// Rarity chip ink: every rarity colour is pale, so white text on it was
+// unreadable — dark ink on the pale chip instead.
+const RARITY_INK = { common: "#334155", rare: "#082f49", epic: "#3b0764", legendary: "#451a03", mythic: "#164e63" };
 
 // Original booster-style card: rarity frame, art window, power stars, count badge.
 export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) {
@@ -16,13 +21,14 @@ export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) 
   const r = RARITIES[card.rarity];
   return (
     <button onClick={onClick} disabled={!onClick}
-      className={cn("card-shine relative flex w-full flex-col rounded-[20px] p-[5px] text-center transition-transform",
+      aria-label={`${tr("card_" + card.id, card.name)}: ${tr("cardDesc_" + card.id, card.desc)}${locked ? " · " + t4(lang, "cards_locked") : ""}`}
+      className={cn("card-shine relative flex h-full w-full flex-col rounded-[20px] p-[5px] text-center transition-transform",
         onClick && "active:scale-95", equipped && "ring-4 ring-emerald-300")}
       style={{ background: r.frame, boxShadow: `0 6px 0 rgba(0,0,0,.35), 0 0 ${small ? 12 : 26}px ${r.glow}` }}>
       <span className="flex flex-1 flex-col rounded-[16px] bg-[#1e1b4b]/95 px-1.5 pb-2 pt-1.5">
         <span className="flex items-center justify-between gap-1">
-          <span className="rounded-full px-1.5 py-px text-[9px] font-black uppercase tracking-wide text-white"
-            style={{ background: r.color, textShadow: "0 1px 2px rgba(0,0,0,.5)" }}>{tr("rarity_" + card.rarity, r.label)}</span>
+          <span className="rounded-full px-1.5 py-px text-[9px] font-black uppercase tracking-wide"
+            style={{ background: r.color, color: RARITY_INK[card.rarity] }}>{tr("rarity_" + card.rarity, r.label)}</span>
           <span className="text-[10px] leading-none text-amber-300">{"★".repeat(r.stars)}</span>
         </span>
         <span className="relative mt-1 grid place-items-center overflow-hidden rounded-xl border-2 border-white/70"
@@ -34,9 +40,11 @@ export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) 
           </span>
         </span>
         <span className="font-heading mt-1.5 text-[13px] font-extrabold leading-tight text-white text-outline-sm">
-          {locked ? "???" : tr("card_" + card.id, card.name)}
+          {locked ? "🔒 " : ""}{tr("card_" + card.id, card.name)}
         </span>
-        {!small && <span className="mt-0.5 text-[11px] font-medium leading-snug text-white/75">{tr("cardDesc_" + card.id, card.desc)}</span>}
+        <span className={cn("mt-0.5 font-semibold leading-snug text-white/90", small ? "text-[10.5px]" : "text-[11.5px]")}>
+          {tr("cardDesc_" + card.id, card.desc)}
+        </span>
         <span className="mt-auto flex items-center justify-center gap-1 pt-1.5">
           {level > 0 && (
             <span className="flex gap-[3px]" aria-label={t(lang, "cards_levelAria").replace("{n}", level)}>
@@ -144,6 +152,10 @@ export function CardsSection() {
 
   return (
     <div>
+      {/* plain how-to: what cards do and how to use them, in one breath */}
+      <p className="panel-cartoon mb-4 px-4 py-3 text-center text-sm font-bold leading-snug text-indigo-950">
+        🎴 {t4(lang, "cards_how")}
+      </p>
       {/* equipped slots */}
       <div className="panel-dark p-4">
         <p className="font-heading text-center text-lg font-extrabold text-white text-outline-sm">
@@ -156,7 +168,7 @@ export function CardsSection() {
           ) : (
             <div key={i} className="grid min-h-[132px] place-items-center rounded-[20px] border-[3px] border-dashed border-white/40 bg-white/[0.06] text-center">
               <span className="text-3xl opacity-50">🎴</span>
-              <span className="px-1 text-[11px] font-bold text-white/60">{t(lang, "cards_emptySlot")}<br />{t(lang, "cards_tapBelow")}</span>
+              <span className="px-1 text-[11px] font-bold text-white/80">{t(lang, "cards_emptySlot")}<br />{t(lang, "cards_tapBelow")}</span>
             </div>
           ))}
         </div>
@@ -171,10 +183,10 @@ export function CardsSection() {
             style={{ background: ["linear-gradient(165deg,#38bdf8,#2563eb)", "linear-gradient(165deg,#c084fc,#7c3aed)", "linear-gradient(165deg,#fbbf24,#db2777 60%,#7c3aed)"][i] }}>
             <span className="block text-5xl drop-shadow-[0_4px_6px_rgba(0,0,0,.4)]">{p.emoji}</span>
             <span className="font-heading mt-1 block text-sm font-extrabold leading-tight text-white text-outline-sm">{tr("pack_" + p.id, p.name)}</span>
-            <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-white/85">{tr("packDesc_" + p.id, p.desc)}</span>
+            <span className="mt-0.5 block text-[11px] font-bold leading-snug text-white text-outline-sm">{tr("packDesc_" + p.id, p.desc)}</span>
             <span className="mt-2 inline-block rounded-full border-2 border-white bg-black/30 px-3 py-1 text-sm font-black text-white">
               {isDiscountActive(profile) && (
-                <span className="mr-1 text-white/55 line-through">{p.price.toLocaleString()}</span>
+                <span className="mr-1 text-white/75 line-through">{p.price.toLocaleString()}</span>
               )}
               {discountedPrice(p.price, profile).toLocaleString()} {p.currency === "gems" ? "💎" : "🪙"}
             </span>

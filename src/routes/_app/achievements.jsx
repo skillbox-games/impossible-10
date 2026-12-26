@@ -79,7 +79,7 @@ function AchievementsPage() {
                 className={cn("rounded-2xl border p-2 text-center",
                   ready ? "border-amber-200 bg-gradient-to-b from-amber-300 to-pink-500 text-white shadow-[0_4px_0_rgba(0,0,0,.35)] active:scale-95"
                     : claimed ? "border-emerald-400/40 bg-emerald-400/10 text-white/80"
-                    : "border-white/10 bg-white/[0.03] text-white/45")}>
+                    : "border-white/10 bg-white/[0.03] text-white/70")}>
                 <span className="block text-[11px] font-black uppercase">{t4(lang, "pass_tier", { n: tier.tier })}</span>
                 <span className="block text-sm font-extrabold">{tier.coins} 🪙{tier.gems ? ` +${tier.gems}💎` : ""}{tier.item ? " 🎁" : ""}</span>
                 <span className="block text-[11px] font-bold">{claimed ? t4(lang, "pass_claimed") : ready ? t4(lang, "pass_claim") : `${tier.xp} XP`}</span>
@@ -123,8 +123,8 @@ function AchievementsPage() {
             >
               <div className="text-2xl">{has ? "🏅" : "🔒"}</div>
               <p className="mt-1.5 text-xs font-bold text-white">{t2(lang, "ach_" + a.id + "_title")}</p>
-              <p className="mt-0.5 text-xs leading-snug text-white/40">{t2(lang, "ach_" + a.id + "_desc")}</p>
-              <p className="mt-1.5 text-sm font-bold uppercase tracking-wider text-white/30">
+              <p className="mt-0.5 text-xs leading-snug text-white/70">{t2(lang, "ach_" + a.id + "_desc")}</p>
+              <p className="mt-1.5 text-sm font-bold uppercase tracking-wider text-white/70">
                 {a.coins ? `+${a.coins}🪙 ` : ""}
                 {a.gems ? `+${a.gems}💎` : ""}
                 {!a.coins && !a.gems ? t2(lang, "badgeWord") : ""}
@@ -139,7 +139,7 @@ function AchievementsPage() {
                         has ? "bg-amber-300" : "bg-cyan-400")}
                         style={{ width: pct + "%" }} />
                     </div>
-                    <span className="text-[11px] font-bold tabular-nums text-white/45">
+                    <span className="text-[11px] font-bold tabular-nums text-white/70">
                       {t4(lang, "ach_progress", { a: val.toLocaleString("en-US"), b: a.target.toLocaleString("en-US") })}
                     </span>
                   </div>
@@ -151,7 +151,7 @@ function AchievementsPage() {
       </div>
 
       <section className="mt-6">
-        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">{t2(lang, "missions")}</h2>
+        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/70">{t2(lang, "missions")}</h2>
         <div className="mt-2 grid gap-2">
           {MISSIONS.map((m) => {
             const progress = missionProgress(profile, m);
@@ -163,7 +163,7 @@ function AchievementsPage() {
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white">{t2(lang, "mis_" + m.id + "_title")}</p>
-                    <p className="text-sm text-white/40">{t2(lang, "mis_" + m.id + "_desc")}</p>
+                    <p className="text-sm text-white/70">{t2(lang, "mis_" + m.id + "_desc")}</p>
                   </div>
                   <span className="shrink-0 text-xs font-bold text-amber-300">
                     {m.coins ? `+${m.coins}🪙` : ""} {m.gems ? `+${m.gems}💎` : ""}{" "}
@@ -177,7 +177,7 @@ function AchievementsPage() {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-12 text-right text-xs tabular-nums text-white/35">
+                  <span className="w-12 text-right text-xs tabular-nums text-white/70">
                     {progress}/{m.target}
                   </span>
                   <button
@@ -186,10 +186,10 @@ function AchievementsPage() {
                     className={cn(
                       "h-7 shrink-0 rounded-md px-2.5 text-sm font-bold uppercase tracking-wider",
                       claimed
-                        ? "bg-white/5 text-white/25"
+                        ? "bg-white/5 text-white/55"
                         : done
                           ? "bg-emerald-400 text-[#0a0714]"
-                          : "bg-white/5 text-white/25",
+                          : "bg-white/5 text-white/55",
                     )}
                   >
                     {claimed ? t2(lang, "claimed") : t2(lang, "claim")}

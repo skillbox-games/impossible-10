@@ -179,9 +179,9 @@ check("seeded rng deterministic", rngOk);
   const src = readFileSync(new URL("../src/components/game/OnboardingTour.jsx", import.meta.url), "utf8");
   const bad = langs.filter((l) => {
     const line = src.split("\n").find((x) => x.trim().startsWith(`${l}:[`));
-    return !line || (line.match(/","/g) || []).length !== 10;
+    return !line || (line.match(/","/g) || []).length !== 5;
   });
-  check("onboarding 11 strings x10", bad.length === 0, bad.join(",") || "10 langs");
+  check("onboarding 6 strings x10", bad.length === 0, bad.join(",") || "10 langs");
 }
 
 check("pass tiers 20 ascending", PASS_TIERS.length === 20

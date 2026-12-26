@@ -54,7 +54,7 @@ export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
           ))}
         </div>
         <button onClick={copy} className="btn-3d btn-blue mt-3 h-12 w-full text-lg">🔗 {s[2]}</button>
-        <button onClick={onClose} className="mt-2 w-full text-base font-bold text-indigo-900/60 underline">{s[4]}</button>
+        <button onClick={onClose} className="mt-2 w-full text-base font-bold text-indigo-900/80 underline">{s[4]}</button>
       </div>
     </div>
   );

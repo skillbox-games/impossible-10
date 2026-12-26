@@ -63,17 +63,17 @@ function RanksPage() {
       </header>
 
       <div className="mt-3 flex items-center justify-between">
-        <span className="text-xs uppercase tracking-[0.16em] text-white/30">{t2(lang, "top20")}</span>
+        <span className="text-xs uppercase tracking-[0.16em] text-white/70">{t2(lang, "top20")}</span>
         <button
           onClick={() => setNonce((n) => n + 1)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/40"
+          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/70"
         >
           <RefreshCw className="h-3 w-3" /> {t2(lang, "refresh")}
         </button>
       </div>
 
       <div className="mt-2 grid gap-1.5">
-        {status === "loading" && <p className="py-8 text-center text-xs text-white/35">{t2(lang, "loading")}</p>}
+        {status === "loading" && <p className="py-8 text-center text-xs text-white/70">{t2(lang, "loading")}</p>}
         {status === "error" && (
           <p className="py-8 text-center text-xs text-rose-300">{t2(lang, "boardError")}</p>
         )}
@@ -92,7 +92,7 @@ function RanksPage() {
                       : "border-white/10 bg-white/[0.03]",
                 )}
               >
-                <span className="w-6 shrink-0 text-center text-sm font-bold text-white/40">
+                <span className="w-6 shrink-0 text-center text-sm font-bold text-white/70">
                   {i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ function RanksPage() {
                     <span className="truncate">{e.nickname}</span>
                     {!e.isBot && <VerifiedBadge show={verifiedNicks.has((e.nickname || "").toLowerCase()) || Boolean(mine && profile?.user_id)} />}
                     {e.isBot && (
-                      <span className="shrink-0 rounded bg-white/10 px-1 text-[8px] font-bold uppercase tracking-wider text-white/40">
+                      <span className="shrink-0 rounded bg-white/10 px-1 text-[8px] font-bold uppercase tracking-wider text-white/70">
                         {t2(lang, "bot")}
                       </span>
                     )}
@@ -111,7 +111,7 @@ function RanksPage() {
                       </span>
                     )}
                   </p>
-                  <p className="text-xs text-white/30">
+                  <p className="text-xs text-white/70">
                     {e.isBot ? t2(lang, "simulatedRival") : e.mode === "daily" ? t2(lang, "dailyRun") : t2(lang, "classicRun")} · {t2(lang, "lvlN", { n: e.level })}
                   </p>
                 </div>
@@ -124,10 +124,10 @@ function RanksPage() {
       </div>
 
       <section className="mt-6">
-        <h2 className="flex items-center gap-1.5 font-heading text-xs uppercase tracking-[0.22em] text-white/45">
+        <h2 className="flex items-center gap-1.5 font-heading text-xs uppercase tracking-[0.22em] text-white/70">
           <Swords className="h-3.5 w-3.5" /> {t2(lang, "challengeBot")}
         </h2>
-        <p className="mt-1 text-sm text-white/35">
+        <p className="mt-1 text-sm text-white/70">
           {t2(lang, "challengeBotDesc")}
         </p>
         <div className="mt-2 grid gap-1.5">
@@ -139,7 +139,7 @@ function RanksPage() {
               <span className="text-lg">{bot.emoji}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-white">{bot.nickname}</p>
-                <p className="text-xs text-white/30">
+                <p className="text-xs text-white/70">
                   {t2(lang, "levelPts", { a: bot.level, b: Number(bot.score).toLocaleString("en-US") })}
                 </p>
               </div>

@@ -84,7 +84,7 @@ function SettingsPage() {
 
       <div className="panel-dark mt-4 p-4">
         <p className="flex items-center gap-1.5 text-sm font-bold text-white">{profile?.nickname || t2(lang, "noProfile")}<VerifiedBadge show={registered} /></p>
-        <p className="mt-1 text-sm text-white/40">
+        <p className="mt-1 text-sm text-white/70">
           {registered
             ? t2(lang, "progressSavedAccount")
             : t2(lang, "guestProfileDesc")}
@@ -108,7 +108,7 @@ function SettingsPage() {
             <p className="mt-2 truncate text-sm font-bold text-white">
               {profile?.email || user?.email || t2(lang, "registeredPlayer")}
             </p>
-            <p className="mt-1 text-sm text-white/45">
+            <p className="mt-1 text-sm text-white/70">
               {t2(lang, "tourneyUnlockedDesc")}
             </p>
             <button
@@ -151,7 +151,7 @@ function SettingsPage() {
           className="rounded-xl border border-cyan-400/30 bg-cyan-400/[0.08] px-4 py-3 text-left disabled:opacity-40"
         >
           <span className="block text-sm font-bold text-white">{t2(lang, "inviteFriend")}</span>
-          <span className="block text-sm text-white/45">
+          <span className="block text-sm text-white/70">
             {t2(lang, "inviteFriendDesc")}
           </span>
         </button>
@@ -160,32 +160,32 @@ function SettingsPage() {
           className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
         >
           <span className="block text-sm font-bold text-white">{t2(lang, "howToPlayTitle")}</span>
-          <span className="block text-sm text-white/45">{t2(lang, "howToPlayDesc")}</span>
+          <span className="block text-sm text-white/70">{t2(lang, "howToPlayDesc")}</span>
         </Link>
         <Link
           to="/achievements"
           className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
         >
           <span className="block text-sm font-bold text-white">{t2(lang, "badgesMissions")}</span>
-          <span className="block text-sm text-white/45">{t2(lang, "badgesDesc")}</span>
+          <span className="block text-sm text-white/70">{t2(lang, "badgesDesc")}</span>
         </Link>
         {!registered && !hasKnownAccount() && (
           <Link
             to="/register"
             className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
           >
-            <UserPlus className="h-4 w-4 shrink-0 text-white/50" />
+            <UserPlus className="h-4 w-4 shrink-0 text-white/75" />
             <span className="min-w-0">
               <span className="block text-sm font-bold text-white">{t2(lang, "registerFree")}</span>
-              <span className="block text-sm text-white/45">{t2(lang, "registerFreeDesc")}</span>
+              <span className="block text-sm text-white/70">{t2(lang, "registerFreeDesc")}</span>
             </span>
           </Link>
         )}
       </div>
 
       <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/35">{t2(lang, "payments")}</p>
-        <p className="mt-1 text-sm leading-relaxed text-white/45">{t2(lang, "paymentsDesc")}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/70">{t2(lang, "payments")}</p>
+        <p className="mt-1 text-sm leading-relaxed text-white/70">{t2(lang, "paymentsDesc")}</p>
       </div>
 
       <div className="mt-4 grid gap-2">
@@ -214,7 +214,7 @@ function SettingsPage() {
       >
         {confirmReset ? t2(lang, "tapAgainReset") : t2(lang, "resetProgress")}
       </button>
-      <p className="mt-2 text-center text-xs text-white/25">
+      <p className="mt-2 text-center text-xs text-white/75">
         {t2(lang, "resetDesc")}
       </p>
 
@@ -224,13 +224,13 @@ function SettingsPage() {
           "mt-4 flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-[12px] font-bold uppercase tracking-wider transition-colors",
           confirmDelete
             ? "border-rose-500 bg-rose-500/25 text-white"
-            : "border-white/10 bg-white/[0.03] text-white/45",
+            : "border-white/10 bg-white/[0.03] text-white/70",
         )}
       >
         <Trash2 className="h-4 w-4" />
         {confirmDelete ? t2(lang, "tapAgainDelete") : t2(lang, "deleteMyData")}
       </button>
-      <p className="mt-2 text-center text-xs text-white/25">
+      <p className="mt-2 text-center text-xs text-white/75">
         {t2(lang, "deleteDesc")}
       </p>
     </div>
@@ -241,7 +241,7 @@ function Mini({ label, value }) {
   return (
     <div className="rounded-lg border border-white/10 bg-black/20 py-2">
       <p className="font-heading text-sm text-white">{Number(value).toLocaleString("en-US")}</p>
-      <p className="text-sm uppercase tracking-[0.14em] text-white/30">{label}</p>
+      <p className="text-sm uppercase tracking-[0.14em] text-white/70">{label}</p>
     </div>
   );
 }
@@ -254,7 +254,7 @@ function Toggle({ label, desc, on, onClick }) {
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-white">{label}</p>
-        <p className="text-sm text-white/40">{desc}</p>
+        <p className="text-sm text-white/70">{desc}</p>
       </div>
       <span
         className={cn(

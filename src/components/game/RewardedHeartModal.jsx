@@ -57,7 +57,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
           <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-sm font-bold uppercase tracking-widest text-amber-300">
             {t3(lang, "ad")}
           </span>
-          <span className="text-xs font-bold uppercase tracking-wider text-white/40">
+          <span className="text-xs font-bold uppercase tracking-wider text-white/70">
             {rewardLabel} · {t3(lang, "leftToday").replace("{n}", remaining)}
           </span>
         </div>
@@ -70,7 +70,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
               <div key={slide} className="animate-pop-in relative">
                 <div className="animate-float text-6xl">{current.emoji}</div>
                 <p className="font-heading mt-4 text-2xl leading-tight text-white">{current.title}</p>
-                <p className="mt-2 text-sm text-white/55">{current.line}</p>
+                <p className="mt-2 text-sm text-white/75">{current.line}</p>
               </div>
               <div className="relative mt-6 flex gap-1.5">
                 {SLIDE_EMOJIS.map((_, i) => (
@@ -92,7 +92,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
             </div>
 
             <div className="border-t border-white/10 px-4 py-3">
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white/40">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white/70">
                 <span className="flex items-center gap-1">
                   <Play className="h-3 w-3" /> {t3(lang, "promoPlaying")}
                 </span>
@@ -104,7 +104,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <p className="mt-2 text-center text-xs text-white/30">
+              <p className="mt-2 text-center text-xs text-white/70">
                 {t3(lang, "cantSkip")}
               </p>
             </div>
@@ -113,7 +113,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
           <div className="px-6 py-10 text-center">
             <div className="animate-pop-in text-6xl">❤️</div>
             <p className="font-heading mt-4 text-2xl text-white">{t3(lang, "rewardAdded").replace("{x}", rewardLabel)}</p>
-            <p className="mt-1 text-sm text-white/50">
+            <p className="mt-1 text-sm text-white/75">
               {t3(lang, "moreToday").replace("{n}", remaining)}
             </p>
             <button
@@ -127,7 +127,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
           <div className="px-6 py-10 text-center">
             <div className="text-5xl">😐</div>
             <p className="font-heading mt-4 text-xl text-white">{t3(lang, "noHeart")}</p>
-            <p className="mt-1 text-sm text-white/50">
+            <p className="mt-1 text-sm text-white/75">
               {t3(lang, "hitLimit")}
             </p>
             <button
@@ -139,7 +139,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
           </div>
         )}
 
-        <p className="border-t border-white/10 px-4 py-2 text-center text-sm text-white/20">
+        <p className="border-t border-white/10 px-4 py-2 text-center text-sm text-white/75">
           {t3(lang, "adPromoNote")}
         </p>
       </div>

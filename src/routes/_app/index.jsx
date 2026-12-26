@@ -19,7 +19,7 @@ import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, randomGuestNick, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
 import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
-import { activeEvent, dailyQuests, nextPassTier } from "@/lib/economy";
+import { MISSIONS, activeEvent, dailyQuests, missionProgress, nextPassTier } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { t, useLang } from "@/lib/i18n";
 
@@ -136,119 +136,157 @@ function HomePage() {
     return above[0] || "top";
   })();
 
+  // Anything waiting to be claimed inside the collapsed rewards section?
+  // The header badge keeps it visible without unfolding the whole home.
+  const claimable = !profile || !today ? 0 : [
+    profile.last_daily_claim !== today.key,
+    dailyReady,
+    Array.from({ length: 20 }, (_, i) => i + 1).some(
+      (tier) => (profile.xp || 0) >= tier * 100 && !(profile.pass_claimed || []).includes(tier)),
+    ...dailyQuests(today.key).map((q) => {
+      const dq = profile.daily_quests?.date === today.key ? profile.daily_quests : null;
+      return (dq?.[q.metric] || 0) >= q.target && !(dq?.claimed || []).includes(q.id);
+    }),
+    ...MISSIONS.map((m) => missionProgress(profile, m) >= m.target
+      && !(profile.missions_claimed || []).includes(m.id)),
+  ].filter(Boolean).length;
+  const chipCls = "btn-3d relative h-14 flex-col !gap-0 px-1 text-sm leading-tight";
+
   return (
     <div>
       <WelcomeGate />
       <OnboardingTour />
       <HomePopups />
 
-      {/* logo */}
+      {/* logo + why play, in one glance */}
       <header className="relative text-center">
-        <div className="animate-wiggle inline-block rounded-full border-[3px] border-white bg-gradient-to-b from-amber-300 to-orange-500 px-4 py-1 shadow-[0_5px_0_#9a3412]">
+        <div className="animate-wiggle inline-block rounded-full border-[3px] border-white bg-gradient-to-b from-amber-400 to-orange-600 px-4 py-1 shadow-[0_5px_0_#9a3412]">
           <span className="font-heading text-sm font-extrabold tracking-wide text-white text-outline-sm">
             {t(lang, "home_only1")}
           </span>
         </div>
-        <h1 className="font-heading mt-2 leading-[0.82]">
-          <span className="block -rotate-2 bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-600 bg-clip-text text-[3.4rem] font-extrabold text-transparent drop-shadow-[0_4px_0_rgba(124,45,18,.9)] sm:text-7xl">
+        <h1 className="font-heading mt-1 leading-none">
+          <span className="inline-block -rotate-2 bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-600 bg-clip-text text-[2.7rem] font-extrabold text-transparent drop-shadow-[0_4px_0_rgba(124,45,18,.9)] sm:text-6xl">
             TRAP TOWN
-          </span>
-          <span className="mt-1 inline-block rotate-1 bg-gradient-to-b from-pink-300 via-pink-500 to-purple-700 bg-clip-text text-[4.2rem] font-extrabold text-transparent drop-shadow-[0_5px_0_rgba(76,29,149,.95)] sm:text-8xl">
+          </span>{" "}
+          <span className="inline-block rotate-2 bg-gradient-to-b from-pink-300 via-pink-500 to-purple-700 bg-clip-text text-[3.2rem] font-extrabold text-transparent drop-shadow-[0_5px_0_rgba(76,29,149,.95)] sm:text-7xl">
             10
           </span>
         </h1>
-        <p className="font-heading mt-1 text-base font-bold text-white text-outline-sm">
-          {t(lang, "tagline")}
+        <p className="mx-auto mt-2 max-w-md rounded-[24px] border-2 border-white/70 bg-indigo-950/65 px-4 py-1.5 text-sm font-black leading-snug text-white">
+          {t4(lang, "home_value")}
         </p>
       </header>
 
-      {/* hero: side icons + mascot */}
-      <section className="relative mt-4 flex items-start justify-between gap-1">
-        <div className="flex flex-col gap-2.5 pt-2">
-          <SideIcon emoji="🎡" label={t(lang, "wheel")} badge={wheelReady ? t(lang, "freeBadge") : null}
-            bg="linear-gradient(180deg,#f9a8d4,#db2777)" onClick={() => setWheel(true)} />
-          <SideIcon emoji="🎴" label={t(lang, "cards").toUpperCase()} badge={ownedCount > 0 ? ownedCount : t(lang, "newBadge")}
-            bg="linear-gradient(180deg,#c4b5fd,#7c3aed)" to="/cards" />
-          <SideIcon emoji="🛍️" label={t(lang, "shop").toUpperCase()}
-            bg="linear-gradient(180deg,#fcd34d,#d97706)" to="/shop" />
-        </div>
-
-        <div className="mascot-stage relative flex flex-1 flex-col items-center px-1">
-          <span className="sparkle absolute left-2 top-4 text-2xl">✨</span>
-          <span className="sparkle absolute right-2 top-14 text-xl" style={{animationDelay:".6s"}}>⭐</span>
-          <div className="rays pointer-events-none absolute top-2 h-56 w-56" />
-          <div className="animate-mascot relative grid h-36 w-36 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-sky-300 via-sky-400 to-blue-600 text-[84px] shadow-[0_10px_0_rgba(30,27,75,.55),0_24px_40px_rgba(0,0,0,.4)] sm:h-44 sm:w-44 sm:text-[104px]">
+      {/* mascot + one short line, kept small so PLAY stays the hero */}
+      <section className="relative mt-3 flex items-center justify-center gap-3">
+        <div className="mascot-stage relative shrink-0">
+          <div className="animate-mascot relative grid h-24 w-24 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-sky-400 via-sky-500 to-blue-700 text-[56px] shadow-[0_8px_0_rgba(30,27,75,.55),0_18px_30px_rgba(0,0,0,.4)] sm:h-28 sm:w-28 sm:text-[68px]">
             🦊
-            <span className="absolute -right-2 -top-2 rotate-12 text-4xl drop-shadow">👑</span>
+            <span className="absolute -right-2 -top-2 rotate-12 text-3xl drop-shadow">👑</span>
           </div>
-          <div className="panel-cartoon relative z-10 -mt-3 max-w-[260px] px-4 py-2 text-center">
+        </div>
+        <div className="min-w-0">
+          <div className="panel-cartoon max-w-[240px] px-3.5 py-2">
             <p className="text-sm font-bold leading-snug text-indigo-950">“{t(lang, lineKey)}”</p>
           </div>
           {profile && (profile.daily_streak || 0) > 0 && (
-            <span className="mt-2 rounded-full border-[2.5px] border-white bg-orange-500 px-3 py-0.5 text-sm font-black text-white shadow-[0_4px_0_#9a3412]">
+            <span className="mt-2 inline-block rounded-full border-[2.5px] border-white bg-orange-600 px-3 py-0.5 text-sm font-black text-white shadow-[0_4px_0_#9a3412]">
               {t(lang, "home_dayStreak").replace("{n}", profile.daily_streak)}
             </span>
           )}
-        </div>
-
-        <div className="flex flex-col gap-2.5 pt-2">
-          <SideIcon emoji="⚔️" label="1v1" badge="VS"
-            bg="linear-gradient(180deg,#fca5a5,#dc2626)" to="/friends" />
-          <SideIcon emoji="🏆" label={t(lang, "home_tourneyShort")}
-            bg="linear-gradient(180deg,#fde68a,#f59e0b)" to="/tournament" />
-          <SideIcon emoji="👑" label={t(lang, "ranks")}
-            bg="linear-gradient(180deg,#6ee7b7,#059669)" to="/leaderboard" />
         </div>
       </section>
 
       {/* nickname for guests */}
       {!profile && (
-        <div className="panel-cartoon mx-auto mt-5 max-w-sm p-4">
+        <div className="panel-cartoon mx-auto mt-4 max-w-sm p-3.5">
           <label htmlFor="nickname" className="font-heading block text-center text-lg font-extrabold text-indigo-950">
             👋 {t(lang, "nickname")}
           </label>
           <input
             id="nickname" value={nick} onChange={(e) => setNick(e.target.value)}
             maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="off"
-            className="mt-2 w-full rounded-2xl border-[3px] border-indigo-200 bg-white px-4 py-3 text-center text-lg font-bold text-indigo-950 placeholder:text-indigo-300 focus:border-pink-400 focus:outline-none"
+            className="mt-2 w-full rounded-2xl border-[3px] border-indigo-200 bg-white px-4 py-3 text-center text-lg font-bold text-indigo-950 placeholder:text-indigo-500 focus:border-pink-400 focus:outline-none"
           />
-          <p className="mt-1.5 text-center text-sm font-semibold text-indigo-900/60">
+          <p className="mt-1.5 text-center text-sm font-semibold text-indigo-900/80">
             {t(lang, "guest")}
           </p>
         </div>
       )}
 
-      {/* PLAY */}
-      <div className="mx-auto mt-5 max-w-sm">
+      {/* PLAY — the one clear hero action */}
+      <div className="mx-auto mt-4 max-w-sm">
         <button onClick={begin} disabled={busy || !ready}
           className="btn-3d btn-green animate-play h-[84px] w-full text-4xl">
           ▶ {t(lang, "play")}
         </button>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <button onClick={() => goPlay({ daily: today?.key || "" })}
-            className="btn-3d btn-orange relative h-14 text-lg">
+            className="btn-3d btn-orange relative h-12 text-base">
             <Flame className="h-5 w-5" /> {t(lang, "daily")}
             {dailyReady && <span className="badge-dot">!</span>}
           </button>
-          <Link to="/map" className="btn-3d btn-blue h-14 text-lg">
+          <Link to="/map" className="btn-3d btn-blue h-12 text-base">
             <MapIcon className="h-5 w-5" /> {t(lang, "map")} {profile?.current_map || 1}/10
           </Link>
         </div>
         <p className="mt-2 text-center text-sm font-bold text-white text-outline-sm">
           {t(lang, "home_unlimitedRetries")} · {today ? new Date().toLocaleDateString(lang, { month: "short", day: "numeric", year: "numeric" }) : t(lang, "home_today")}
         </p>
+        {/* how it works, in 3 short steps */}
+        <ol className="mt-3 grid grid-cols-3 gap-2">
+          {["home_step1", "home_step2", "home_step3"].map((k) => (
+            <li key={k} className="rounded-2xl border-2 border-white/60 bg-indigo-950/60 px-1.5 py-2 text-center text-xs font-black leading-tight text-white">
+              {t4(lang, k)}
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {/* free stuff: wheel / invite / ad coins (guests: cards / shop) */}
+      <div className="mx-auto mt-3 grid max-w-md grid-cols-3 gap-2.5">
+        <button onClick={() => setWheel(true)} className={`${chipCls} btn-purple`}>
+          <span>🎡 {t(lang, "wheel")}</span>
+          <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">{wheelReady ? t(lang, "freeBadge") : ""}</span>
+          {wheelReady && <span className="badge-dot">!</span>}
+        </button>
+        {profile ? (
+          <button onClick={() => setInvite(true)} className={`${chipCls} btn-pink`}>
+            <span>👥 {t(lang, "invite")}</span>
+            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">10,000 🪙</span>
+          </button>
+        ) : (
+          <Link to="/cards" className={`${chipCls} btn-pink`}>
+            <span>🎴 {t(lang, "cards")}</span>
+            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">{t(lang, "newBadge")}</span>
+          </Link>
+        )}
+        {profile ? (
+          <button onClick={() => setAd(true)} disabled={adLeft <= 0} className={`${chipCls} btn-gold`}>
+            <span>📺 +{AD_COIN_REWARD} 🪙</span>
+            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">{t(lang, "freeBadge")}</span>
+            {adLeft > 0 && <span className="badge-dot">{adLeft}</span>}
+          </button>
+        ) : (
+          <Link to="/shop" className={`${chipCls} btn-gold`}>
+            <span>🛍️ {t(lang, "shop")}</span>
+            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90" />
+          </Link>
+        )}
       </div>
 
       {activeEvent() && (
-        <div className="arena-banner mx-auto mt-5 max-w-md px-4 py-3 text-center" role="status">
+        <div className="arena-banner mx-auto mt-4 max-w-md px-4 py-3 text-center" role="status">
           <p className="font-heading relative text-xl font-extrabold text-white text-outline">
             {activeEvent().emoji} {activeEvent().id === "weekend" ? t(lang, "event_weekend") : activeEvent().name} — {activeEvent().id === "weekend" ? t(lang, "event_weekend_desc") : activeEvent().desc}
           </p>
         </div>
       )}
 
-      {/* battle modes */}
-      <section className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-2.5" aria-label={t(lang, "home_battleModes")}>
+      {/* secondary modes, collapsed so PLAY stays the focus */}
+      <Collapsible title={t4(lang, "home_morePlay")} badge={queueCount > 0 ? queueCount : null}>
+      <section className="grid grid-cols-3 gap-2.5" aria-label={t(lang, "home_battleModes")}>
         <Link to="/tournament" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#f59e0b,#db2777)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">🏆</span>
@@ -270,7 +308,7 @@ function HomePage() {
       </section>
 
       {rival && (
-        <Link to="/leaderboard" className="panel-dark mx-auto mt-4 flex max-w-md items-center gap-3 p-3.5">
+        <Link to="/leaderboard" className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/40 bg-black/25 p-3.5">
           <span className="text-3xl">{rival === "top" ? "👑" : "🎯"}</span>
           <span className="min-w-0 flex-1 text-sm font-black leading-snug text-white">
             {rival === "top"
@@ -285,7 +323,7 @@ function HomePage() {
         const next = TROPHY_ROAD.find((r) => (profile.trophies || 0) < r.at);
         if (!next) return null;
         return (
-          <Link to="/tournament" className="panel-dark mx-auto mt-4 flex max-w-md items-center gap-3 p-3.5">
+          <Link to="/tournament" className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/40 bg-black/25 p-3.5">
             <span className="text-3xl">🏆</span>
             <span className="min-w-0 flex-1">
               <span className="font-heading block font-extrabold text-white text-outline-sm">{t(lang, "home_nextTrophy").replace("{label}", next.label)}</span>
@@ -295,13 +333,15 @@ function HomePage() {
           </Link>
         );
       })()}
+      </Collapsible>
 
       {/* equipped cards */}
-      <section className="panel-dark mx-auto mt-5 max-w-md p-4">
+      <section className="panel-dark mx-auto mt-4 max-w-md p-4">
         <div className="flex items-center justify-between">
           <p className="font-heading text-lg font-extrabold text-white text-outline-sm">🎴 {t(lang, "battleCards")}</p>
           <Link to="/cards" className="btn-3d btn-pink px-4 py-1.5 text-sm">{t(lang, "openPacks")}</Link>
         </div>
+        <p className="mt-1 text-sm font-bold text-white/90">{t4(lang, "home_cardsHint")}</p>
         <div className="mx-auto mt-3 grid max-w-sm grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => equipped[i] ? (
             <Link key={equipped[i]} to="/cards" className="block">
@@ -309,7 +349,7 @@ function HomePage() {
             </Link>
           ) : (
             <Link key={i} to="/cards"
-              className="grid min-h-[132px] place-items-center rounded-[20px] border-[3px] border-dashed border-white/50 bg-white/[0.07] text-center active:scale-95">
+              className="grid min-h-[150px] place-items-center rounded-[20px] border-[3px] border-dashed border-white/50 bg-white/[0.07] text-center active:scale-95">
               <span className="animate-wiggle text-4xl">🎴</span>
               <span className="px-1 text-xs font-bold text-white/80">
                 {ownedCount > 0 ? t(lang, "home_tapEquip") : t(lang, "home_firstCard")}
@@ -327,7 +367,8 @@ function HomePage() {
             <Stat emoji="🎮" label={t(lang, "runs")} value={profile.games_played || 0} />
           </div>
 
-          <Link to="/achievements" className="panel-dark mx-auto mt-4 block max-w-md p-3">
+          <Collapsible title={t4(lang, "home_rewardsTitle")} badge={claimable > 0 ? claimable : null}>
+          <Link to="/achievements" className="block rounded-3xl border-2 border-white/40 bg-black/25 p-3">
             <span className="flex items-center justify-between text-sm font-black text-white">
               <span>{t4(lang, "pass_title")}</span>
               <span className="text-cyan-200">⭐ {t4(lang, "pass_xp", { n: profile.xp || 0 })}
@@ -351,18 +392,18 @@ function HomePage() {
             )}
           </Link>
 
-          <div className="mx-auto mt-4 max-w-md">
+          <div className="mt-3">
             <DailyChallengeCard profile={profile}
               onPlay={() => goPlay({ daily: today?.key || todayKey() })} />
           </div>
-          <div className="panel-dark mx-auto mt-4 max-w-md p-3">
+          <div className="mt-3">
             <DailyRewardCard profile={profile} onClaim={onClaimDaily} busy={busy} />
           </div>
-          <div className="panel-dark mx-auto mt-4 max-w-md p-3">
+          <div className="mt-3">
             <MissionsCard profile={profile} onClaim={onClaimMission} compact />
           </div>
 
-          <section className="panel-dark mx-auto mt-4 max-w-md p-4" aria-label={t(lang, "quests")}>
+          <section className="mt-3 rounded-3xl border-2 border-white/40 bg-black/25 p-4" aria-label={t(lang, "quests")}>
             <p className="font-heading text-lg font-extrabold text-white text-outline-sm">📜 {t(lang, "quests")}</p>
             <div className="mt-2 space-y-2">
               {dailyQuests(today?.key || "").map((q) => {
@@ -388,20 +429,11 @@ function HomePage() {
             </div>
           </section>
 
-          <div className="mx-auto mt-4 grid max-w-md grid-cols-2 gap-3">
-            <button onClick={() => setInvite(true)} className="btn-3d btn-purple h-14 text-base">
-              👥 {t(lang, "invite")} · 10,000 🪙
-            </button>
-            <button onClick={() => setAd(true)} disabled={adLeft <= 0}
-              className="btn-3d btn-gold relative h-14 text-base">
-              📺 +{AD_COIN_REWARD} 🪙 {t(lang, "freeBadge")}
-              {adLeft > 0 && <span className="badge-dot">{adLeft}</span>}
-            </button>
-          </div>
           <Link to="/achievements"
             className="mt-3 block text-center text-base font-bold text-white text-outline-sm">
             {t(lang, "home_allMissions")}
           </Link>
+          </Collapsible>
         </>
       )}
 
@@ -441,19 +473,25 @@ function HomePage() {
   );
 }
 
-function SideIcon({ emoji, label, badge, bg, to, onClick }) {
-  const inner = (
-    <>
-      <span className="text-[30px] leading-none drop-shadow-[0_3px_3px_rgba(0,0,0,.35)]">{emoji}</span>
-      <span>{label}</span>
-      {badge != null && <span className="badge-dot">{badge}</span>}
-    </>
+// Secondary home sections, collapsed by default: one clear header row
+// (with a badge when something inside needs attention), tap to unfold.
+function Collapsible({ title, badge, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="panel-dark mx-auto mt-4 max-w-md p-3.5">
+      <button onClick={() => setOpen(!open)} aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 text-start">
+        <span className="font-heading text-lg font-extrabold text-white text-outline-sm">{title}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          {badge != null && (
+            <span className="grid h-6 min-w-6 place-items-center rounded-full border-2 border-white bg-rose-500 px-1 text-xs font-black text-white">{badge}</span>
+          )}
+          <span aria-hidden="true" className={`text-2xl font-black leading-none text-white transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+        </span>
+      </button>
+      {open && <div className="mt-3">{children}</div>}
+    </section>
   );
-  const cls = "side-icon";
-  const style = { background: bg };
-  return to
-    ? <Link to={to} className={cls} style={style}>{inner}</Link>
-    : <button onClick={onClick} className={cls} style={style}>{inner}</button>;
 }
 
 function Stat({ emoji, label, value }) {
@@ -461,7 +499,7 @@ function Stat({ emoji, label, value }) {
     <div className="panel-cartoon px-2 py-2.5 text-center">
       <p className="text-xl leading-none">{emoji}</p>
       <p className="font-heading mt-1 text-xl font-extrabold leading-none text-indigo-950">{value}</p>
-      <p className="mt-0.5 text-xs font-bold uppercase tracking-wide text-indigo-900/55">{label}</p>
+      <p className="mt-0.5 text-xs font-bold uppercase tracking-wide text-indigo-900/80">{label}</p>
     </div>
   );
 }

@@ -54,7 +54,7 @@ export function LevelIntro({ level, breather = false, onSkip }) {
         className="btn-3d btn-pink relative mt-4 shrink-0 px-10 py-3 text-xl">
         {t(lang, "skip")}
       </button>
-      <p className="relative mt-2 hidden text-xs font-bold text-white/50 [@media(hover:hover)]:block">{t2(lang, "pressSpace")}</p>
+      <p className="relative mt-2 hidden text-xs font-bold text-white/75 [@media(hover:hover)]:block">{t2(lang, "pressSpace")}</p>
     </div>
   );
 }

@@ -501,11 +501,11 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={exitRun}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/50 active:scale-95"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/75 active:scale-95"
           >
             <X className="h-3 w-3" /> {t3(lang, "exit")}
           </button>
-          <span className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.16em] text-white/30">
+          <span className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.16em] text-white/70">
             {theme.icon} {t3(lang, "mapN").replace("{n}", map)} · {t3(lang, `mapName${map}`)} · {nick}{botTarget ? ` ${t3(lang, "vs")} ${botTarget.nickname}` : daily ? ` · ${t3(lang, "daily")}` : ""}
           </span>
         </div>

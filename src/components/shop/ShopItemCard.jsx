@@ -42,7 +42,7 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
               </span>
             )}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-white/45">{tr("itemDesc_" + item.id, item.desc)}</p>
+          <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-white/70">{tr("itemDesc_" + item.id, item.desc)}</p>
           <p className={cn("mt-1 text-sm font-bold uppercase tracking-[0.16em]", rarity.text)}>
             {tr("rarity_" + item.rarity, rarity.label)}
           </p>
@@ -56,7 +56,7 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
               <Check className="h-3.5 w-3.5" /> {t(lang, "shop_active")}
             </div>
           ) : maxHearts !== item.from ? (
-            <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/35">
+            <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/70">
               <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_needsTier")}
             </div>
           ) : (
@@ -77,11 +77,11 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
             <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_tournamentOnly")}
           </div>
         ) : item.chestOnly ? (
-          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/50">
+          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/75">
             <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_chestExclusive")}
           </div>
         ) : item.starter ? (
-          <div className="flex h-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold uppercase tracking-wider text-white/40">
+          <div className="flex h-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold uppercase tracking-wider text-white/70">
             {t(lang, "shop_starterItem")}
           </div>
         ) : equipped ? (
@@ -138,7 +138,7 @@ export function ChestCard({ profile, onOpen, busy }) {
         <span className="animate-float text-4xl">🎁</span>
         <div className="min-w-0 flex-1">
           <p className="font-heading text-base text-white">{t(lang, "shop_mysteryChest")}</p>
-          <p className="text-sm text-white/50">{t(lang, "shop_chestCardSub").replace("{price}", price)}</p>
+          <p className="text-sm text-white/75">{t(lang, "shop_chestCardSub").replace("{price}", price)}</p>
         </div>
       </div>
       <button
@@ -148,7 +148,7 @@ export function ChestCard({ profile, onOpen, busy }) {
           "mt-3 h-10 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
           owned
             ? "bg-fuchsia-500 text-white shadow-[0_0_24px_-6px_rgba(232,64,255,0.9)]"
-            : "border border-white/10 bg-white/5 text-white/35",
+            : "border border-white/10 bg-white/5 text-white/70",
         )}
       >
         {owned ? t(lang, "shop_openChest").replace("{price}", price) : t(lang, "shop_needCoins").replace("{price}", price)}{price !== CHEST_PRICE && <> <s className="opacity-60">{CHEST_PRICE}</s> -{DISCOUNT_PCT}%</>}

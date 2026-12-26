@@ -116,7 +116,7 @@ function ShopPage() {
             onClick={() => setTab(tb.id)}
             className={cn(
               "flex-1 rounded-lg px-2 py-2 text-sm font-bold uppercase tracking-wider transition-colors",
-              tab === tb.id ? "bg-white text-[#0a0714]" : "text-white/50",
+              tab === tb.id ? "bg-white text-[#0a0714]" : "text-white/75",
             )}
           >
             {tb.id === "cards" ? "🎴 " : ""}{t(lang, tb.labelKey)}
@@ -174,7 +174,7 @@ function ShopPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
               {t(lang, "shop_comingSoon")}
             </p>
-            <p className="mt-1 text-xs text-white/60">
+            <p className="mt-1 text-xs text-white/80">
               {t(lang, "shop_premiumNote")}
             </p>
           </div>
@@ -189,20 +189,20 @@ function ShopPage() {
               </div>
               <ul className="mt-2 grid gap-1">
                 {pack.perks.map((perk, i) => (
-                  <li key={perk} className="text-sm text-white/55">
+                  <li key={perk} className="text-sm text-white/75">
                     • {tr("premiumPerk_" + pack.id + "_" + i, perk)}
                   </li>
                 ))}
               </ul>
               <button
                 disabled
-                className="mt-3 h-10 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/35"
+                className="mt-3 h-10 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/70"
               >
                 {t(lang, "shop_comingSoon")}
               </button>
             </div>
           ))}
-          <p className="pb-2 text-center text-xs text-white/30">
+          <p className="pb-2 text-center text-xs text-white/70">
             {t(lang, "shop_premiumFooter")}
           </p>
         </div>
@@ -223,8 +223,8 @@ function Section({ title, note, items, profile, handleBuy, handleEquip, busy }) 
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">{title}</h2>
-        {note && <span className="text-xs text-white/30">{note}</span>}
+        <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/70">{title}</h2>
+        {note && <span className="text-xs text-white/70">{note}</span>}
       </div>
       <div className="grid gap-2.5">
         {items.map((item) => (

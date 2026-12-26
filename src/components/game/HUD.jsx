@@ -37,14 +37,14 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
               ×{streak}
             </span>
           )}
-          <span className="text-white/40">{t3(lang, "lvl")} {level}/10</span>
+          <span className="text-white/70">{t3(lang, "lvl")} {level}/10</span>
         </div>
 
         <div className="text-right">
           <p className="font-heading text-lg leading-none text-emerald-300 tabular-nums">
             <CountUp value={score} />
           </p>
-          <p className="text-sm uppercase tracking-[0.2em] text-white/30">
+          <p className="text-sm uppercase tracking-[0.2em] text-white/70">
             {runCoins > 0 ? `+${runCoins} 🪙` : t3(lang, "score")}
           </p>
         </div>
@@ -56,7 +56,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
           style={{ width: `${(level / 10) * 100}%` }}
         />
       </div>
-      <p className="hud-name mt-1 truncate text-center text-[11px] font-bold uppercase leading-tight tracking-[0.24em] text-white/30">
+      <p className="hud-name mt-1 truncate text-center text-[11px] font-bold uppercase leading-tight tracking-[0.24em] text-white/70">
         {meta ? t3(lang, `levelName${meta.n}`) : ""}
       </p>
     </div>

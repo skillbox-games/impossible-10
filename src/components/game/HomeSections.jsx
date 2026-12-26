@@ -40,7 +40,7 @@ export function LevelList() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-white">{t2(lang, "lvl" + lvl.n + "Name")}</span>
-            <span className="block text-xs text-white/45">{t2(lang, "lvl" + lvl.n + "Tag")}</span>
+            <span className="block text-xs text-white/70">{t2(lang, "lvl" + lvl.n + "Tag")}</span>
           </span>
           <span className="text-lg leading-none">{lvl.icon}</span>
         </div>
@@ -59,7 +59,7 @@ export function PremiumTeaser() {
           <span className="rounded-full bg-fuchsia-500/20 px-2.5 py-1 text-xs font-bold uppercase tracking-widest text-fuchsia-300">
             {t2(lang, "comingSoon")}
           </span>
-          <span className="text-xs font-bold uppercase tracking-widest text-white/35">
+          <span className="text-xs font-bold uppercase tracking-widest text-white/70">
             {t2(lang, "premium")}
           </span>
         </div>
@@ -70,14 +70,14 @@ export function PremiumTeaser() {
               <span className="mt-0.5 text-fuchsia-400">✦</span>
               <span>
                 <span className="font-bold text-white/90">{t2(lang, "perk" + i + "Title")}</span>
-                <span className="text-white/45"> — {t2(lang, "perk" + i + "Desc")}</span>
+                <span className="text-white/70"> — {t2(lang, "perk" + i + "Desc")}</span>
               </span>
             </li>
           ))}
         </ul>
         <button
           disabled
-          className="font-heading mt-4 h-11 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm text-white/35"
+          className="font-heading mt-4 h-11 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm text-white/70"
         >
           {t2(lang, "lockedNoPayments")}
         </button>
@@ -89,7 +89,7 @@ export function PremiumTeaser() {
 export function LegalLinks() {
   const lang = useLang();
   return (
-    <div className="flex items-center justify-center gap-4 text-xs font-bold uppercase tracking-wider text-white/35">
+    <div className="flex items-center justify-center gap-4 text-xs font-bold uppercase tracking-wider text-white/70">
       <a href="#/privacy" className="px-2 py-2 hover:text-white/70">
         {t2(lang, "privacy")}
       </a>

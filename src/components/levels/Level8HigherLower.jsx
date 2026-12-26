@@ -77,7 +77,7 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
           <span className="absolute -top-2.5 h-8 w-2 -translate-x-1/2 rounded bg-indigo-950 shadow"
             style={{ left: `${pct(Math.min(hi, Math.max(lo, value)))}%` }} />
         </div>
-        <div className="flex justify-between text-sm font-black text-indigo-900/60">
+        <div className="flex justify-between text-sm font-black text-indigo-900/80">
           <span>1</span><span>{MAX}</span>
         </div>
 
@@ -105,7 +105,7 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
               {msg.text}
             </p>
           )}
-          {!msg && <p className="font-bold text-indigo-900/60">{t3(lang, "smartMiddle")}</p>}
+          {!msg && <p className="font-bold text-indigo-900/80">{t3(lang, "smartMiddle")}</p>}
         </div>
       </div>
     </LevelFrame>

@@ -90,7 +90,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
         <span
           className={cn(
             "mt-2 text-xs font-bold uppercase tracking-[0.25em]",
-            phase === "green" ? "text-[#04140e]/70" : "text-white/45",
+            phase === "green" ? "text-[#04140e]/70" : "text-white/70",
           )}
         >
           {phase === "green"

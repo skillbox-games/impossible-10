@@ -16,7 +16,7 @@ export function LanguageGrid({ onPick }) {
           <span className="text-2xl">{l.flag}</span>
           <span className="min-w-0">
             <span className="block truncate text-base leading-tight">{l.native}</span>
-            <span className="block text-xs font-bold opacity-60">{l.name}</span>
+            <span className="block text-xs font-bold opacity-80">{l.name}</span>
           </span>
         </button>
       ))}

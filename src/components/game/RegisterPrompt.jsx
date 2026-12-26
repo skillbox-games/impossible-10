@@ -34,7 +34,7 @@ export function RegisterPrompt({ context, className = "" }) {
         </p>
       </div>
       <p className="mt-2 text-sm font-bold text-white">{t(lang, "reg_saveProgress")}</p>
-      <p className="mt-1 text-sm leading-relaxed text-white/50">
+      <p className="mt-1 text-sm leading-relaxed text-white/75">
         {context || t(lang, "reg_defaultContext")}
       </p>
       <Link
@@ -43,7 +43,7 @@ export function RegisterPrompt({ context, className = "" }) {
       >
         <Sparkles className="h-4 w-4" /> {t(lang, "reg_registerFree")}
       </Link>
-      <p className="mt-2 text-center text-xs text-white/35">
+      <p className="mt-2 text-center text-xs text-white/70">
         {t(lang, "reg_discountNote")}
       </p>
     </div>

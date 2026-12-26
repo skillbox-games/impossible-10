@@ -81,7 +81,7 @@ export function EndScreen({
               {t3(lang, "youAre")}
               <span className="block text-white">{t3(lang, "theOnePercent")}</span>
             </h2>
-            <p className="mt-2 text-sm text-white/55">
+            <p className="mt-2 text-sm text-white/75">
               {t3(lang, "onlyOneDid")}
             </p>
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
@@ -90,7 +90,7 @@ export function EndScreen({
           </>
         ) : (
           <>
-            <p className="text-xs font-bold uppercase tracking-[0.34em] text-white/35">
+            <p className="text-xs font-bold uppercase tracking-[0.34em] text-white/70">
               {t3(lang, "runOver")}
             </p>
             <h2 className="font-heading mt-2 text-[2.2rem] leading-[0.92] text-rose-500 neon-text">
@@ -117,14 +117,14 @@ export function EndScreen({
 
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
           <p className={cn("font-heading text-lg", rank.color)}>{rankTitle}</p>
-          <p className="mt-0.5 text-sm text-white/45">{rankSub}</p>
+          <p className="mt-0.5 text-sm text-white/70">{rankSub}</p>
 
           {!newBest && prevBestScore > 0 && score > 0 && (
             <div className="mt-3">
               <div className="h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.min(100, Math.round((score / prevBestScore) * 100))} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400" style={{ width: `${Math.min(100, (score / prevBestScore) * 100)}%` }} />
               </div>
-              <p className="mt-1 text-center text-xs font-bold text-white/50">{t2(lang, "pctOfBest", { n: Math.round((score / prevBestScore) * 100) })}</p>
+              <p className="mt-1 text-center text-xs font-bold text-white/75">{t2(lang, "pctOfBest", { n: Math.round((score / prevBestScore) * 100) })}</p>
             </div>
           )}
           {newBest && (
@@ -186,7 +186,7 @@ export function EndScreen({
 
           {!won && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left">
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/35">
+              <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/70">
                 {t3(lang, "optionalRevives")}
               </p>
               <button
@@ -206,7 +206,7 @@ export function EndScreen({
                   <Heart className="h-4 w-4" /> {t3(lang, "reviveExtraLife")}
                 </button>
               )}
-              <p className="mt-2 text-center text-xs text-white/30">
+              <p className="mt-2 text-center text-xs text-white/70">
                 {t3(lang, "orRetry")}
               </p>
             </div>
@@ -246,7 +246,7 @@ export function EndScreen({
           </div>
         )}
 
-        <p className="mt-4 flex items-center justify-center gap-1 text-xs text-white/30">
+        <p className="mt-4 flex items-center justify-center gap-1 text-xs text-white/70">
           <Timer className="h-3 w-3" />
           {won ? t3(lang, "savedWon") : t3(lang, "savedLost")}
           {registered ? t3(lang, "andTournament") : "."}
@@ -285,7 +285,7 @@ function Mini({ label, value, accent = "text-white" }) {
   return (
     <div>
       <p className={cn("font-heading text-base leading-none tabular-nums", accent)}>{value}</p>
-      <p className="mt-1 text-sm uppercase tracking-[0.14em] text-white/30">{label}</p>
+      <p className="mt-1 text-sm uppercase tracking-[0.14em] text-white/70">{label}</p>
     </div>
   );
 }

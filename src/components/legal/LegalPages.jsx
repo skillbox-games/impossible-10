@@ -69,7 +69,7 @@ export function LegalPage({ page }) {
   const ui = uiFor(lang);
   const updated = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(UPDATED);
   return <article dir={dirFor(lang)} lang={lang} className="pb-6 text-[13px] leading-relaxed text-white/65">
-    <header className="text-center"><p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">{ui.legal} · {updated}</p>
+    <header className="text-center"><p className="text-xs font-bold uppercase tracking-[0.3em] text-white/70">{ui.legal} · {updated}</p>
     <h1 className="font-heading mt-1 text-2xl text-white">{d.title}</h1>
     <div className="mt-3 flex flex-wrap justify-center gap-1.5">
       {LANGS.filter((l) => PAGES[page][l.code]).map((l) => (
@@ -79,7 +79,7 @@ export function LegalPage({ page }) {
     </div></header>
     {d.sections.map(([t, b]) => <section key={t} className="mt-5"><h2 className="font-heading text-sm uppercase tracking-[0.14em] text-white">{t}</h2>
       {fill(b).split("\n").map((line, i) => <p key={i} className="mt-1.5 whitespace-pre-line">{line}</p>)}</section>)}
-    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/40">{ui.contact}: <span dir="ltr">{CONTACT}</span></p>
+    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/70">{ui.contact}: <span dir="ltr">{CONTACT}</span></p>
   </article>;
 }
 export function CookieConsent() {
@@ -90,7 +90,7 @@ export function CookieConsent() {
   const pick = (v) => { try { localStorage.setItem("imp10_cookie_consent", v); } catch { /* ignore */ } setChoice(v); };
   return <div dir={dirFor(lang)} lang={lang} className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-white/15 bg-[#17102b]/95 p-4 shadow-2xl backdrop-blur">
     <p className="text-sm font-bold text-white">{ui.cookieTitle}</p>
-    <p className="mt-1 text-xs leading-relaxed text-white/60">{ui.cookieBody} <a href="#/cookies" className="text-emerald-300 underline">{ui.cookieLink}</a></p>
+    <p className="mt-1 text-xs leading-relaxed text-white/80">{ui.cookieBody} <a href="#/cookies" className="text-emerald-300 underline">{ui.cookieLink}</a></p>
     <div className="mt-3 flex gap-2">
       <button onClick={() => pick("accepted")} className="h-10 flex-1 rounded-xl bg-emerald-400 text-sm font-bold text-black">{ui.accept}</button>
       <button onClick={() => pick("declined")} className="h-10 flex-1 rounded-xl bg-white/10 text-sm font-bold text-white">{ui.decline}</button>

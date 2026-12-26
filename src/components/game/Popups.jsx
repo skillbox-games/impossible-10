@@ -152,10 +152,12 @@ export function InvitePopup({ open, onClose }) {
   };
   return (
     <Shell title={t(lang, "pop_inviteTitle")} onClose={onClose}>
-      <p className="mt-1 text-base text-indigo-900/70">{t(lang, "pop_friendsJoined").replace("{count}", count)}</p>
+      <p className="mt-1 text-base font-semibold text-indigo-950">{t(lang, "pop_friendsJoined").replace("{count}", count)}</p>
       <button onClick={() => setSheet(true)} className="btn-3d btn-green mt-4 h-14 w-full text-xl">📤 {t(lang, "pop_inviteTitle")}</button>
       <button onClick={copy} className="mt-2 h-12 w-full rounded-2xl bg-cyan-400 text-base font-bold uppercase tracking-wider text-black">🔗 {t(lang, "pop_copyLink")}</button>
       <ShareSheet open={sheet} onClose={() => setSheet(false)} text={inviteText(profile)} url={inviteUrl(profile.nickname)} />
+      {/* Shell is a LIGHT panel — reward tiles need dark ink on solid tints,
+          never white/pale text (that was invisible white-on-white). */}
       <div className="mt-4 grid grid-cols-2 gap-2">
         {INVITE_TIERS.map((reward, i) => {
           const tier = i + 1;
@@ -164,7 +166,7 @@ export function InvitePopup({ open, onClose }) {
           return (
             <button key={tier} disabled={!unlocked || claimed}
               onClick={async () => { const r = await claimInviteTier(tier); if (r?.ok) toast.success(t(lang, "pop_coinsToast").replace("{n}", r.reward.toLocaleString())); }}
-              className={cn("rounded-xl border px-3 py-3 text-left", claimed ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : unlocked ? "border-amber-400/60 bg-amber-400/15 text-white" : "border-white/10 bg-white/[0.03] text-white/40")}>
+              className={cn("rounded-xl border-[3px] px-3 py-3 text-left shadow-[0_4px_0_rgba(30,27,75,.25)]", claimed ? "border-emerald-600 bg-emerald-100 text-emerald-900" : unlocked ? "border-amber-500 bg-amber-200 text-amber-950" : "border-indigo-200 bg-indigo-50 text-indigo-950")}>
               <span className="block text-sm font-bold">{t(lang, tier > 1 ? "pop_friends" : "pop_friend").replace("{n}", tier)}</span>
               <span className="block text-base font-bold">🪙 {reward.toLocaleString()} {claimed ? "✓" : unlocked ? "· " + t(lang, "claimBtn").toUpperCase() : "🔒"}</span>
             </button>
@@ -209,7 +211,7 @@ export function PromoButtons() {
   return (
     <>
       <div className="grid grid-cols-3 gap-2.5">
-        <button className={btn} onClick={() => setWheel(true)}><span className="text-3xl">🎡</span>{t(lang, "wheel")}<span className="text-xs font-medium text-white/45">{t(lang, "pop_freeDaily")}</span></button>
+        <button className={btn} onClick={() => setWheel(true)}><span className="text-3xl">🎡</span>{t(lang, "wheel")}<span className="text-xs font-medium text-white/70">{t(lang, "pop_freeDaily")}</span></button>
         <button className={btn} onClick={() => setInvite(true)}><span className="text-3xl">👥</span>{t(lang, "pop_inviteBtn")}<span className="text-xs font-medium text-amber-300">{t(lang, "pop_upToCoins")}</span></button>
         <button className={btn} disabled={!profile || left <= 0} onClick={() => setAd(true)}><span className="text-3xl">📺</span>{t(lang, "pop_watchAd")}<span className="text-xs font-medium text-emerald-300">{t(lang, "pop_adLeft").replace("{reward}", AD_COIN_REWARD).replace("{left}", left)}</span></button>
       </div>

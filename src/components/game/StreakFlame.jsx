@@ -19,14 +19,14 @@ export function StreakFlame({ streak = 0, claimedToday = false, className }) {
       <Flame
         className={cn(
           "h-5 w-5 shrink-0",
-          streak > 0 ? "animate-flame fill-amber-400 text-amber-400" : "text-white/25",
+          streak > 0 ? "animate-flame fill-amber-400 text-amber-400" : "text-white/55",
         )}
       />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold leading-tight text-white">
           {streak > 0 ? t3(lang, "dayStreak").replace("{n}", streak) : t3(lang, "startStreak")}
         </p>
-        <p className="text-xs leading-tight text-white/40">
+        <p className="text-xs leading-tight text-white/70">
           {claimedToday ? t3(lang, "claimedToday") : t3(lang, "claimDaily")}
         </p>
       </div>

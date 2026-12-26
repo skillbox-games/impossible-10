@@ -32,7 +32,7 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/40">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/70">
             {t(lang, "daily_title")}
           </p>
           <p className="font-heading mt-0.5 text-base text-white">
@@ -57,16 +57,16 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
                 active
                   ? "border-emerald-400/60 bg-emerald-400/15"
                   : done
-                    ? "border-white/10 bg-white/[0.02] opacity-50"
+                    ? "border-white/10 bg-white/[0.02] opacity-75"
                     : "border-white/10 bg-white/[0.02]",
               )}
             >
-              <span className="text-sm font-bold text-white/35">{r.day}</span>
+              <span className="text-sm font-bold text-white/70">{r.day}</span>
               <span className="text-xs leading-none">
                 {r.gems ? "💎" : "🪙"}
                 {r.freeze ? "🧊" : ""}
               </span>
-              <span className="text-sm tabular-nums text-white/50">
+              <span className="text-sm tabular-nums text-white/75">
                 {r.gems ? r.gems : r.coins}
               </span>
             </div>
@@ -96,7 +96,7 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
         className={cn(
           "mt-3 h-10 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
           claimedToday
-            ? "border border-white/10 bg-white/5 text-white/35"
+            ? "border border-white/10 bg-white/5 text-white/70"
             : "bg-emerald-400 text-[#0a0714] shadow-[0_0_24px_-6px_rgba(0,255,190,0.9)]",
         )}
       >

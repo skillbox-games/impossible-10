@@ -18,7 +18,7 @@ export function MissionsCard({ profile, onClaim, compact }) {
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
       <div className="flex items-center gap-2">
         <Gift className="h-4 w-4 text-fuchsia-300" />
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/40">{t(lang, "mis_title")}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/70">{t(lang, "mis_title")}</p>
       </div>
       <div className="mt-3 grid gap-2.5">
         {list.map((m) => {
@@ -31,7 +31,7 @@ export function MissionsCard({ profile, onClaim, compact }) {
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-white">{tr("mission_" + m.id, m.title)}</p>
-                  <p className="truncate text-xs text-white/40">{tr("missionDesc_" + m.id, m.desc)}</p>
+                  <p className="truncate text-xs text-white/70">{tr("missionDesc_" + m.id, m.desc)}</p>
                 </div>
                 <span className="shrink-0 text-xs font-bold text-amber-300">
                   {m.coins ? `+${m.coins}🪙` : ""}
@@ -49,7 +49,7 @@ export function MissionsCard({ profile, onClaim, compact }) {
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className="w-12 text-right text-sm tabular-nums text-white/35">
+                <span className="w-12 text-right text-sm tabular-nums text-white/70">
                   {progress}/{m.target}
                 </span>
                 <button
@@ -58,10 +58,10 @@ export function MissionsCard({ profile, onClaim, compact }) {
                   className={cn(
                     "flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-bold uppercase tracking-wider transition-all",
                     claimed
-                      ? "bg-white/5 text-white/25"
+                      ? "bg-white/5 text-white/55"
                       : done
                         ? "bg-emerald-400 text-[#0a0714]"
-                        : "bg-white/5 text-white/25",
+                        : "bg-white/5 text-white/55",
                   )}
                 >
                   {claimed ? <Check className="h-3 w-3" /> : t(lang, "claimBtn")}

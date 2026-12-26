@@ -40,11 +40,11 @@ function PlayPage() {
       <div className="play-topbar mx-auto flex w-full max-w-md shrink-0 items-center justify-between px-4 pt-2 sm:max-w-xl lg:max-w-2xl">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white/70"
+          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white/80 transition-colors hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" /> {t3(lang, "home")}
         </Link>
-        <span className="text-xs font-bold uppercase tracking-[0.18em] text-white/25">
+        <span className="text-xs font-bold uppercase tracking-[0.18em] text-white/75">
           {isDaily ? t3(lang, "dailyDate").replace("{date}", dateKey) : t3(lang, "classicRun")}
         </span>
       </div>

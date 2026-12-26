@@ -48,7 +48,7 @@ export function LevelPath({ best = 0, selected, onSelect }) {
               "absolute grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 transition-all active:scale-95",
               beaten && "border-emerald-400/70 bg-emerald-400/20 text-emerald-200",
               current && "animate-pulse-ring border-white bg-white/15 text-white",
-              locked && "border-white/15 bg-black/40 text-white/25",
+              locked && "border-white/15 bg-black/40 text-white/55",
               boss && (locked ? "border-rose-500/40 text-rose-300/50" : "border-rose-500 text-rose-300"),
               selected === n && "scale-110 ring-2 ring-white/50",
             )}

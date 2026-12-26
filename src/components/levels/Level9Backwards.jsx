@@ -60,7 +60,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
         onKeyDown={(e) => e.key === "Enter" && submit()}
         autoComplete="off" autoCapitalize="characters" spellCheck={false}
         placeholder={t3(lang, "reversedPlaceholder")}
-        className={cn("h-[clamp(3.25rem,9dvh,4rem)] w-full rounded-xl border bg-white/[0.05] px-4 text-center font-mono text-2xl tracking-[0.15em] text-white placeholder:text-white/20 focus:outline-none focus:ring-2",
+        className={cn("h-[clamp(3.25rem,9dvh,4rem)] w-full rounded-xl border bg-white/[0.05] px-4 text-center font-mono text-2xl tracking-[0.15em] text-white placeholder:text-white/80 focus:outline-none focus:ring-2",
           wrong ? "border-rose-500 focus:ring-rose-500/30" : "border-white/15 focus:border-emerald-400/60 focus:ring-emerald-400/25")} />
       <button onClick={submit} className="font-heading mt-3 h-[clamp(3rem,8.5dvh,3.5rem)] w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-transform active:scale-95">
         {t3(lang, "lockItIn")}

@@ -38,13 +38,13 @@ export function DefaultCatchBoundary({ error }) {
       <p className="font-semibold text-white/85 text-outline-sm">
         {t4(lang, "err_body")}
       </p>
-      {error?.message && <p className="max-w-full break-words text-xs text-white/50">{String(error.message).slice(0, 200)}</p>}
+      {error?.message && <p className="max-w-full break-words text-xs text-white/75">{String(error.message).slice(0, 200)}</p>}
       <div className="flex flex-wrap justify-center gap-3">
         <button onClick={() => { window.location.href = window.location.pathname + "?v=" + Date.now(); }} className="btn-3d btn-green px-6 py-3 text-lg">{t4(lang, "err_reload")}</button>
         <Link to="/" className="btn-3d btn-blue px-6 py-3 text-lg">{t4(lang, "err_home")}</Link>
       </div>
       {alreadyRetried && (
-        <button onClick={clearLocalData} className="text-sm font-bold text-white/60 underline">
+        <button onClick={clearLocalData} className="text-sm font-bold text-white/80 underline">
           {t4(lang, "err_clear")}
         </button>
       )}

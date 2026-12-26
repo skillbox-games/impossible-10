@@ -177,7 +177,7 @@ function TournamentPage() {
             return (
               <button key={s.at} onClick={() => claimRoad(s)} disabled={!ready}
                 className={cn("shrink-0 rounded-2xl border-[2.5px] px-2.5 py-2 text-center text-xs font-black",
-                  claimed ? "border-white/25 bg-white/10 text-white/45"
+                  claimed ? "border-white/25 bg-white/10 text-white/70"
                     : ready ? "animate-wiggle border-amber-200 bg-amber-400 text-amber-950 shadow-[0_4px_0_#92400e]"
                     : "border-white/40 bg-indigo-950/60 text-white/75")}>
                 {claimed ? "✅" : "🏆"} {s.at}<br />{s.label}
@@ -361,7 +361,7 @@ function TournamentPage() {
               <span className="font-black tabular-nums text-amber-200">{Number(e.score || 0).toLocaleString("en-US")}</span>
             </div>
           ))}
-          {board.length === 0 && <p className="py-4 text-center font-bold text-white/60">{t2(lang, "noScores")}</p>}
+          {board.length === 0 && <p className="py-4 text-center font-bold text-white/80">{t2(lang, "noScores")}</p>}
         </div>
       </section>
     </div>
@@ -392,7 +392,7 @@ function MatchCard({ m, me }) {
   return (
     <div className="bracket-match space-y-1.5 p-2">
       {row(m.a, m.scoreA)}
-      <p className="text-center text-[10px] font-black uppercase tracking-widest text-white/50">{t2(lang, "vs")}</p>
+      <p className="text-center text-[10px] font-black uppercase tracking-widest text-white/75">{t2(lang, "vs")}</p>
       {row(m.b, m.scoreB)}
     </div>
   );

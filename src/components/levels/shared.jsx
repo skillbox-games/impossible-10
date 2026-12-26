@@ -176,7 +176,7 @@ export function LevelFrame({ prompt, sub, children, className }) {
         </h2>
       )}
       {sub && (
-        <p className="level-sub mt-1 max-w-md shrink-0 text-center text-[clamp(0.8rem,2dvh,0.95rem)] leading-snug text-white/55">
+        <p className="level-sub mt-1 max-w-md shrink-0 text-center text-[clamp(0.8rem,2dvh,0.95rem)] leading-snug text-white/75">
           {sub}
         </p>
       )}

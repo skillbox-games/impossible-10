@@ -48,7 +48,7 @@ function MapPage() {
               <span className="text-3xl">{locked ? "🔒" : m.icon}</span>
               <span className="mt-1 block text-sm font-bold uppercase tracking-wide text-white">{t(lang, "map_mapN").replace("{n}", m.n)}</span>
               <span className="block truncate text-base font-bold" style={{ color: m.accent }}>{tr("mapName" + m.n, m.name)}</span>
-              <span className="mt-1 block text-xs text-white/55">{locked ? t(lang, "map_beatPrev").replace("{n}", m.n - 1) : prog >= 10 ? t(lang, "map_beaten") : t(lang, "map_bestLevel").replace("{n}", prog)}</span>
+              <span className="mt-1 block text-xs text-white/75">{locked ? t(lang, "map_beatPrev").replace("{n}", m.n - 1) : prog >= 10 ? t(lang, "map_beaten") : t(lang, "map_bestLevel").replace("{n}", prog)}</span>
               <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/15">
                 <span className="block h-full rounded-full" style={{ width: `${Math.min(100, prog * 10)}%`, background: m.accent }} />
               </span>
@@ -59,13 +59,13 @@ function MapPage() {
 
       <section className={cn("mt-5 rounded-3xl border border-white/12 bg-gradient-to-b p-4 sm:p-6", meta.grad)}>
         <h2 className="font-heading text-center text-2xl text-white sm:text-3xl">{meta.icon} {t(lang, "map_mapN").replace("{n}", meta.n).toUpperCase()}: {tr("mapName" + meta.n, meta.name)}</h2>
-        <p className="mt-1 text-center text-base text-white/60">{tr("mapTag" + meta.n, meta.tag)}</p>
+        <p className="mt-1 text-center text-base text-white/80">{tr("mapTag" + meta.n, meta.tag)}</p>
         <div className="mt-3"><LevelPath best={best} selected={selected} onSelect={setSelected} /></div>
         <NeonButton className="mt-3 w-full" size="lg"
           onClick={() => navigate({ to: "/play", search: { nick: profile?.nickname || "", map: selectedMap } })}>
           <Play className="h-5 w-5" /> {t(lang, "map_playMap").replace("{n}", selectedMap)}
         </NeonButton>
-        <p className="mt-2 flex items-center justify-center gap-1 text-center text-sm text-white/45">
+        <p className="mt-2 flex items-center justify-center gap-1 text-center text-sm text-white/70">
           <Lock className="h-3.5 w-3.5" /> {t(lang, "map_runsNote")}
         </p>
       </section>

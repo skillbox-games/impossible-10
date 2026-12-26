@@ -122,7 +122,7 @@ export function WelcomeGate() {
     finally { setBusy(false); }
   };
 
-  const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/25 focus:border-emerald-400/60 focus:outline-none";
+  const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/80 focus:border-emerald-400/60 focus:outline-none";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm">
       <div className="w-full max-w-sm rounded-3xl border-2 border-emerald-400/40 bg-[#120b24] p-6 shadow-2xl">
@@ -151,20 +151,20 @@ export function WelcomeGate() {
           <form onSubmit={sendCode} className="mt-4 space-y-3">
             {mode === "register" && (
               <div>
-                <label htmlFor="wg-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/50">{t(lang, "nickname")}</label>
+                <label htmlFor="wg-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/75">{t(lang, "nickname")}</label>
                 <input id="wg-nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="nickname" autoFocus className={inputCls} />
               </div>
             )}
             <div>
-              <label htmlFor="wg-email" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/50">{mode === "register" ? t(lang, "wg_step2Email") : t(lang, "wg_yourEmail")}</label>
+              <label htmlFor="wg-email" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/75">{mode === "register" ? t(lang, "wg_step2Email") : t(lang, "wg_yourEmail")}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" />
                 <input id="wg-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" className={inputCls + " pl-10"} />
               </div>
-              <p className="mt-1 text-sm text-white/40">{t(lang, "wg_emailNote")}</p>
+              <p className="mt-1 text-sm text-white/70">{t(lang, "wg_emailNote")}</p>
             </div>
             {mode === "register" && (
-              <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-snug text-white/55">
+              <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-snug text-white/75">
                 <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
                 {t(lang, "wg_optIn")}
               </label>
@@ -179,21 +179,21 @@ export function WelcomeGate() {
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-center text-sm leading-relaxed text-white/85">
               {t(lang, "wg_openEmail")} <b className="text-emerald-300">{t(lang, "wg_signInWord")}</b>.<br />
               {t(lang, "wg_comeBack")}
-              <span className="mt-1 block text-[12px] text-white/45">{t(lang, "wg_noEmail")}</span>
+              <span className="mt-1 block text-[12px] text-white/70">{t(lang, "wg_noEmail")}</span>
             </div>
-            <button type="button" onClick={() => sendCode()} disabled={busy} className="flex w-full items-center justify-center gap-1.5 text-[13px] text-white/50 hover:text-white">
+            <button type="button" onClick={() => sendCode()} disabled={busy} className="flex w-full items-center justify-center gap-1.5 text-[13px] text-white/75 hover:text-white">
               <RotateCcw className="h-3.5 w-3.5" /> {t(lang, "wg_resend")}
             </button>
             {!showCode ? (
-              <button type="button" onClick={() => setShowCode(true)} className="w-full text-center text-[12px] text-white/35 hover:text-white/70 hover:underline">
+              <button type="button" onClick={() => setShowCode(true)} className="w-full text-center text-[12px] text-white/70 hover:text-white/70 hover:underline">
                 {t(lang, "wg_gotCode")}
               </button>
             ) : (
               <form onSubmit={confirm} className="space-y-3">
-                <label htmlFor="wg-code" className="mb-1 block text-center text-xs font-bold uppercase tracking-wider text-white/50">{t(lang, "wg_codeLabel")}</label>
+                <label htmlFor="wg-code" className="mb-1 block text-center text-xs font-bold uppercase tracking-wider text-white/75">{t(lang, "wg_codeLabel")}</label>
                 <input id="wg-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •" autoFocus
-                  className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/20 focus:outline-none" />
+                  className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/80 focus:outline-none" />
                 {error && <p className="text-center text-sm font-medium text-rose-400">{error}</p>}
                 <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
                   <Play className="h-5 w-5" /> {busy ? t(lang, "wg_checking") : t(lang, "wg_verifyPlay")}
@@ -208,16 +208,16 @@ export function WelcomeGate() {
           className="font-heading mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-white/25 bg-white/[0.06] text-base text-white active:scale-95 disabled:opacity-60">
           <Play className="h-5 w-5" /> {t(lang, "wg_playGuest")}
         </button>
-        <p className="mt-1.5 text-center text-[12px] text-white/40">{t(lang, "guest")}</p>
+        <p className="mt-1.5 text-center text-[12px] text-white/70">{t(lang, "guest")}</p>
 
         <div className="mt-4 flex items-center justify-between text-[13px]">
-          {knownEmail ? <span className="text-white/40">{t(lang, "wg_alreadyRegistered")}</span> : (
+          {knownEmail ? <span className="text-white/70">{t(lang, "wg_alreadyRegistered")}</span> : (
           <button onClick={() => { setMode(mode === "register" ? "login" : "register"); setStep("form"); setError(""); }} className="text-emerald-300 hover:underline">
             {mode === "register" ? t(lang, "wg_alreadyRegistered") : t(lang, "wg_newHere")}
           </button>)}
           <span />
         </div>
-        <p className="mt-3 text-center text-xs text-white/30">
+        <p className="mt-3 text-center text-xs text-white/70">
           {t(lang, "wg_agreePre")} <a className="underline" href="#/terms">{t(lang, "wg_terms")}</a> & <a className="underline" href="#/privacy">{t(lang, "wg_privacy")}</a> · {APP_VERSION}
         </p>
       </div>
