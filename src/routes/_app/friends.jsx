@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
-import { challengeLink, cloudInsert, groupLink, loadSocial, makeCode, saveSocial } from "@/lib/social";
+import { challengeLink, cloudInsert, cloudSelect, groupLink, loadSocial, makeCode, saveSocial } from "@/lib/social";
 import { acceptQueue, fetchQueue, joinQueue, leaveQueue, verifyChallenge } from "@/lib/tournaments";
 import { isoWeekKey } from "@/lib/week";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,8 @@ function FriendsPage() {
   const [queue, setQueue] = useState(null); // null = cloud unavailable
   const [myQueue, setMyQueue] = useState(() => loadSocial().myQueue || null);
   const [queueBusy, setQueueBusy] = useState(false);
+  const [chatText, setChatText] = useState("");
+  const [chatMsgs, setChatMsgs] = useState(() => loadSocial().groupChat || []);
 
   useEffect(() => {
     setSocial(loadSocial());
@@ -253,6 +255,29 @@ function FriendsPage() {
                   <span className="text-white/55">{m.score || 0} pts · donated {m.donated || 0} 🪙</span>
                 </div>
               ))}
+            </div>
+            <div className="mt-3 rounded-2xl border-2 border-white/30 bg-black/25 p-3">
+              <p className="font-heading font-extrabold text-white text-outline-sm">💬 GROUP CHAT</p>
+              <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto" aria-live="polite">
+                {chatMsgs.length === 0 && <p className="text-sm font-semibold text-white/55">Say hi to your team! 👋</p>}
+                {chatMsgs.slice(-20).map((m, i) => (
+                  <p key={i} className="text-sm text-white/90"><b className="text-amber-200">{m.nickname}:</b> {m.body}</p>
+                ))}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <input value={chatText} onChange={(e) => setChatText(e.target.value.slice(0, 200))}
+                  onKeyDown={(e) => { if (e.key === "Enter") document.getElementById("group-chat-send")?.click(); }}
+                  placeholder="Message your group…" aria-label="Group chat message"
+                  className="min-w-0 flex-1 rounded-xl border border-white/25 bg-white/[0.06] px-3 py-2 text-white placeholder:text-white/35" />
+                <button id="group-chat-send" className="btn-3d btn-blue px-4 py-2"
+                  onClick={async () => {
+                    const body = chatText.trim(); if (!body || !profile) return;
+                    const msg = { nickname: profile.nickname, body };
+                    const next = [...chatMsgs, msg].slice(-50);
+                    setChatMsgs(next); saveSocial({ groupChat: next }); setChatText("");
+                    cloudInsert("group_messages", { group_code: group.code, nickname: profile.nickname, body });
+                  }}>SEND</button>
+              </div>
             </div>
             {(() => {
               const donated = members.reduce((sum, m) => sum + (m.donated || 0), 0);
