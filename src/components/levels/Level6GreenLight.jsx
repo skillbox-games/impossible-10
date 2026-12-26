@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 const FAKE_COLORS = ["#ff3b5c", "#3b82ff", "#ffd23b", "#a855f7", "#7ee787", "#2ea043", "#00b894"];
 
-export default function Level6GreenLight({ rng, onDone }) {
+export default function Level6GreenLight({ rng, onDone, map = 1 }) {
+  const LIMIT = Math.max(220, 450 - (map - 1) * 26);
   const startRef = useRef(performance.now());
   const greenAt = useRef(0);
   const doneRef = useRef(false);
@@ -14,7 +15,7 @@ export default function Level6GreenLight({ rng, onDone }) {
 
   useEffect(() => {
     const timers = [];
-    const fakes = 3 + Math.floor(rng() * 4);
+    const fakes = 3 + map + Math.floor(rng() * 4);
     let t = 700;
     for (let i = 0; i < fakes; i++) {
       const color = FAKE_COLORS[Math.floor(rng() * FAKE_COLORS.length)];
@@ -51,14 +52,14 @@ export default function Level6GreenLight({ rng, onDone }) {
     const ms = performance.now() - greenAt.current;
     setReaction(ms);
     setPhase("done");
-    if (ms > 450) finish(false, `Green means NOW: ${Math.round(ms)}ms is too slow. You need under 450ms.`);
+    if (ms > LIMIT) finish(false, `Green means NOW: ${Math.round(ms)}ms is too slow. You need under ${LIMIT}ms.`);
     else finish(true);
   };
 
   const bg = phase === "green" ? "#00e58a" : flash;
 
   return (
-    <LevelFrame prompt="Tap ONLY on green" sub="Fake greens everywhere. Real green = tap in under 450ms.">
+    <LevelFrame prompt="Tap ONLY on green" sub={`Fake greens everywhere. Real green = tap in under ${LIMIT}ms.`}>
       <button
         onClick={tap}
         disabled={phase === "done"}

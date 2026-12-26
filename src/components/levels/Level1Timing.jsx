@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { LevelFrame } from "./shared";
 import { cn } from "@/lib/utils";
 
-const TARGET = 5000;
-const TOLERANCE = 250;
 
-export default function Level1Timing({ onDone }) {
+
+export default function Level1Timing({ onDone, map = 1 }) {
+  const TARGET = 5000 + (map - 1) * 600;
+  const TOLERANCE = Math.max(60, 250 - (map - 1) * 22);
   const [phase, setPhase] = useState("idle");
   const [display, setDisplay] = useState(0);
   const [diff, setDiff] = useState(null);
@@ -21,7 +22,7 @@ export default function Level1Timing({ onDone }) {
     const tick = () => {
       const el = performance.now() - startRef.current;
       setDisplay(el);
-      if (el < 3000) rafRef.current = requestAnimationFrame(tick);
+      if (el < Math.max(1200, 3000 - (map - 1) * 220)) rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
   };
@@ -38,17 +39,17 @@ export default function Level1Timing({ onDone }) {
     setPhase("result");
     const pass = Math.abs(d) <= TOLERANCE;
     const off = (Math.abs(d) / 1000).toFixed(2);
-    const why = `You tapped at ${(el / 1000).toFixed(2)}s — ${off}s ${d > 0 ? "late" : "early"}. The window was 5.00 ± 0.25s.`;
+    const why = `You tapped at ${(el / 1000).toFixed(2)}s — ${off}s ${d > 0 ? "late" : "early"}. The window was ${(TARGET/1000).toFixed(2)} ± ${(TOLERANCE/1000).toFixed(2)}s.`;
     window.setTimeout(() => onDone(pass, el, pass ? "" : why), 1400);
   };
 
   const pass = diff !== null && Math.abs(diff) <= TOLERANCE;
-  const visible = phase === "running" && display < 2000;
+  const visible = phase === "running" && display < Math.max(700, 2000 - (map - 1) * 160);
 
   return (
     <LevelFrame
-      prompt="Tap at exactly 5.00 seconds"
-      sub={phase === "idle" ? "The timer vanishes after 3s. Trust your gut." : "±0.70s — generous, because level 1."}
+      prompt={`Tap at exactly ${(TARGET/1000).toFixed(2)} seconds`}
+      sub={phase === "idle" ? "The timer vanishes fast. Trust your gut." : `±${(TOLERANCE/1000).toFixed(2)}s window. Map ${map} mercy: none.`}
     >
       <div className="flex flex-col items-center">
         <div className="mb-8 flex h-24 items-center justify-center">

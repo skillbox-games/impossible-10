@@ -28,7 +28,7 @@ export function ResultStats({ level, score, coins = 0, bestLevel = 0, tone = "ro
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="mt-1.5 flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.16em] text-white/30">
+        <div className="mt-1.5 flex items-center justify-between text-sm font-bold uppercase tracking-[0.16em] text-white/30">
           <span>Level {level || 0} of 10</span>
           <span>Best ever {bestLevel || 0}</span>
         </div>
@@ -43,9 +43,9 @@ function Cell({ label, value, accent = "text-white", prefix = "", suffix = "" })
       <p className={cn("font-heading text-base leading-none tabular-nums", accent)}>
         {prefix}
         <CountUp value={value} />
-        {suffix && <span className="text-[10px] text-white/35">{suffix}</span>}
+        {suffix && <span className="text-xs text-white/35">{suffix}</span>}
       </p>
-      <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/30">{label}</p>
+      <p className="mt-1 text-sm uppercase tracking-[0.14em] text-white/30">{label}</p>
     </div>
   );
 }

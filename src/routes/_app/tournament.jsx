@@ -90,7 +90,7 @@ function TournamentPage() {
   return (
     <div>
       <header className="text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">Weekly</p>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Weekly</p>
         <h1 className="font-heading mt-1 text-3xl text-white">TOURNAMENT</h1>
         <p className="mt-1.5 text-xs text-white/45">
           Resets every Monday 00:00. Prizes are in-game gems and cosmetics only.
@@ -104,13 +104,13 @@ function TournamentPage() {
       )}
 
       <div className="mt-4 rounded-2xl border border-cyan-400/30 bg-cyan-400/[0.07] p-4 text-center">
-        <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">
+        <div className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
           <Timer className="h-3.5 w-3.5" /> Reset in
         </div>
         <p className="font-heading mt-1 text-2xl tabular-nums text-white">
           {countdown ? countdown.label : "—"}
         </p>
-        <p className="mt-1 text-[10px] uppercase tracking-[0.16em] text-white/35">
+        <p className="mt-1 text-xs uppercase tracking-[0.16em] text-white/35">
           Week {week || "…"}
         </p>
       </div>
@@ -123,7 +123,7 @@ function TournamentPage() {
               <span className="text-2xl">{p.medal}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-white">{p.place} place</p>
-                <p className="text-[11px] text-white/45">{p.extra}</p>
+                <p className="text-sm text-white/45">{p.extra}</p>
               </div>
               <span className="shrink-0 text-sm font-bold text-cyan-300">{p.gems} 💎</span>
             </div>
@@ -136,7 +136,7 @@ function TournamentPage() {
           <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">
             This week
           </h2>
-          <span className="text-[10px] text-white/30">{merged.length} entries</span>
+          <span className="text-xs text-white/30">{merged.length} entries</span>
         </div>
 
         <div className="mt-2 grid gap-1.5">
@@ -158,7 +158,7 @@ function TournamentPage() {
                       : "border-white/10 bg-white/[0.03]",
                 )}
               >
-                <span className="w-6 shrink-0 text-center text-[11px] font-bold text-white/40">
+                <span className="w-6 shrink-0 text-center text-sm font-bold text-white/40">
                   {i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -176,7 +176,7 @@ function TournamentPage() {
                       </span>
                     )}
                   </p>
-                  <p className="text-[10px] text-white/30">Level {e.level}</p>
+                  <p className="text-xs text-white/30">Level {e.level}</p>
                 </div>
                 <span className="shrink-0 text-sm font-bold tabular-nums text-white/80">
                   {Number(e.score || 0).toLocaleString("en-US")}
@@ -186,7 +186,7 @@ function TournamentPage() {
           })}
         </div>
 
-        <p className="mt-2 text-center text-[10px] text-white/30">
+        <p className="mt-2 text-center text-xs text-white/30">
           {myIndex >= 0
             ? `You're #${myIndex + 1} this week. Scores submit automatically after every run.`
             : isRegistered(profile)
@@ -213,7 +213,7 @@ function TournamentPage() {
               <span className="text-base">👑</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-white">{h.champion}</p>
-                <p className="text-[10px] text-white/30">{h.week_key} · Level {h.level || 10}</p>
+                <p className="text-xs text-white/30">{h.week_key} · Level {h.level || 10}</p>
               </div>
               <span className="text-xs font-bold tabular-nums text-amber-300">
                 {Number(h.score || 0).toLocaleString("en-US")}

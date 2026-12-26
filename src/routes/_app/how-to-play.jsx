@@ -17,7 +17,7 @@ function HowToPlayPage() {
   return (
     <div>
       <header className="text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">Read this</p>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Read this</p>
         <h1 className="font-heading mt-1 text-3xl text-white">HOW TO PLAY</h1>
       </header>
 
@@ -61,7 +61,7 @@ function HowToPlayPage() {
               <span className="text-xl">{p.icon}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-white">{p.name}</p>
-                <p className="text-[11px] text-white/45">{p.desc}</p>
+                <p className="text-sm text-white/45">{p.desc}</p>
               </div>
             </div>
           ))}
@@ -69,7 +69,7 @@ function HowToPlayPage() {
             <span className="text-xl">⏭</span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white">Skipping rules</p>
-              <p className="text-[11px] text-white/45">
+              <p className="text-sm text-white/45">
                 Max 2 skips per run. Skipped levels give 0 points, break your streak, and Level 10
                 can never be skipped.
               </p>
@@ -91,7 +91,7 @@ function HowToPlayPage() {
         </Panel>
       </section>
 
-      <p className="mt-4 text-center text-[11px] text-white/35">
+      <p className="mt-4 text-center text-sm text-white/35">
         Playing is unlimited and free forever — hearts only exist inside a single run.
       </p>
 

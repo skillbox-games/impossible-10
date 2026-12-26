@@ -16,7 +16,8 @@ import {
 } from "@/lib/profileApi";
 import { isoWeekKey } from "@/lib/week";
 import { saveRun } from "@/lib/leaderboard";
-import { REWARDED_DAILY_CAP } from "@/lib/rewardedAds";
+import { REWARDED_DAILY_CAP, AD_COIN_REWARD, AD_COIN_DAILY_CAP } from "@/lib/rewardedAds";
+import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
 import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud, loadPendingRegistration, clearPendingRegistration } from "@/lib/account";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
 
@@ -84,16 +85,16 @@ export function ProfileProvider({ children }) {
       const validRef = refBy && refBy !== clean ? refBy : "";
       const p = await load(clean, validRef);
       if (p && validRef && !p.ref_by) {
-        await patch({ ref_by: validRef, coins: (p.coins || 0) + 100 });
+        await patch({ ref_by: validRef, coins: (p.coins || 0) + 250 });
         try {
           const inviter = await findProfile(validRef);
           if (inviter) {
-            await updateProfile(inviter.id, { coins: (inviter.coins || 0) + 200 });
+            await updateProfile(inviter.id, { invites_count: Math.min(10, (inviter.invites_count || 0) + 1) });
           }
         } catch (e) {
           console.error(e);
         }
-        toast("Invite bonus: +100 coins");
+        toast("Invite bonus: +250 coins");
       }
       return p;
     },
@@ -350,7 +351,8 @@ export function ProfileProvider({ children }) {
     async (run) => {
       const cur = ref.current;
       if (!cur) return null;
-      const coinsGained = (run.coinsEarned || 0) + RUN_BONUS(run.level || 0) + (run.botBeaten ? 200 : 0);
+      const map = Math.min(10, Math.max(1, run.map || 1));
+      const coinsGained = (run.coinsEarned || 0) + RUN_BONUS(run.level || 0, map) + (run.botBeaten ? 60 : 0);
       let gemsGained = 0;
       const patchObj = {
         games_played: (cur.games_played || 0) + 1,
@@ -364,13 +366,21 @@ export function ProfileProvider({ children }) {
       if ((run.score || 0) > (cur.best_score || 0)) patchObj.best_score = run.score;
       if (run.won) {
         patchObj.bosses_beaten = (cur.bosses_beaten || 0) + 1;
-        gemsGained += 10;
+        gemsGained += 4;
         if (!(cur.owned_frames || []).includes("frame_crown")) {
           patchObj.owned_frames = [...(cur.owned_frames || []), "frame_crown"];
           patchObj.equipped_frame = "frame_crown";
         }
       }
       if (run.botBeaten) patchObj.bots_beaten = (cur.bots_beaten || 0) + 1;
+      patchObj.map_progress = { ...(cur.map_progress || {}), [map]: Math.max((cur.map_progress || {})[map] || 0, run.won ? 10 : run.level || 0) };
+      patchObj.current_map = map;
+      if (run.won && map < 10 && (cur.unlocked_map || 1) < map + 1) {
+        patchObj.unlocked_map = map + 1;
+        patchObj.current_map = map + 1;
+        gemsGained += 3;
+        toast.success(`🗺️ MAP ${map + 1} UNLOCKED!`, { description: "It only gets worse from here." });
+      }
       if (gemsGained) {
         patchObj.gems = (cur.gems || 0) + gemsGained;
         patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gemsGained;
@@ -409,6 +419,50 @@ export function ProfileProvider({ children }) {
     },
     [patch],
   );
+
+  const spinWheel = useCallback(async () => {
+    const cur = ref.current; if (!cur) return { ok: false };
+    const last = Date.parse(cur.wheel_last_at || "");
+    if (Number.isFinite(last) && Date.now() - last < 86400000) return { ok: false, reason: "cooldown", nextAt: last + 86400000 };
+    const total = WHEEL_PRIZES.reduce((s, p) => s + p.weight, 0);
+    let r = Math.random() * total; let idx = 0;
+    for (let i = 0; i < WHEEL_PRIZES.length; i++) { r -= WHEEL_PRIZES[i].weight; if (r <= 0) { idx = i; break; } }
+    const prize = WHEEL_PRIZES[idx];
+    const patchObj = { wheel_last_at: new Date().toISOString() };
+    if (prize.coins) patchObj.coins = (cur.coins || 0) + prize.coins;
+    if (prize.gems) { patchObj.gems = (cur.gems || 0) + prize.gems; patchObj.gems_earned_total = (cur.gems_earned_total || 0) + prize.gems; }
+    if (prize.extra_lives) patchObj.extra_lives = (cur.extra_lives || 0) + 1;
+    if (prize.skin) {
+      const pool = ["synthwave", "toxic"].filter((s) => !(cur.owned_skins || []).includes(s));
+      if (pool.length) patchObj.owned_skins = [...(cur.owned_skins || []), pool[0]];
+      else patchObj.coins = (cur.coins || 0) + 500;
+    }
+    await patch(patchObj);
+    return { ok: true, prize, idx };
+  }, [patch]);
+
+  const claimInviteTier = useCallback(async (tier) => {
+    const cur = ref.current; if (!cur) return { ok: false };
+    if ((cur.invites_count || 0) < tier || (cur.invite_claimed || []).includes(tier)) return { ok: false };
+    const reward = INVITE_TIERS[tier - 1];
+    await patch({ invite_claimed: [...(cur.invite_claimed || []), tier], coins: (cur.coins || 0) + reward });
+    return { ok: true, reward };
+  }, [patch]);
+
+  const claimAdCoins = useCallback(async () => {
+    const cur = ref.current; if (!cur) return { ok: false };
+    const today = todayKey();
+    const used = cur.ad_coins_date === today ? cur.ad_coins_today || 0 : 0;
+    if (used >= AD_COIN_DAILY_CAP) return { ok: false, reason: "cap" };
+    await patch({ ad_coins_today: used + 1, ad_coins_date: today, coins: (cur.coins || 0) + AD_COIN_REWARD });
+    return { ok: true, reward: AD_COIN_REWARD, remaining: AD_COIN_DAILY_CAP - used - 1 };
+  }, [patch]);
+
+  const setCurrentMap = useCallback((m) => {
+    const cur = ref.current; if (!cur) return;
+    const map = Math.min(cur.unlocked_map || 1, Math.max(1, m));
+    return patch({ current_map: map });
+  }, [patch]);
 
   const resetProfile = useCallback(async () => {
     const cur = ref.current;
@@ -473,7 +527,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref,
+    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

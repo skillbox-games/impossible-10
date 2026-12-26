@@ -8,7 +8,7 @@ export function MissionsCard({ profile, onClaim, compact }) {
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
       <div className="flex items-center gap-2">
         <Gift className="h-4 w-4 text-fuchsia-300" />
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/40">Missions</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/40">Missions</p>
       </div>
       <div className="mt-3 grid gap-2.5">
         {list.map((m) => {
@@ -21,9 +21,9 @@ export function MissionsCard({ profile, onClaim, compact }) {
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-white">{m.title}</p>
-                  <p className="truncate text-[10px] text-white/40">{m.desc}</p>
+                  <p className="truncate text-xs text-white/40">{m.desc}</p>
                 </div>
-                <span className="shrink-0 text-[10px] font-bold text-amber-300">
+                <span className="shrink-0 text-xs font-bold text-amber-300">
                   {m.coins ? `+${m.coins}🪙` : ""}
                   {m.gems ? ` +${m.gems}💎` : ""}
                   {m.hearts ? ` +${m.hearts}❤️` : ""}
@@ -39,14 +39,14 @@ export function MissionsCard({ profile, onClaim, compact }) {
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className="w-12 text-right text-[9px] tabular-nums text-white/35">
+                <span className="w-12 text-right text-sm tabular-nums text-white/35">
                   {progress}/{m.target}
                 </span>
                 <button
                   onClick={() => onClaim(m)}
                   disabled={!done || claimed}
                   className={cn(
-                    "flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[9px] font-bold uppercase tracking-wider transition-all",
+                    "flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-bold uppercase tracking-wider transition-all",
                     claimed
                       ? "bg-white/5 text-white/25"
                       : done

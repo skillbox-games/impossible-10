@@ -81,7 +81,7 @@ export function EndScreen({
         {won ? (
           <>
             <div className="animate-win-glow mx-auto text-6xl">👑</div>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.34em] text-amber-300">
+            <p className="mt-2 text-xs font-bold uppercase tracking-[0.34em] text-amber-300">
               Level 10 destroyed
             </p>
             <h2 className="font-heading mt-2 text-[2.4rem] leading-[0.9] text-emerald-400 neon-text">
@@ -91,13 +91,13 @@ export function EndScreen({
             <p className="mt-2 text-sm text-white/55">
               Only 1% beat Level 10. You just did.
             </p>
-            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
               <Crown className="h-3.5 w-3.5" /> Crown of the 1% frame unlocked
             </div>
           </>
         ) : (
           <>
-            <p className="text-[10px] font-bold uppercase tracking-[0.34em] text-white/35">
+            <p className="text-xs font-bold uppercase tracking-[0.34em] text-white/35">
               Run over
             </p>
             <h2 className="font-heading mt-2 text-[2.2rem] leading-[0.92] text-rose-500 neon-text">
@@ -106,7 +106,7 @@ export function EndScreen({
             </h2>
             {reason && (
               <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/[0.09] p-3 text-left">
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-amber-300">
+                <p className="text-sm font-bold uppercase tracking-[0.2em] text-amber-300">
                   Why you failed
                 </p>
                 <p className="mt-1 break-words text-[13px] font-medium leading-snug text-white/90">
@@ -124,7 +124,7 @@ export function EndScreen({
 
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
           <p className={cn("font-heading text-lg", rank.color)}>{rank.title}</p>
-          <p className="mt-0.5 text-[11px] text-white/45">{rank.sub}</p>
+          <p className="mt-0.5 text-sm text-white/45">{rank.sub}</p>
 
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
             <Mini label="Score" value={Number(score || 0).toLocaleString("en-US")} accent="text-emerald-300" />
@@ -179,13 +179,13 @@ export function EndScreen({
 
           {!won && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/35">
+              <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/35">
                 Optional revives — never required
               </p>
               <button
                 onClick={() => setVideoOpen(true)}
                 disabled={busy || videoLeft <= 0}
-                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 text-[11px] font-bold uppercase tracking-wider text-emerald-300 active:scale-95 disabled:opacity-40"
+                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 text-sm font-bold uppercase tracking-wider text-emerald-300 active:scale-95 disabled:opacity-40"
               >
                 <Play className="h-4 w-4" />
                 {videoLeft > 0 ? `Watch video · +1 ❤️ (${videoLeft}/5)` : "Video revive used up today"}
@@ -194,12 +194,12 @@ export function EndScreen({
                 <button
                   onClick={onRevive}
                   disabled={busy}
-                  className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-400/50 bg-rose-500/15 text-[11px] font-bold uppercase tracking-wider text-rose-200 active:scale-95 disabled:opacity-40"
+                  className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-400/50 bg-rose-500/15 text-sm font-bold uppercase tracking-wider text-rose-200 active:scale-95 disabled:opacity-40"
                 >
                   <Heart className="h-4 w-4" /> Revive · use Extra Life
                 </button>
               )}
-              <p className="mt-2 text-center text-[10px] text-white/30">
+              <p className="mt-2 text-center text-xs text-white/30">
                 Or just hit retry — every run is free and unlimited.
               </p>
             </div>
@@ -231,7 +231,7 @@ export function EndScreen({
           </div>
         )}
 
-        <p className="mt-4 flex items-center justify-center gap-1 text-[10px] text-white/30">
+        <p className="mt-4 flex items-center justify-center gap-1 text-xs text-white/30">
           <Timer className="h-3 w-3" />
           {won ? "Result saved to the leaderboard" : "Saved to the leaderboard"}
           {registered ? " and this week's tournament." : "."}
@@ -269,7 +269,7 @@ function Mini({ label, value, accent = "text-white" }) {
   return (
     <div>
       <p className={cn("font-heading text-base leading-none tabular-nums", accent)}>{value}</p>
-      <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/30">{label}</p>
+      <p className="mt-1 text-sm uppercase tracking-[0.14em] text-white/30">{label}</p>
     </div>
   );
 }
@@ -278,7 +278,7 @@ function Chip({ children, tone }) {
   return (
     <span
       className={cn(
-        "rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider",
+        "rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider",
         tone === "amber" && "border-amber-400/40 bg-amber-400/10 text-amber-300",
         tone === "cyan" && "border-cyan-400/40 bg-cyan-400/10 text-cyan-300",
         tone === "fuchsia" && "border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-300",

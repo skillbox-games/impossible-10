@@ -11,14 +11,15 @@ const ROUNDS = [
   { size: 7, ms: 3600 },
 ];
 
-export default function Level7OddEmoji({ rng, onDone, boost }) {
+export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
+  const ROUNDS2 = ROUNDS.map((r,i)=>({size: Math.min(9, r.size + Math.floor((map-1)/3)), ms: Math.max(1500, r.ms - (map-1)*220)}));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [round, setRound] = useState(0);
 
   const boards = useMemo(
     () =>
-      ROUNDS.map((r) => {
+      ROUNDS2.map((r) => {
         const pair = EMOJI_PAIRS[Math.floor(rng() * EMOJI_PAIRS.length)];
         const total = r.size * r.size;
         const oddIndex = Math.floor(rng() * total);

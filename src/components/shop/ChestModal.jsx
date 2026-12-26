@@ -29,7 +29,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
       <div className="w-full max-w-sm rounded-3xl border border-white/12 bg-[#0d0a1c] p-6 text-center shadow-2xl">
         {phase !== "done" ? (
           <>
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-fuchsia-300/80">
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-fuchsia-300/80">
               Mystery Chest
             </p>
             <div className={cn("my-5 text-7xl", phase === "opening" ? "animate-chest" : "animate-float")}>
@@ -37,7 +37,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
             </div>
             <div className="grid gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
               {CHEST_ODDS.map((o) => (
-                <div key={o.label} className="flex items-center justify-between text-[11px]">
+                <div key={o.label} className="flex items-center justify-between text-sm">
                   <span className={o.color}>{o.label}</span>
                   <span className="font-bold tabular-nums text-white/60">{o.chance}%</span>
                 </div>
@@ -60,7 +60,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
           </>
         ) : (
           <>
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-300">
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-emerald-300">
               You got
             </p>
             <div className="animate-pop-in my-4 text-6xl">{result?.icon || "🎉"}</div>

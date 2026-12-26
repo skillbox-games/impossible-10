@@ -3,8 +3,7 @@ import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const PER_QUESTION = 2200;
-const QUESTIONS = 5;
+
 
 function makeQuestion(rng) {
   const mult = rng() < 0.55;
@@ -19,7 +18,9 @@ function makeQuestion(rng) {
   return { text: `${a} ${mult ? "×" : "+"} ${b}`, answer, choices: shuffle(rng, [...set]) };
 }
 
-export default function Level5Math({ rng, onDone, boost }) {
+export default function Level5Math({ rng, onDone, boost, map = 1 }) {
+  const PER_QUESTION = Math.max(950, 2200 - (map - 1) * 140);
+  const QUESTIONS = Math.min(9, 5 + Math.floor((map - 1) / 2));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const questions = useMemo(() => Array.from({ length: QUESTIONS }, () => makeQuestion(rng)), []);
@@ -54,8 +55,8 @@ export default function Level5Math({ rng, onDone, boost }) {
   };
 
   return (
-    <LevelFrame prompt="Solve it. Fast." sub="2.2 seconds each. 5 questions. No calculator.">
-      <div className="mb-4 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">
+    <LevelFrame prompt="Solve it. Fast." sub={`${(PER_QUESTION/1000).toFixed(1)} seconds each. ${QUESTIONS} questions. No calculator.`}>
+      <div className="mb-4 flex items-center justify-between text-sm font-bold uppercase tracking-[0.18em] text-white/40">
         <span>
           Question {index + 1} / {questions.length}
         </span>

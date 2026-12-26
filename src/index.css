@@ -402,3 +402,8 @@
 .animate-tick-in {
   animation: tick-in 0.22s ease-out both;
 }
+/* v4: bigger, clearer text + desktop */
+html { font-size: 17px; }
+@media (min-width: 640px) { html { font-size: 18px; } }
+@media (min-width: 1024px) { html { font-size: 19px; } }
+body { line-height: 1.55; }

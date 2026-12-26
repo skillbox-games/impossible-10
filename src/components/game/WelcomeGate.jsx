@@ -10,7 +10,7 @@ import { DISCOUNT_MS } from "@/lib/discount";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
 const SEEN_KEY = "imp10_welcome_seen_v32";
-export const APP_VERSION = "v3.2";
+export const APP_VERSION = "v4.0";
 
 export function WelcomeGate() {
   const { user, register, isLoadingAuth } = useAuth();
@@ -110,7 +110,7 @@ export function WelcomeGate() {
                 <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
                 <input id="wg-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" className={inputCls + " pl-10"} />
               </div>
-              <p className="mt-1 text-[11px] text-white/40">We send a sign-in link + thank-you email. No spam, no selling data.</p>
+              <p className="mt-1 text-sm text-white/40">We send a sign-in link + thank-you email. No spam, no selling data.</p>
             </div>
             {mode === "register" && (
               <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-snug text-white/55">
@@ -159,7 +159,7 @@ export function WelcomeGate() {
           </button>
           <button onClick={close} className="text-white/40 hover:text-white/70 hover:underline">Play as guest</button>
         </div>
-        <p className="mt-3 text-center text-[10px] text-white/30">
+        <p className="mt-3 text-center text-xs text-white/30">
           By continuing you agree to the <a className="underline" href="#/terms">Terms</a> & <a className="underline" href="#/privacy">Privacy</a> · {APP_VERSION}
         </p>
       </div>

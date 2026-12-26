@@ -3,16 +3,16 @@ import { LevelFrame } from "./shared";
 import { HIGHER_LOWER_FACTS } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 
-const NEEDED = 6;
+
 const POOL = HIGHER_LOWER_FACTS.filter((f) => f.value >= 8);
 
-function makeQuestion(rng, lastLabel) {
+function makeQuestion(rng, lastLabel, map = 1) {
   let fact = POOL[Math.floor(rng() * POOL.length)];
   let guard = 0;
   while (fact.label === lastLabel && guard++ < 6) {
     fact = POOL[Math.floor(rng() * POOL.length)];
   }
-  const factor = 0.78 + rng() * 0.5;
+  const spread = Math.max(0.12, 0.5 - (map - 1) * 0.04); const factor = (1 - spread) + rng() * spread * 2;
   let threshold = Math.round(fact.value * factor);
   if (Math.abs(threshold - fact.value) < Math.max(1, fact.value * 0.08)) {
     threshold = Math.round(fact.value * (factor < 1 ? 0.82 : 1.22));
@@ -21,11 +21,12 @@ function makeQuestion(rng, lastLabel) {
   return { fact, threshold };
 }
 
-export default function Level8HigherLower({ rng, onDone }) {
+export default function Level8HigherLower({ rng, onDone, map = 1 }) {
+  const NEEDED = Math.min(10, 6 + Math.floor((map - 1) / 2));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [streak, setStreak] = useState(0);
-  const [q, setQ] = useState(() => makeQuestion(rng));
+  const [q, setQ] = useState(() => makeQuestion(rng, null, map));
   const [reveal, setReveal] = useState(null);
 
   const finish = (pass, why = "") => {
@@ -50,7 +51,7 @@ export default function Level8HigherLower({ rng, onDone }) {
       if (next >= NEEDED) return finish(true);
       setStreak(next);
       setReveal(null);
-      setQ(makeQuestion(rng, q.fact.label));
+      setQ(makeQuestion(rng, q.fact.label, map));
     }, 1100);
   };
 

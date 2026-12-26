@@ -24,7 +24,7 @@ export function DiscountBanner({ profile, className }) {
       )}
     >
       <Timer className="h-4 w-4 shrink-0 text-emerald-300" />
-      <p className="min-w-0 flex-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+      <p className="min-w-0 flex-1 text-sm font-bold uppercase tracking-wider text-emerald-200">
         {DISCOUNT_PCT}% off everything
       </p>
       <span className="shrink-0 font-mono text-xs tabular-nums text-emerald-300">

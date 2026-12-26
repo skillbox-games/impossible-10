@@ -48,7 +48,7 @@ he:{title:"יצירת קשר (תקציר)",sections:[["מייל",CONTACT+" — �
 export function LegalPage({page}){
   const [lang,setLang]=useState("en"); const d=PAGES[page][lang]||PAGES[page].en;
   return <article dir={lang==="he"?"rtl":"ltr"} className="pb-6 text-[13px] leading-relaxed text-white/65">
-    <header className="text-center"><p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">Legal · {UPDATED}</p>
+    <header className="text-center"><p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Legal · {UPDATED}</p>
     <h1 className="font-heading mt-1 text-2xl text-white">{d.title}</h1>
     <div className="mt-3 flex justify-center gap-2">
       <button onClick={()=>setLang("en")} className={"rounded-full px-4 py-1.5 text-xs font-bold "+(lang==="en"?"bg-emerald-400 text-black":"bg-white/10 text-white/70")}>English</button>
@@ -56,7 +56,7 @@ export function LegalPage({page}){
     </div></header>
     {d.sections.map(([t,b])=><section key={t} className="mt-5"><h2 className="font-heading text-sm uppercase tracking-[0.14em] text-white">{t}</h2>
       {b.split("\n").map((line,i)=><p key={i} className="mt-1.5 whitespace-pre-line">{line}</p>)}</section>)}
-    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] text-white/40">Contact: {CONTACT}</p>
+    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/40">Contact: {CONTACT}</p>
   </article>;
 }
 export function CookieConsent(){

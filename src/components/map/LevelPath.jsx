@@ -57,7 +57,7 @@ export function LevelPath({ best = 0, selected, onSelect }) {
               </span>
             )}
             {locked && (
-              <span className="absolute -bottom-1 -right-1 text-[9px]">🔒</span>
+              <span className="absolute -bottom-1 -right-1 text-sm">🔒</span>
             )}
           </button>
         );

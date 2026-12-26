@@ -22,7 +22,7 @@ function AchievementsPage() {
   return (
     <div>
       <header className="text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">Progress</p>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Progress</p>
         <h1 className="font-heading mt-1 text-3xl text-white">BADGES</h1>
         <p className="mt-1.5 text-xs text-white/45">
           {unlocked.length} of {ACHIEVEMENTS.length} unlocked
@@ -42,8 +42,8 @@ function AchievementsPage() {
             >
               <div className="text-2xl">{has ? "🏅" : "🔒"}</div>
               <p className="mt-1.5 text-xs font-bold text-white">{a.title}</p>
-              <p className="mt-0.5 text-[10px] leading-snug text-white/40">{a.desc}</p>
-              <p className="mt-1.5 text-[9px] font-bold uppercase tracking-wider text-white/30">
+              <p className="mt-0.5 text-xs leading-snug text-white/40">{a.desc}</p>
+              <p className="mt-1.5 text-sm font-bold uppercase tracking-wider text-white/30">
                 {a.coins ? `+${a.coins}🪙 ` : ""}
                 {a.gems ? `+${a.gems}💎` : ""}
                 {!a.coins && !a.gems ? "badge" : ""}
@@ -66,9 +66,9 @@ function AchievementsPage() {
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white">{m.title}</p>
-                    <p className="text-[11px] text-white/40">{m.desc}</p>
+                    <p className="text-sm text-white/40">{m.desc}</p>
                   </div>
-                  <span className="shrink-0 text-[10px] font-bold text-amber-300">
+                  <span className="shrink-0 text-xs font-bold text-amber-300">
                     {m.coins ? `+${m.coins}🪙` : ""} {m.gems ? `+${m.gems}💎` : ""}{" "}
                     {m.hearts ? `+${m.hearts}❤️` : ""}
                   </span>
@@ -80,14 +80,14 @@ function AchievementsPage() {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-12 text-right text-[10px] tabular-nums text-white/35">
+                  <span className="w-12 text-right text-xs tabular-nums text-white/35">
                     {progress}/{m.target}
                   </span>
                   <button
                     onClick={() => onClaim(m)}
                     disabled={!done || claimed}
                     className={cn(
-                      "h-7 shrink-0 rounded-md px-2.5 text-[9px] font-bold uppercase tracking-wider",
+                      "h-7 shrink-0 rounded-md px-2.5 text-sm font-bold uppercase tracking-wider",
                       claimed
                         ? "bg-white/5 text-white/25"
                         : done

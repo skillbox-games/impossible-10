@@ -1,10 +1,10 @@
 // Economy: prices, rewards, missions, achievements, shop catalogue.
 
-export const LEVEL_COINS = (level) => 15 + level * 5;
-export const RUN_BONUS = (level) => (level >= 10 ? 250 : level * 12);
-export const SKIP_PRICE = (level) => 120 + level * 80;
+export const LEVEL_COINS = (level, map = 1) => 4 + level * 2 + (map - 1) * 3;
+export const RUN_BONUS = (level, map = 1) => (level >= 10 ? 120 + map * 40 : level * 4);
+export const SKIP_PRICE = (level, map = 1) => 500 + level * 300 + (map - 1) * 400;
 export const MAX_SKIPS = 2;
-export const CHEST_PRICE = 250;
+export const CHEST_PRICE = 1200;
 
 export const CHEST_ODDS = [
   { label: "Coins", chance: 60, color: "text-amber-300" },
@@ -22,57 +22,57 @@ export const RARITY = {
 };
 
 export const DAILY_REWARDS = [
-  { day: 1, coins: 100 },
-  { day: 2, coins: 150 },
-  { day: 3, coins: 250 },
-  { day: 4, coins: 300, freeze: 1 },
-  { day: 5, coins: 350 },
-  { day: 6, coins: 450, freeze: 1 },
-  { day: 7, coins: 500, gems: 15 },
+  { day: 1, coins: 30 },
+  { day: 2, coins: 45 },
+  { day: 3, coins: 60 },
+  { day: 4, coins: 80, freeze: 1 },
+  { day: 5, coins: 100 },
+  { day: 6, coins: 130, freeze: 1 },
+  { day: 7, coins: 180, gems: 1 },
 ];
 
 export const MISSIONS = [
-  { id: "play_3", title: "Warm up", desc: "Play 3 runs", metric: "games_played", target: 3, coins: 150 },
-  { id: "reach_5", title: "Level 5 club", desc: "Reach Level 5 in one run", metric: "best_level", target: 5, coins: 250, gems: 2 },
-  { id: "beat_bot", title: "Bot slayer", desc: "Beat a bot in Challenge-a-Bot", metric: "bots_beaten", target: 1, coins: 300 },
-  { id: "pass_10", title: "Ten deep", desc: "Pass 10 levels in total", metric: "levels_passed_total", target: 10, coins: 200 },
-  { id: "streak_3", title: "Regular", desc: "Claim 3 daily rewards in a row", metric: "daily_streak", target: 3, coins: 300, gems: 3 },
-  { id: "beat_boss", title: "The 1%", desc: "Beat the Final Boss", metric: "bosses_beaten", target: 1, coins: 500, gems: 10 },
+  { id: "play_3", title: "Warm up", desc: "Play 3 runs", metric: "games_played", target: 3, coins: 45 },
+  { id: "reach_5", title: "Level 5 club", desc: "Reach Level 5 in one run", metric: "best_level", target: 5, coins: 60, gems: 1 },
+  { id: "beat_bot", title: "Bot slayer", desc: "Beat a bot in Challenge-a-Bot", metric: "bots_beaten", target: 1, coins: 100 },
+  { id: "pass_10", title: "Ten deep", desc: "Pass 10 levels in total", metric: "levels_passed_total", target: 10, coins: 66 },
+  { id: "streak_3", title: "Regular", desc: "Claim 3 daily rewards in a row", metric: "daily_streak", target: 3, coins: 100, gems: 1 },
+  { id: "beat_boss", title: "The 1%", desc: "Beat the Final Boss", metric: "bosses_beaten", target: 1, coins: 166, gems: 4 },
 ];
 
 export const ACHIEVEMENTS = [
-  { id: "first_win", title: "First Run", desc: "Finish your first run", metric: "games_played", target: 1, coins: 100 },
-  { id: "level5", title: "Level 5 Club", desc: "Reach Level 5", metric: "best_level", target: 5, coins: 200 },
-  { id: "bot_slayer", title: "Beat a Bot", desc: "Outscore a bot rival", metric: "bots_beaten", target: 1, coins: 200 },
-  { id: "rich", title: "Rich", desc: "Hold 1,000 coins", metric: "coins", target: 1000, gems: 5 },
+  { id: "first_win", title: "First Run", desc: "Finish your first run", metric: "games_played", target: 1, coins: 30 },
+  { id: "level5", title: "Level 5 Club", desc: "Reach Level 5", metric: "best_level", target: 5, coins: 66 },
+  { id: "bot_slayer", title: "Beat a Bot", desc: "Outscore a bot rival", metric: "bots_beaten", target: 1, coins: 66 },
+  { id: "rich", title: "Rich", desc: "Hold 1,000 coins", metric: "coins", target: 1000, gems: 1 },
   { id: "gem_hunter", title: "Gem Hunter", desc: "Earn 50 gems", metric: "gems_earned_total", target: 50 },
-  { id: "impossible", title: "The 1%", desc: "Beat Level 10", metric: "bosses_beaten", target: 1, gems: 10 },
-  { id: "streaker", title: "Streak Master", desc: "7-day login streak", metric: "daily_streak", target: 7, gems: 10 },
-  { id: "collector", title: "Collector", desc: "Own 3 skins", metric: "skins", target: 3, coins: 300 },
+  { id: "impossible", title: "The 1%", desc: "Beat Level 10", metric: "bosses_beaten", target: 1, gems: 4 },
+  { id: "streaker", title: "Streak Master", desc: "7-day login streak", metric: "daily_streak", target: 7, gems: 4 },
+  { id: "collector", title: "Collector", desc: "Own 3 skins", metric: "skins", target: 3, coins: 100 },
 ];
 
 export const POWER_UPS = [
-  { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 400, currency: "coins", icon: "⏭", rarity: "rare" },
-  { id: "extra_life", kind: "powerup", field: "extra_lives", name: "Extra Life", desc: "Revive once when your lives run out.", price: 350, currency: "coins", icon: "❤️", rarity: "rare" },
-  { id: "plus5s", kind: "powerup", field: "plus5s", name: "+5 Seconds", desc: "Adds 5 seconds to any timed level.", price: 200, currency: "coins", icon: "⏱", rarity: "common" },
-  { id: "shield", kind: "powerup", field: "shields", name: "Shield", desc: "Absorbs one failed level automatically.", price: 300, currency: "coins", icon: "🛡", rarity: "rare" },
-  { id: "hint", kind: "powerup", field: "hints", name: "Hint", desc: "Clue on memory, shape and backwards levels.", price: 150, currency: "coins", icon: "💡", rarity: "common" },
-  { id: "streak_freeze", kind: "powerup", field: "streak_freezes", name: "Streak Freeze", desc: "Protects your daily streak for one missed day.", price: 300, currency: "coins", icon: "🧊", rarity: "rare" },
+  { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 1800, currency: "coins", icon: "⏭", rarity: "rare" },
+  { id: "extra_life", kind: "powerup", field: "extra_lives", name: "Extra Life", desc: "Revive once when your lives run out.", price: 7000, currency: "coins", icon: "❤️", rarity: "rare" },
+  { id: "plus5s", kind: "powerup", field: "plus5s", name: "+5 Seconds", desc: "Adds 5 seconds to any timed level.", price: 5000, currency: "coins", icon: "⏱", rarity: "common" },
+  { id: "shield", kind: "powerup", field: "shields", name: "Shield", desc: "Absorbs one failed level automatically.", price: 1400, currency: "coins", icon: "🛡", rarity: "rare" },
+  { id: "hint", kind: "powerup", field: "hints", name: "Hint", desc: "Clue on memory, shape and backwards levels.", price: 700, currency: "coins", icon: "💡", rarity: "common" },
+  { id: "streak_freeze", kind: "powerup", field: "streak_freezes", name: "Streak Freeze", desc: "Protects your daily streak for one missed day.", price: 1400, currency: "coins", icon: "🧊", rarity: "rare" },
 ];
 
 export const SKINS = [
   { id: "neon", kind: "skin", name: "Neon Default", desc: "The classic look.", price: 0, currency: "coins", rarity: "common", starter: true },
-  { id: "synthwave", kind: "skin", name: "Synthwave Sunset", desc: "Pink haze, 1984 energy.", price: 600, currency: "coins", rarity: "rare" },
-  { id: "toxic", kind: "skin", name: "Toxic Sludge", desc: "Radioactive and rude.", price: 900, currency: "coins", rarity: "rare" },
-  { id: "ice", kind: "skin", name: "Cryo Freeze", desc: "Cold blooded.", price: 40, currency: "gems", rarity: "epic" },
+  { id: "synthwave", kind: "skin", name: "Synthwave Sunset", desc: "Pink haze, 1984 energy.", price: 3500, currency: "coins", rarity: "rare" },
+  { id: "toxic", kind: "skin", name: "Toxic Sludge", desc: "Radioactive and rude.", price: 5000, currency: "coins", rarity: "rare" },
+  { id: "ice", kind: "skin", name: "Cryo Freeze", desc: "Cold blooded.", price: 120, currency: "gems", rarity: "epic" },
   { id: "gold", kind: "skin", name: "Molten Gold", desc: "Chest-exclusive legendary theme.", price: null, currency: "coins", rarity: "legendary", chestOnly: true },
   { id: "champion", kind: "skin", name: "Champion Aura", desc: "Tournament-only. Win a week to earn it.", price: null, currency: "gems", rarity: "legendary", tournamentOnly: true },
 ];
 
 export const FRAMES = [
   { id: "frame_none", kind: "frame", name: "No Frame", desc: "Just your face.", price: 0, currency: "coins", rarity: "common", starter: true },
-  { id: "frame_neon", kind: "frame", name: "Neon Ring", desc: "Glowing outline.", price: 400, currency: "coins", rarity: "rare" },
-  { id: "frame_gold", kind: "frame", name: "Gold Halo", desc: "For the wealthy.", price: 35, currency: "gems", rarity: "epic" },
+  { id: "frame_neon", kind: "frame", name: "Neon Ring", desc: "Glowing outline.", price: 1800, currency: "coins", rarity: "rare" },
+  { id: "frame_gold", kind: "frame", name: "Gold Halo", desc: "For the wealthy.", price: 100, currency: "gems", rarity: "epic" },
   { id: "frame_champion", kind: "frame", name: "Champion Crown", desc: "Tournament-only. Top 1 of the week.", price: null, currency: "gems", rarity: "legendary", tournamentOnly: true },
   { id: "frame_crown", kind: "frame", name: "Crown of the 1%", desc: "Earned by beating Level 10. Cannot be bought.", price: null, currency: "gems", rarity: "legendary", bossOnly: true },
 ];
@@ -95,7 +95,7 @@ export const MAX_HEART_UPGRADES = [
     kind: "upgrade",
     name: "Max Hearts 5",
     desc: "The ceiling: 5 hearts per run. Needs Max Hearts 4 first.",
-    price: 150,
+    price: 700,
     currency: "gems",
     rarity: "legendary",
     from: 4,
@@ -106,14 +106,14 @@ export const MAX_HEART_UPGRADES = [
 
 export const EFFECTS = [
   { id: "effect_none", kind: "effect", name: "Standard Confetti", desc: "The default explosion.", price: 0, currency: "coins", rarity: "common", starter: true },
-  { id: "effect_void", kind: "effect", name: "Void Storm", desc: "Purple chaos on a win.", price: 800, currency: "coins", rarity: "rare" },
-  { id: "effect_plasma", kind: "effect", name: "Plasma Burst", desc: "Electric cyan sparks.", price: 30, currency: "gems", rarity: "epic" },
-  { id: "effect_gold", kind: "effect", name: "Gold Rain", desc: "Legendary victory shower.", price: 60, currency: "gems", rarity: "legendary" },
+  { id: "effect_void", kind: "effect", name: "Void Storm", desc: "Purple chaos on a win.", price: 4500, currency: "coins", rarity: "rare" },
+  { id: "effect_plasma", kind: "effect", name: "Plasma Burst", desc: "Electric cyan sparks.", price: 90, currency: "gems", rarity: "epic" },
+  { id: "effect_gold", kind: "effect", name: "Gold Rain", desc: "Legendary victory shower.", price: 180, currency: "gems", rarity: "legendary" },
 ];
 
 export const PREMIUM_PACKS = [
-  { id: "starter", name: "Starter Pack", price: "$0.99", coins: 500, gems: 5, perks: ["500 coins", "5 gems"], accent: "from-emerald-400/20 to-cyan-400/10" },
-  { id: "pro", name: "Pro Pack", price: "$2.99", coins: 2000, gems: 25, perks: ["2,000 coins", "25 gems", "2 skip tokens"], accent: "from-fuchsia-500/20 to-purple-500/10" },
+  { id: "starter", name: "Starter Pack", price: "$0.99", coins: 166, gems: 1, perks: ["500 coins", "5 gems"], accent: "from-emerald-400/20 to-cyan-400/10" },
+  { id: "pro", name: "Pro Pack", price: "$2.99", coins: 2000, gems: 15, perks: ["2,000 coins", "25 gems", "2 skip tokens"], accent: "from-fuchsia-500/20 to-purple-500/10" },
   { id: "whale", name: "Whale Pack", price: "$4.99", coins: 6000, gems: 80, perks: ["6,000 coins", "80 gems", "VIP frame"], accent: "from-amber-400/20 to-rose-500/10" },
   { id: "vip", name: "VIP Pass", price: "$9.99", coins: 0, gems: 0, perks: ["Monthly gems", "Exclusive frame", "Priority tournaments"], accent: "from-cyan-400/20 to-emerald-400/10" },
 ];
@@ -182,13 +182,13 @@ export function syncAchievements(profile) {
 
 export function rollChest(random = Math.random) {
   const r = random();
-  if (r < 0.6) return { type: "coins", amount: 120 + Math.floor(random() * 180) };
+  if (r < 0.6) return { type: "coins", amount: 60 + Math.floor(random() * 140) };
   if (r < 0.85) {
     const item = POWER_UPS[Math.floor(random() * POWER_UPS.length)];
     return { type: "powerup", id: item.id, name: item.name, icon: item.icon };
   }
-  if (r < 0.95) return { type: "gems", amount: 3 + Math.floor(random() * 5) };
-  if (r < 0.99) {
+  if (r < 0.93) return { type: "gems", amount: 2 + Math.floor(random() * 4) };
+  if (r < 0.985) {
     const rare = ["synthwave", "toxic", "frame_neon"][Math.floor(random() * 3)];
     return { type: "cosmetic", id: rare, name: SHOP_INDEX[rare].name, icon: "🎨" };
   }

@@ -4,9 +4,11 @@ import { SHAPES } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 6000;
 
-export default function Level4MissingShape({ rng, onDone, boost, hint }) {
+
+export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }) {
+  const TOTAL = Math.max(2800, 6000 - (map - 1) * 380);
+  const SHOW = Math.max(550, 1600 - (map - 1) * 120);
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [phase, setPhase] = useState("show");
@@ -19,7 +21,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint }) {
   }, [missing, shown]);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase("guess"), 1600);
+    const t = window.setTimeout(() => setPhase("guess"), SHOW);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -40,7 +42,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint }) {
   return (
     <LevelFrame
       prompt={phase === "show" ? "Watch closely" : "Which shape never appeared?"}
-      sub={phase === "show" ? "6 shapes flash by. Two are missing — pick one." : "6 seconds. Think fast."}
+      sub={phase === "show" ? "6 shapes flash by. Two are missing — pick one." : `${(TOTAL/1000).toFixed(0)} seconds. Think fast.`}
     >
       {phase === "show" ? (
         <div className="flex justify-center gap-2">
@@ -58,7 +60,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint }) {
         <>
           <TimerBar remaining={remaining} total={TOTAL} className="mb-3" />
           {hint > 0 && (
-            <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <p className="mb-3 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
               Hint: it wasn't {options.find((o) => o.id !== missing.id)?.glyph}
             </p>
           )}

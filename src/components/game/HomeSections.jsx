@@ -52,10 +52,10 @@ export function PremiumTeaser() {
       <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-fuchsia-500/25 blur-3xl" />
       <div className="relative">
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-fuchsia-500/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-fuchsia-300">
+          <span className="rounded-full bg-fuchsia-500/20 px-2.5 py-1 text-xs font-bold uppercase tracking-widest text-fuchsia-300">
             Coming Soon
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-white/35">
+          <span className="text-xs font-bold uppercase tracking-widest text-white/35">
             Premium
           </span>
         </div>
@@ -84,7 +84,7 @@ export function PremiumTeaser() {
 
 export function LegalLinks() {
   return (
-    <div className="flex items-center justify-center gap-4 text-[10px] font-bold uppercase tracking-wider text-white/35">
+    <div className="flex items-center justify-center gap-4 text-xs font-bold uppercase tracking-wider text-white/35">
       <a href="/privacy" className="hover:text-white/70">
         Privacy
       </a>

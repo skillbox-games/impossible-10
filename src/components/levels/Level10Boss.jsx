@@ -4,8 +4,7 @@ import { STROOP_COLORS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 20000;
-const NEEDED = 8;
+
 const DECOYS = ["FREE POINTS", "SKIP LEVEL", "TAP FOR LIFE", "BONUS ×2", "INSTANT WIN"];
 
 function nextQuestion(rng) {
@@ -19,14 +18,16 @@ function nextQuestion(rng) {
   };
 }
 
-export default function Level10Boss({ rng, onDone, boost }) {
+export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
+  const TOTAL = Math.max(9000, 20000 - (map - 1) * 1250);
+  const NEEDED = Math.min(16, 8 + (map - 1));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [count, setCount] = useState(0);
   const [q, setQ] = useState(() => nextQuestion(rng));
   const [hit, setHit] = useState(null);
 
-  const decoys = useMemo(() => shuffle(rng, DECOYS).slice(0, 3), []);
+  const decoys = useMemo(() => shuffle(rng, DECOYS).slice(0, Math.min(5, 3 + Math.floor(map / 3))), []);
 
   const finish = (pass, why = "") => {
     if (doneRef.current) return;
@@ -61,8 +62,8 @@ export default function Level10Boss({ rng, onDone, boost }) {
   };
 
   return (
-    <LevelFrame prompt="Tap the INK color" sub="8 correct. Ignore the fake buttons. 20 seconds.">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-rose-300/80">
+    <LevelFrame prompt="Tap the INK color" sub={`${NEEDED} correct. Ignore the fake buttons. ${(TOTAL/1000).toFixed(0)} seconds.`}>
+      <div className="mb-2 flex items-center justify-between text-sm font-bold uppercase tracking-[0.18em] text-rose-300/80">
         <span>Boss integrity</span>
         <span className="font-mono text-white/70">{(remaining / 1000).toFixed(1)}s</span>
       </div>
@@ -110,7 +111,7 @@ export default function Level10Boss({ rng, onDone, boost }) {
           <button
             key={d}
             onClick={() => tapDecoy(d)}
-            className="font-heading h-11 rounded-xl border border-dashed border-amber-400/40 bg-amber-400/[0.07] text-[11px] uppercase tracking-wider text-amber-300/80 transition-all active:scale-95"
+            className="font-heading h-11 rounded-xl border border-dashed border-amber-400/40 bg-amber-400/[0.07] text-sm uppercase tracking-wider text-amber-300/80 transition-all active:scale-95"
           >
             {d}
           </button>

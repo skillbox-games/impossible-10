@@ -47,16 +47,16 @@ function RanksPage() {
   return (
     <div>
       <header className="text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">All time</p>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">All time</p>
         <h1 className="font-heading mt-1 text-3xl text-white">RANKS</h1>
         <p className="mt-1.5 text-xs text-white/45">Level first, then score. Bots are tagged honestly.</p>
       </header>
 
       <div className="mt-3 flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.16em] text-white/30">Top 20</span>
+        <span className="text-xs uppercase tracking-[0.16em] text-white/30">Top 20</span>
         <button
           onClick={() => setNonce((n) => n + 1)}
-          className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/40"
+          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/40"
         >
           <RefreshCw className="h-3 w-3" /> Refresh
         </button>
@@ -82,7 +82,7 @@ function RanksPage() {
                       : "border-white/10 bg-white/[0.03]",
                 )}
               >
-                <span className="w-6 shrink-0 text-center text-[11px] font-bold text-white/40">
+                <span className="w-6 shrink-0 text-center text-sm font-bold text-white/40">
                   {i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ function RanksPage() {
                       </span>
                     )}
                   </p>
-                  <p className="text-[10px] text-white/30">
+                  <p className="text-xs text-white/30">
                     {e.isBot ? "Simulated rival" : e.mode === "daily" ? "Daily run" : "Classic run"} · Lvl {e.level}
                   </p>
                 </div>
@@ -116,7 +116,7 @@ function RanksPage() {
         <h2 className="flex items-center gap-1.5 font-heading text-xs uppercase tracking-[0.22em] text-white/45">
           <Swords className="h-3.5 w-3.5" /> Challenge a bot
         </h2>
-        <p className="mt-1 text-[11px] text-white/35">
+        <p className="mt-1 text-sm text-white/35">
           Beat their level or score in a run to earn +200 coins and mission credit.
         </p>
         <div className="mt-2 grid gap-1.5">
@@ -128,7 +128,7 @@ function RanksPage() {
               <span className="text-lg">{bot.emoji}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-white">{bot.nickname}</p>
-                <p className="text-[10px] text-white/30">
+                <p className="text-xs text-white/30">
                   Level {bot.level} · {Number(bot.score).toLocaleString("en-US")} pts
                 </p>
               </div>
@@ -136,7 +136,7 @@ function RanksPage() {
                 onClick={() =>
                   navigate({ to: "/play", search: { bot: bot.nickname, nick: profile?.nickname || "" } })
                 }
-                className="shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 active:scale-95"
+                className="shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300 active:scale-95"
               >
                 Challenge
               </button>

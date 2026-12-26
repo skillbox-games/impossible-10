@@ -17,14 +17,14 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/40">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/40">
             Daily reward
           </p>
           <p className="font-heading mt-0.5 text-base text-white">
             Day {day} of 7
           </p>
         </div>
-        <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+        <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
           Streak {streak}
         </span>
       </div>
@@ -45,12 +45,12 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
                     : "border-white/10 bg-white/[0.02]",
               )}
             >
-              <span className="text-[9px] font-bold text-white/35">{r.day}</span>
-              <span className="text-[10px] leading-none">
+              <span className="text-sm font-bold text-white/35">{r.day}</span>
+              <span className="text-xs leading-none">
                 {r.gems ? "💎" : "🪙"}
                 {r.freeze ? "🧊" : ""}
               </span>
-              <span className="text-[9px] tabular-nums text-white/50">
+              <span className="text-sm tabular-nums text-white/50">
                 {r.gems ? r.gems : r.coins}
               </span>
             </div>

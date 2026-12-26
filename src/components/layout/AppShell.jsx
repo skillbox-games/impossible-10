@@ -30,7 +30,7 @@ export function AppShell({ children }) {
       <Starfield />
 
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0714]/80 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-md items-center gap-2 px-4 py-2.5">
+        <div className="mx-auto flex w-full max-w-md sm:max-w-2xl lg:max-w-4xl items-center gap-2 px-4 py-2.5">
           <Link to="/settings" className="flex min-w-0 items-center gap-2">
             <span
               className={cn(
@@ -44,7 +44,7 @@ export function AppShell({ children }) {
               <span className="block truncate text-xs font-bold text-white">
                 {profile ? profile.nickname : "Set nickname"}
               </span>
-              <span className="block text-[9px] uppercase tracking-[0.18em] text-white/35">
+              <span className="block text-sm uppercase tracking-[0.18em] text-white/35">
                 {profile ? `Lvl ${profile.best_level || 0} best` : "no profile"}
               </span>
             </span>
@@ -64,8 +64,8 @@ export function AppShell({ children }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-4 pb-28 pt-5">{children}
-        <footer className="mt-10 border-t border-white/10 pt-4 text-center text-[11px] leading-loose text-white/40">
+      <main className="mx-auto w-full max-w-md sm:max-w-2xl lg:max-w-4xl px-4 pb-28 pt-5">{children}
+        <footer className="mt-10 border-t border-white/10 pt-4 text-center text-sm leading-loose text-white/40">
           <div className="flex flex-wrap justify-center gap-x-3">
             <Link to="/privacy" className="hover:text-emerald-300">Privacy</Link>
             <Link to="/terms" className="hover:text-emerald-300">Terms</Link>
@@ -73,16 +73,16 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-emerald-300">Delete account</Link>
             <Link to="/contact" className="hover:text-emerald-300">Contact</Link>
           </div>
-          <p>IMPOSSIBLE 10 · v3.2 · skillbox@muse.ai</p>
+          <p>IMPOSSIBLE 10 · v4.0 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />
 
       <nav
-        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-white/10 bg-[#0a0714]/92 backdrop-blur-xl"
+        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md sm:max-w-2xl lg:max-w-4xl -translate-x-1/2 border-t border-white/10 bg-[#0a0714]/92 backdrop-blur-xl"
         style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom, 0px))" }}
       >
-        <div className="mx-auto flex w-full max-w-md items-stretch justify-between px-2 pt-1.5">
+        <div className="mx-auto flex w-full max-w-md sm:max-w-2xl lg:max-w-4xl items-stretch justify-between px-2 pt-1.5">
           {NAV.map((item) => {
             const active = pathname === item.to;
             const Icon = item.icon;
@@ -96,7 +96,7 @@ export function AppShell({ children }) {
                 )}
               >
                 <Icon className={cn("h-5 w-5", active && "drop-shadow-[0_0_8px_rgba(0,255,190,0.8)]")} />
-                <span className="text-[9px] font-bold uppercase tracking-[0.1em]">{item.label}</span>
+                <span className="text-xs font-bold uppercase tracking-[0.1em]">{item.label}</span>
               </Link>
             );
           })}
@@ -109,8 +109,8 @@ export function AppShell({ children }) {
 function Pill({ icon, value, tone }) {
   return (
     <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2 py-1">
-      <span className="text-[11px] leading-none">{icon}</span>
-      <span className={cn("text-[11px] font-bold tabular-nums leading-none", tone)}>
+      <span className="text-sm leading-none">{icon}</span>
+      <span className={cn("text-sm font-bold tabular-nums leading-none", tone)}>
         {Number(value || 0).toLocaleString("en-US")}
       </span>
     </span>

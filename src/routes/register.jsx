@@ -88,7 +88,7 @@ function RegisterPage() {
           <button disabled={busy} className="font-heading h-14 w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-all active:scale-95 disabled:opacity-60">
             {busy ? "SENDING LINK…" : "REGISTER FREE — EMAIL MY LINK"}
           </button>
-          <p className="text-center text-[11px] leading-relaxed text-white/40">
+          <p className="text-center text-sm leading-relaxed text-white/40">
             By registering you agree to the <Link to="/terms" className="text-emerald-300 hover:underline">Terms</Link> and{" "}
             <Link to="/privacy" className="text-emerald-300 hover:underline">Privacy Policy</Link>. No spam, no selling your data.
           </p>

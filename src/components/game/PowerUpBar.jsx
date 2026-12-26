@@ -26,7 +26,7 @@ export function PowerUpBar({ profile, meta, onPlus5, onHint, busy }) {
           tone="amber"
         />
       )}
-      <div className="ml-auto flex items-center gap-2 text-[10px] tabular-nums text-white/35">
+      <div className="ml-auto flex items-center gap-2 text-xs tabular-nums text-white/35">
         <span>⏭ {profile?.skip_tokens || 0}</span>
         <span>❤️ {profile?.extra_lives || 0}</span>
         <span>🛡 {profile?.shields || 0}</span>
@@ -42,7 +42,7 @@ function Boost({ icon, label, count, onClick, busy, tone }) {
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-all active:scale-95",
+        "flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold uppercase tracking-wider transition-all active:scale-95",
         disabled
           ? "border-white/10 bg-white/[0.03] text-white/25"
           : tone === "amber"

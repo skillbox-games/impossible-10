@@ -65,13 +65,13 @@ function SettingsPage() {
   return (
     <div>
       <header className="text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">You</p>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">You</p>
         <h1 className="font-heading mt-1 text-3xl text-white">SETTINGS</h1>
       </header>
 
       <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
         <p className="text-sm font-bold text-white">{profile?.nickname || "No profile yet"}</p>
-        <p className="mt-1 text-[11px] text-white/40">
+        <p className="mt-1 text-sm text-white/40">
           {registered
             ? "Progress saved to your account."
             : "Guest profile — saved on this device under this nickname."}
@@ -88,19 +88,19 @@ function SettingsPage() {
           <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.07] p-4">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
-              <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-emerald-300">
+              <p className="text-sm font-bold uppercase tracking-[0.22em] text-emerald-300">
                 Account
               </p>
             </div>
             <p className="mt-2 truncate text-sm font-bold text-white">
               {profile?.email || user?.email || "Registered player"}
             </p>
-            <p className="mt-1 text-[11px] text-white/45">
+            <p className="mt-1 text-sm text-white/45">
               Tournament unlocked · progress saved across devices
             </p>
             <button
               onClick={logout}
-              className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-[11px] font-bold uppercase tracking-wider text-white active:scale-95"
+              className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
             >
               <LogOut className="h-4 w-4" /> Sign out
             </button>
@@ -132,7 +132,7 @@ function SettingsPage() {
           className="rounded-xl border border-cyan-400/30 bg-cyan-400/[0.08] px-4 py-3 text-left disabled:opacity-40"
         >
           <span className="block text-sm font-bold text-white">Invite a friend</span>
-          <span className="block text-[11px] text-white/45">
+          <span className="block text-sm text-white/45">
             Copy your link — both of you get coins
           </span>
         </button>
@@ -141,14 +141,14 @@ function SettingsPage() {
           className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
         >
           <span className="block text-sm font-bold text-white">How to play</span>
-          <span className="block text-[11px] text-white/45">Rules, levels and power-ups</span>
+          <span className="block text-sm text-white/45">Rules, levels and power-ups</span>
         </Link>
         <Link
           to="/achievements"
           className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
         >
           <span className="block text-sm font-bold text-white">Badges & missions</span>
-          <span className="block text-[11px] text-white/45">Everything you can unlock</span>
+          <span className="block text-sm text-white/45">Everything you can unlock</span>
         </Link>
         {!registered && (
           <Link
@@ -158,15 +158,15 @@ function SettingsPage() {
             <UserPlus className="h-4 w-4 shrink-0 text-white/50" />
             <span className="min-w-0">
               <span className="block text-sm font-bold text-white">Register free</span>
-              <span className="block text-[11px] text-white/45">Tournament + 10% off shop for 48h</span>
+              <span className="block text-sm text-white/45">Tournament + 10% off shop for 48h</span>
             </span>
           </Link>
         )}
       </div>
 
       <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">Payments</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/35">Payments</p>
+        <p className="mt-1 text-sm leading-relaxed text-white/45">
           Premium packs are marked coming soon. Nothing in this game charges real money, and it never
           asks for card or bank details. Chests use game coins only.
         </p>
@@ -198,7 +198,7 @@ function SettingsPage() {
       >
         {confirmReset ? "Tap again to confirm reset" : "Reset progress"}
       </button>
-      <p className="mt-2 text-center text-[10px] text-white/25">
+      <p className="mt-2 text-center text-xs text-white/25">
         Clears coins, gems, items, badges and stats for this nickname.
       </p>
 
@@ -214,7 +214,7 @@ function SettingsPage() {
         <Trash2 className="h-4 w-4" />
         {confirmDelete ? "Tap again to delete everything" : "Delete my data"}
       </button>
-      <p className="mt-2 text-center text-[10px] text-white/25">
+      <p className="mt-2 text-center text-xs text-white/25">
         Deletes your cloud profile and progress, removes local data and signs you out. To also erase the sign-in email identity, email skillbox@muse.ai.
       </p>
     </div>
@@ -225,7 +225,7 @@ function Mini({ label, value }) {
   return (
     <div className="rounded-lg border border-white/10 bg-black/20 py-2">
       <p className="font-heading text-sm text-white">{Number(value).toLocaleString("en-US")}</p>
-      <p className="text-[9px] uppercase tracking-[0.14em] text-white/30">{label}</p>
+      <p className="text-sm uppercase tracking-[0.14em] text-white/30">{label}</p>
     </div>
   );
 }
@@ -238,7 +238,7 @@ function Toggle({ label, desc, on, onClick }) {
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-white">{label}</p>
-        <p className="text-[11px] text-white/40">{desc}</p>
+        <p className="text-sm text-white/40">{desc}</p>
       </div>
       <span
         className={cn(

@@ -4,8 +4,7 @@ import { STROOP_COLORS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 12000;
-const NEEDED = 5;
+
 
 function nextQuestion(rng) {
   const wordIdx = Math.floor(rng() * 4);
@@ -18,7 +17,9 @@ function nextQuestion(rng) {
   };
 }
 
-export default function Level2Stroop({ rng, onDone, boost }) {
+export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
+  const TOTAL = Math.max(5500, 12000 - (map - 1) * 750);
+  const NEEDED = Math.min(9, 5 + Math.floor((map - 1) / 2));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [streak, setStreak] = useState(0);
@@ -59,10 +60,10 @@ export default function Level2Stroop({ rng, onDone, boost }) {
   };
 
   return (
-    <LevelFrame prompt="Tap the INK color" sub="Not the word. The ink. 5 in a row. 12 seconds.">
+    <LevelFrame prompt="Tap the INK color" sub={`Not the word. The ink. ${NEEDED} in a row. ${(TOTAL/1000).toFixed(0)} seconds.`}>
     <TimerBar remaining={remaining} total={TOTAL} className="mb-6" />
       <div className="flex items-center justify-center gap-1.5">
-        {[0, 1, 2, 3, 4].map((i) => (
+        {Array.from({length:NEEDED}).map((i) => (
           <span
             key={i}
             className={cn(

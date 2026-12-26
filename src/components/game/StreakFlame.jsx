@@ -23,7 +23,7 @@ export function StreakFlame({ streak = 0, claimedToday = false, className }) {
         <p className="text-[13px] font-bold leading-tight text-white">
           {streak > 0 ? `${streak}-day streak` : "Start a streak"}
         </p>
-        <p className="text-[10px] leading-tight text-white/40">
+        <p className="text-xs leading-tight text-white/40">
           {claimedToday ? "Claimed today · keep it alive" : "Claim your daily reward below"}
         </p>
       </div>

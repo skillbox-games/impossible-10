@@ -24,6 +24,7 @@ import { BEST_KEY, FAIL_ROASTS, LEVEL_META, roastFor } from "@/lib/gameData";
 import { levelPoints, makeRng } from "@/lib/gameLogic";
 import { LEVEL_COINS, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
+import { mapMeta } from "@/lib/maps";
 
 const LEVEL_COMPONENTS = [
   Level1Timing,
@@ -41,7 +42,8 @@ const LEVEL_COMPONENTS = [
 // Hard traps get a breather beat before the next level starts.
 const BREATHER_AFTER = new Set([5, 6, 7, 8, 9]);
 
-export function GameEngine({ nick, daily, dateKey, bot }) {
+export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
+  const theme = mapMeta(map);
   const { profile, consumeItem, spend, recordRun, claimRewardedRevive } = useProfile();
   const navigate = useNavigate();
 
@@ -136,7 +138,7 @@ export function GameEngine({ nick, daily, dateKey, bot }) {
       levelsPassed: passed,
       coinsEarned: coins,
       bestStreak: finalStreak,
-      mode: daily ? "daily" : "classic",
+      mode: daily ? "daily" : "classic", map,
       botBeaten,
     });
     if (res) setRewards(res);
@@ -157,7 +159,7 @@ export function GameEngine({ nick, daily, dateKey, bot }) {
       const newScore = score + gained;
       const newBest = Math.max(bestStreak, newStreak);
       const passed = levelsPassed + 1;
-      const coins = runCoins + LEVEL_COINS(level);
+      const coins = runCoins + LEVEL_COINS(level, map);
       setScore(newScore);
       setStreak(newStreak);
       setBestStreak(newBest);
@@ -258,11 +260,11 @@ export function GameEngine({ nick, daily, dateKey, bot }) {
     const ok =
       (profile?.skip_tokens || 0) > 0
         ? await consumeItem("skip_tokens")
-        : await spend({ coins: SKIP_PRICE(level) });
+        : await spend({ coins: SKIP_PRICE(level, map) });
     setBusy(false);
     if (!ok) {
       toast.error("Can't afford the skip", {
-        description: `Need ${SKIP_PRICE(level)} coins or a skip token. Earn coins from runs, missions and daily rewards.`,
+        description: `Need ${SKIP_PRICE(level, map)} coins or a skip token. Earn coins from runs, missions and daily rewards.`,
       });
       return;
     }
@@ -338,19 +340,18 @@ export function GameEngine({ nick, daily, dateKey, bot }) {
   const LevelComponent = LEVEL_COMPONENTS[level - 1];
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
+    <div className={`relative min-h-screen overflow-x-hidden bg-gradient-to-b ${theme.grad}`}>
       <Starfield />
-      <div className="mx-auto w-full max-w-md px-4 pb-10 pt-3">
+      <div className="mx-auto w-full max-w-md px-4 pb-10 pt-3 sm:max-w-xl lg:max-w-2xl">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={exitRun}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/50 active:scale-95"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/50 active:scale-95"
           >
             <X className="h-3 w-3" /> Exit
           </button>
-          <span className="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">
-            {nick}
-            {botTarget ? ` vs ${botTarget.nickname}` : daily ? " · daily" : ""}
+          <span className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.16em] text-white/30">
+            {theme.icon} Map {map} · {theme.name} · {nick}{botTarget ? ` vs ${botTarget.nickname}` : daily ? " · daily" : ""}
           </span>
         </div>
 
@@ -378,7 +379,7 @@ export function GameEngine({ nick, daily, dateKey, bot }) {
 
         {phase !== "intro" && (
           <div key={`${level}-${attempt}-${runId}`} className="mt-6 animate-level-in">
-            <LevelComponent rng={rng} onDone={handleDone} boost={boost} hint={hint} />
+            <LevelComponent rng={rng} onDone={handleDone} boost={boost} hint={hint} map={map} />
           </div>
         )}
       </div>
@@ -391,7 +392,7 @@ export function GameEngine({ nick, daily, dateKey, bot }) {
         <>
           <LevelIntro level={level} breather={breather} />
           {botTarget && (
-            <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+            <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
               Beat {botTarget.nickname}: Lvl {botTarget.level} / {botTarget.score.toLocaleString("en-US")}
             </div>
           )}
@@ -411,7 +412,7 @@ export function GameEngine({ nick, daily, dateKey, bot }) {
           shielded={shielded}
           onRetry={retry}
           onSkip={skipLevel}
-          skipPrice={SKIP_PRICE(level)}
+          skipPrice={SKIP_PRICE(level, map)}
           canSkip={level < 10 && skipsUsed < MAX_SKIPS}
           skipsLeft={MAX_SKIPS - skipsUsed}
           skipTokens={profile?.skip_tokens || 0}

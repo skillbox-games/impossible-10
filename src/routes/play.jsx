@@ -11,13 +11,14 @@ export const Route = createFileRoute("/play")({
     nick: typeof search.nick === "string" ? search.nick : "",
     daily: typeof search.daily === "string" ? search.daily : "",
     bot: typeof search.bot === "string" ? search.bot : "",
+    map: Number(search.map) || 0,
   }),
   head: () => ({ meta: [{ title: "Playing — IMPOSSIBLE 10" }] }),
   component: PlayPage,
 });
 
 function PlayPage() {
-  const { nick, daily, bot } = Route.useSearch();
+  const { nick, daily, bot, map } = Route.useSearch();
   const [storedNick, setStoredNick] = useState("");
 
   useEffect(() => {
@@ -30,14 +31,14 @@ function PlayPage() {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between px-4 pt-3">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between px-4 pt-3 sm:max-w-xl lg:max-w-2xl">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white/70"
+          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white/70"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Home
         </Link>
-        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/25">
+        <span className="text-xs font-bold uppercase tracking-[0.18em] text-white/25">
           {isDaily ? `daily · ${dateKey}` : "classic run"}
         </span>
       </div>
@@ -47,6 +48,7 @@ function PlayPage() {
         daily={isDaily}
         dateKey={dateKey}
         bot={bot}
+        map={Math.min(10, Math.max(1, map || 1))}
       />
       <Starfield />
     </div>

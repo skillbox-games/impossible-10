@@ -7,6 +7,8 @@ import { Mascot } from "@/components/game/Mascot";
 import { StreakFlame } from "@/components/game/StreakFlame";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
 import { WelcomeGate } from "@/components/game/WelcomeGate";
+import { HomePopups, PromoButtons } from "@/components/game/Popups";
+import { mapMeta } from "@/lib/maps";
 import { DailyRewardCard } from "@/components/home/DailyRewardCard";
 import { MissionsCard } from "@/components/home/MissionsCard";
 import { useProfile } from "@/lib/ProfileContext";
@@ -48,7 +50,7 @@ function HomePage() {
 
   const begin = async () => {
     if (!ready) return;
-    if (profile) return goPlay({ nick: profile.nickname });
+    if (profile) return goPlay({ nick: profile.nickname, map: profile.current_map || 1 });
     const clean = normalizeNick(nick);
     if (clean.length < 2) {
       toast.error("Pick a nickname with at least 2 characters");
@@ -96,8 +98,9 @@ function HomePage() {
   return (
     <div>
       <WelcomeGate />
+      <HomePopups />
       <header className="relative text-center">
-        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-300">
+        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.22em] text-emerald-300">
           <Zap className="h-3 w-3" /> Unlimited free play
         </div>
         <h1 className="font-heading text-[3.1rem] leading-[0.85] text-white">
@@ -107,7 +110,7 @@ function HomePage() {
           </span>
         </h1>
         <p className="mt-3 text-sm font-medium text-white/55">
-          Beat 10 traps. Only <span className="font-bold text-white">1%</span> finish Level 10.<br />Free forever · unlimited tries
+          10 maps. 100 traps. Only <span className="font-bold text-white">1%</span> beat Map 1.<br />Free forever · unlimited tries
         </p>
       </header>
 
@@ -128,14 +131,14 @@ function HomePage() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-white">{profile.nickname}</p>
-              <p className="text-[11px] text-white/40">
+              <p className="text-sm text-white/40">
                 Best: Level {profile.best_level || 0} ·{" "}
                 {Number(profile.best_score || 0).toLocaleString("en-US")} pts
               </p>
             </div>
             <Link
               to="/settings"
-              className="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/50"
+              className="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white/50"
             >
               Edit
             </Link>
@@ -144,7 +147,7 @@ function HomePage() {
           <>
             <label
               htmlFor="nickname"
-              className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-white/40"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-white/40"
             >
               Your nickname
             </label>
@@ -157,7 +160,7 @@ function HomePage() {
               autoComplete="off"
               className="w-full rounded-xl border border-white/12 bg-white/[0.05] px-4 py-3 text-base font-medium text-white placeholder:text-white/25 focus:border-emerald-400/60 focus:outline-none focus:ring-2 focus:ring-emerald-400/25"
             />
-            <p className="mt-1.5 text-[11px] text-white/35">
+            <p className="mt-1.5 text-sm text-white/35">
               No login needed — play as a guest right now.
             </p>
           </>
@@ -185,7 +188,7 @@ function HomePage() {
             </NeonButton>
           </div>
         </div>
-        <p className="mt-2 text-center text-[10px] uppercase tracking-[0.16em] text-white/30">
+        <p className="mt-2 text-center text-xs uppercase tracking-[0.16em] text-white/30">
           Unlimited retries · Daily Challenge · {today?.label || "today"}
         </p>
       </section>
@@ -216,9 +219,10 @@ function HomePage() {
           <div className="mt-4">
             <MissionsCard profile={profile} onClaim={onClaimMission} compact />
           </div>
+          <div className="mt-4"><PromoButtons /></div>
           <Link
             to="/achievements"
-            className="mt-2 flex items-center justify-center gap-1 text-[11px] font-bold uppercase tracking-wider text-white/40"
+            className="mt-2 flex items-center justify-center gap-1 text-sm font-bold uppercase tracking-wider text-white/40"
           >
             All missions & badges <ArrowRight className="h-3 w-3" />
           </Link>
@@ -244,7 +248,7 @@ function HomePage() {
             <p className="truncate text-[13px] font-bold text-white">
               {profile?.email || user?.email || "Account linked"}
             </p>
-            <p className="text-[10px] uppercase tracking-wider text-emerald-300/80">
+            <p className="text-xs uppercase tracking-wider text-emerald-300/80">
               Progress saved · tournament unlocked
             </p>
           </div>
@@ -266,7 +270,7 @@ function HomePage() {
         <UserPlus className="h-5 w-5 shrink-0 text-cyan-300" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-white">Invite a friend</span>
-          <span className="block text-[11px] text-white/45">
+          <span className="block text-sm text-white/45">
             Copy your link — you both get bonus coins
           </span>
         </span>
@@ -275,7 +279,7 @@ function HomePage() {
 
 
       <footer className="mt-6 border-t border-white/10 pt-4 text-center">
-        <div className="flex items-center justify-center gap-4 text-[10px] font-bold uppercase tracking-wider text-white/40">
+        <div className="flex items-center justify-center gap-4 text-xs font-bold uppercase tracking-wider text-white/40">
           <Link to="/privacy" className="hover:text-white/70">
             Privacy
           </Link>
@@ -286,7 +290,7 @@ function HomePage() {
             Rules
           </Link>
         </div>
-        <p className="mt-2 text-[10px] text-white/25">
+        <p className="mt-2 text-xs text-white/25">
           IMPOSSIBLE 10 · free forever · unlimited plays
         </p>
       </footer>
@@ -298,7 +302,7 @@ function Stat({ label, value, tone }) {
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.035] px-2 py-2.5 text-center">
       <p className={cn("font-heading text-lg leading-none", tone)}>{value}</p>
-      <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/30">{label}</p>
+      <p className="mt-1 text-sm uppercase tracking-[0.14em] text-white/30">{label}</p>
     </div>
   );
 }
@@ -312,7 +316,7 @@ function Tile({ to, icon, title, sub }) {
       <span className="text-lg">{icon}</span>
       <span className="min-w-0">
         <span className="block truncate text-xs font-bold text-white">{title}</span>
-        <span className="block truncate text-[10px] text-white/35">{sub}</span>
+        <span className="block truncate text-xs text-white/35">{sub}</span>
       </span>
     </Link>
   );

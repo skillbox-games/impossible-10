@@ -10,7 +10,7 @@ const SLIDES = [
   { emoji: "🤖", title: "Beat the bots", line: "TurboGrandma is warming up." },
 ];
 
-export function RewardedHeartModal({ open, onClose, onComplete, remaining }) {
+export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewardLabel = "+1 ❤️" }) {
   const [left, setLeft] = useState(REWARDED_VIDEO_SECONDS);
   const [phase, setPhase] = useState("playing");
   const [slide, setSlide] = useState(0);
@@ -56,11 +56,11 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur">
       <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/12 bg-[#0b0817]">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-amber-300">
-            Reward break
+          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-sm font-bold uppercase tracking-widest text-amber-300">
+            Ad
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-            +1 ❤️ · {remaining} left today
+          <span className="text-xs font-bold uppercase tracking-wider text-white/40">
+            {rewardLabel} · {remaining} left today
           </span>
         </div>
 
@@ -94,7 +94,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining }) {
             </div>
 
             <div className="border-t border-white/10 px-4 py-3">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-white/40">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white/40">
                 <span className="flex items-center gap-1">
                   <Play className="h-3 w-3" /> Promo playing
                 </span>
@@ -106,15 +106,15 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining }) {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <p className="mt-2 text-center text-[10px] text-white/30">
-                Can't skip — the heart lands at 0s
+              <p className="mt-2 text-center text-xs text-white/30">
+                Can't skip — your reward lands at 0s
               </p>
             </div>
           </>
         ) : phase === "done" ? (
           <div className="px-6 py-10 text-center">
             <div className="animate-pop-in text-6xl">❤️</div>
-            <p className="font-heading mt-4 text-2xl text-white">+1 heart added</p>
+            <p className="font-heading mt-4 text-2xl text-white">{rewardLabel} added</p>
             <p className="mt-1 text-sm text-white/50">
               {remaining} more today. Retrying is always free anyway.
             </p>
@@ -141,8 +141,8 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining }) {
           </div>
         )}
 
-        <p className="border-t border-white/10 px-4 py-2 text-center text-[9px] text-white/20">
-          Demo promo · no ad network connected
+        <p className="border-t border-white/10 px-4 py-2 text-center text-sm text-white/20">
+          Ad · in-app promo until a real ad network is approved
         </p>
       </div>
     </div>

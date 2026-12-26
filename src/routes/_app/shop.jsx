@@ -92,7 +92,7 @@ function ShopPage() {
   return (
     <div>
       <header className="text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">Spend it</p>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Spend it</p>
         <h1 className="font-heading mt-1 text-3xl text-white">SHOP</h1>
         <p className="mt-1.5 text-xs text-white/45">
           Coins and gems only. No real money, no cards.
@@ -107,7 +107,7 @@ function ShopPage() {
             key={t.id}
             onClick={() => setTab(t.id)}
             className={cn(
-              "flex-1 rounded-lg px-2 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors",
+              "flex-1 rounded-lg px-2 py-2 text-sm font-bold uppercase tracking-wider transition-colors",
               tab === t.id ? "bg-white text-[#0a0714]" : "text-white/50",
             )}
           >
@@ -117,7 +117,7 @@ function ShopPage() {
       </div>
 
       {isDiscountActive(profile) && (
-        <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+        <p className="mt-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-300">
           Registration discount applied to every price below
         </p>
       )}
@@ -159,7 +159,7 @@ function ShopPage() {
       {tab === "premium" && (
         <div className="mt-4 grid gap-3">
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] p-4">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
               Coming soon
             </p>
             <p className="mt-1 text-xs text-white/60">
@@ -178,20 +178,20 @@ function ShopPage() {
               </div>
               <ul className="mt-2 grid gap-1">
                 {pack.perks.map((perk) => (
-                  <li key={perk} className="text-[11px] text-white/55">
+                  <li key={perk} className="text-sm text-white/55">
                     • {perk}
                   </li>
                 ))}
               </ul>
               <button
                 disabled
-                className="mt-3 h-10 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-[11px] font-bold uppercase tracking-wider text-white/35"
+                className="mt-3 h-10 w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/35"
               >
                 Coming soon
               </button>
             </div>
           ))}
-          <p className="pb-2 text-center text-[10px] text-white/30">
+          <p className="pb-2 text-center text-xs text-white/30">
             Chests and tournaments use game currency only — never real money.
           </p>
         </div>
@@ -212,7 +212,7 @@ function Section({ title, note, items, profile, handleBuy, handleEquip, busy }) 
     <section>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">{title}</h2>
-        {note && <span className="text-[10px] text-white/30">{note}</span>}
+        {note && <span className="text-xs text-white/30">{note}</span>}
       </div>
       <div className="grid gap-2.5">
         {items.map((item) => (

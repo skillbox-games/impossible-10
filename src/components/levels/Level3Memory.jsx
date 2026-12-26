@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { cn } from "@/lib/utils";
 
-const TOTAL = 10000;
-const LENGTH = 7;
 
-export default function Level3Memory({ rng, onDone, boost, hint }) {
+
+export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
+  const LENGTH = Math.min(12, 7 + Math.floor(map / 2));
+  const TOTAL = Math.max(4500, 10000 - (map - 1) * 650);
+  const SHOW = Math.max(800, 2000 - (map - 1) * 140);
   const code = useMemo(
     () => Array.from({ length: LENGTH }, () => Math.floor(rng() * 10)).join(""),
     [],
@@ -17,7 +19,7 @@ export default function Level3Memory({ rng, onDone, boost, hint }) {
   const [shake, setShake] = useState(false);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase("type"), 2000);
+    const t = window.setTimeout(() => setPhase("type"), SHOW);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -50,7 +52,7 @@ export default function Level3Memory({ rng, onDone, boost, hint }) {
   };
 
   return (
-    <LevelFrame prompt={phase === "show" ? "Memorize this" : "Type the code"} sub={phase === "show" ? "7 digits, 2 seconds. No screenshots." : "From memory. You have 10s."}>
+    <LevelFrame prompt={phase === "show" ? "Memorize this" : "Type the code"} sub={phase === "show" ? `${LENGTH} digits, ${(SHOW/1000).toFixed(1)} seconds. No screenshots.` : `From memory. You have ${(TOTAL/1000).toFixed(0)}s.`}>
       {phase === "show" ? (
         <div className="flex justify-center gap-2">
           {code.split("").map((d, i) => (
@@ -66,7 +68,7 @@ export default function Level3Memory({ rng, onDone, boost, hint }) {
         <div className={cn(shake && "animate-shake")}>
           <TimerBar remaining={remaining} total={TOTAL} className="mb-5" />
           {hint > 0 && (
-            <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <p className="mb-3 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
               Hint: starts with {code.slice(0, 2)}
             </p>
           )}

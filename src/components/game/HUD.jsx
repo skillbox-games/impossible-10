@@ -23,7 +23,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em]">
+        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em]">
           {daily && (
             <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-fuchsia-300">
               Daily
@@ -41,7 +41,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
           <p className="font-heading text-lg leading-none text-emerald-300 tabular-nums">
             <CountUp value={score} />
           </p>
-          <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+          <p className="text-sm uppercase tracking-[0.2em] text-white/30">
             {runCoins > 0 ? `+${runCoins} 🪙` : "score"}
           </p>
         </div>
@@ -53,7 +53,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
           style={{ width: `${(level / 10) * 100}%` }}
         />
       </div>
-      <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.24em] text-white/30">
+      <p className="mt-2 text-center text-xs font-bold uppercase tracking-[0.24em] text-white/30">
         {meta ? meta.name : ""}
       </p>
     </div>
