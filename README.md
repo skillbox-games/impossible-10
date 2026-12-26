@@ -57,6 +57,19 @@ Security notes: `SECURITY.md`.
 
 ## Changelog
 
+### v35 — 2026-12-26
+- Tournament bracket authority prepared server-side
+  (`supabase-tournament-bracket-v35.sql`, owner-run AFTER this deploy):
+  join/start/submit/leave/bracket RPCs, 8-player cap enforced in the
+  database (9th player rejected + refunded, never pays to spectate),
+  server seeds + labeled BOT rows, first-score-only validated per
+  round. Client falls back to the pre-v35 path until the SQL runs.
+- Polish: modal stacking (tour before auto-popup), guest pack/shop
+  taps now explain instead of doing nothing (10 languages), pack
+  modal scrollable + Escape + dialog semantics, card equip
+  aria-pressed, WelcomeGate focus trap, long-translation overflow,
+  skin names translated in the top-bar picker.
+
 ### v31 — 2026-12-26
 - A claimable daily reward now sits on the first home screen (one tap
   to claim) for returning players instead of inside the collapsed

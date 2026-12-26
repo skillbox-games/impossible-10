@@ -1,7 +1,11 @@
 // Knockout tournaments vs real players (async) + 1v1 matchmaking queue.
-// Real entries live in Supabase `tournament_entries` (see
-// supabase-tournaments.sql). Until that SQL runs — or for guests — a local
-// bracket with clearly labeled BOT opponents keeps the mode playable.
+// Real entries live in Supabase `tournament_entries`. Once
+// supabase-tournament-bracket-v35.sql runs, the bracket is
+// server-authoritative (join/start/submit/leave/bracket RPCs: max 8
+// real entries, server seeding + labeled BOT slots, validated round
+// scores). Before that SQL runs — RPC-missing fallback — or for
+// guests, the old local/direct-write bracket with clearly labeled BOT
+// opponents keeps the mode playable.
 // Prizes are in-game coins/gems/trophies only. No real money, ever.
 import { supabase } from "./supabase.js";
 import { BOTS } from "./bots.js";
@@ -68,6 +72,25 @@ const cleanScores = (scores) => {
   return out;
 };
 
+// Mirrors the server start eligibility in start_tournament (and
+// WAIT_MS in the tournament route): BOTs fill empty slots after this.
+export const TOURNAMENT_WAIT_MS = 10 * 60 * 1000;
+
+// v35 RPCs are absent until the owner runs the SQL: PostgREST reports
+// PGRST202, Postgres 42883 (same pattern as verifyChallenge below).
+const rpcMissing = (error, fn) =>
+  !!error && (["PGRST202", "42883"].includes(error.code)
+    || new RegExp(fn).test(error.message || ""));
+const normalizeEntry = (e) => ({
+  nickname: cleanNick(e?.nickname),
+  scores: cleanScores(e?.scores),
+  joined_at: typeof e?.joined_at === "string" ? e.joined_at : new Date().toISOString(),
+  seed: Number.isInteger(e?.seed) && e.seed >= 1 && e.seed <= 8 ? e.seed : null,
+  is_bot: e?.is_bot === true,
+  bot_id: typeof e?.bot_id === "string" ? e.bot_id : null,
+  placement: [1, 2, 3, 5].includes(e?.placement) ? e.placement : null,
+});
+
 const LOCAL_KEY = "imp10_tournaments";
 function loadLocal() {
   try { const v=JSON.parse(window.localStorage.getItem(LOCAL_KEY)); return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; } catch { return {}; }
@@ -78,7 +101,87 @@ function saveLocal(patch) {
   return next;
 }
 
+function mirrorLocalEntry(key, nickname) {
+  const local = loadLocal();
+  const slot = local[key] || { entries: [] };
+  if (!slot.entries.some((e) => e.nickname === nickname)) {
+    slot.entries.push({ nickname, scores: {}, joined_at: new Date().toISOString() });
+    saveLocal({ [key]: slot });
+  }
+}
+function mirrorLocalScore(key, nickname, round, score) {
+  const local = loadLocal();
+  const slot = local[key] || { entries: [] };
+  let mine = slot.entries.find((e) => e.nickname === nickname);
+  if (!mine) { mine = { nickname, scores: {}, joined_at: new Date().toISOString() }; slot.entries.push(mine); }
+  mine.scores = cleanScores(mine.scores);
+  // First submitted score per round counts — no re-rolling a bad run.
+  if (mine.scores[round] == null) mine.scores[round] = score;
+  saveLocal({ [key]: slot });
+  return mine.scores[round];
+}
+async function hasSession() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return !!data?.session?.user;
+  } catch { return false; }
+}
+
+/** Entries for a cup. Post-v35 the server bracket is authoritative
+ *  (seeded entries incl. labeled BOT rows); a waiting bracket whose
+ *  wait elapsed (or that is full with legacy entries) is started
+ *  server-side here, mirroring the old client-side start conditions.
+ *  Guests keep their local BOT bracket. Pre-v35 (RPC missing) this is
+ *  exactly the old local+cloud merge. */
 export async function fetchEntries(key) {
+  const local = loadLocal()[key]?.entries || [];
+  let bracket = null;
+  try {
+    const { data, error } = await supabase.rpc("get_tournament_bracket", { p_key: key });
+    if (!error && data && data.ok !== false && Array.isArray(data.entries)) bracket = data;
+  } catch { /* fall through to legacy read */ }
+  if (bracket) {
+    let entries = bracket.entries.map(normalizeEntry).filter((e) => e.nickname);
+    const localOnly = local.filter(
+      (e) => e?.nickname && !entries.some((s) => s.nickname === e.nickname));
+    if (localOnly.length && !(await hasSession())) {
+      // Guest with a local entry: keep the playable local bracket
+      // (real server entries unseeded + my local entry + client BOTs).
+      const merged = new Map();
+      for (const e of entries.filter((s) => !s.is_bot)) {
+        merged.set(e.nickname, { ...e, seed: null, placement: null });
+      }
+      for (const e of local) {
+        const n = normalizeEntry(e);
+        if (n.nickname) merged.set(n.nickname, { ...merged.get(n.nickname), ...n, seed: null });
+      }
+      return {
+        entries: [...merged.values()].sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at))),
+        cloud: true, server: false, status: bracket.status,
+      };
+    }
+    const real = entries.filter((e) => !e.is_bot);
+    const firstJoin = real.length ? Date.parse(real[0].joined_at) : 0;
+    if (bracket.status === "waiting" && real.length > 0
+        && (real.length >= 8 || (firstJoin > 0 && Date.now() - firstJoin > TOURNAMENT_WAIT_MS))
+        && await hasSession()) {
+      try {
+        const started = await supabase.rpc("start_tournament", { p_key: key, p_manual: false });
+        if (!started.error && started.data?.ok) {
+          const again = await supabase.rpc("get_tournament_bracket", { p_key: key });
+          if (!again.error && again.data?.ok !== false && Array.isArray(again.data?.entries)) {
+            bracket = again.data;
+            entries = bracket.entries.map(normalizeEntry).filter((e) => e.nickname);
+          }
+        }
+      } catch { /* next poll retries the start */ }
+    }
+    return {
+      entries, cloud: true, server: true, status: bracket.status,
+      started: bracket.status !== "waiting",
+      champion: bracket.champion || null,
+    };
+  }
   let cloud = null;
   try {
     const { data, error } = await supabase
@@ -86,46 +189,87 @@ export async function fetchEntries(key) {
       .order("joined_at", { ascending: true }).limit(64);
     if (!error && Array.isArray(data)) cloud = data;
   } catch { /* table not created yet */ }
-  const local = loadLocal()[key]?.entries || [];
   const byNick = new Map();
   for (const e of [...local, ...(cloud || [])]) {
-    const nickname = cleanNick(e?.nickname);
-    if (!nickname) continue;
-    const prev = byNick.get(nickname);
-    byNick.set(nickname, {
-      nickname,
-      scores: { ...(prev?.scores || {}), ...cleanScores(e.scores) },
-      joined_at: prev?.joined_at || (typeof e.joined_at === "string" ? e.joined_at : new Date().toISOString()),
+    const n = normalizeEntry(e);
+    if (!n.nickname) continue;
+    const prev = byNick.get(n.nickname);
+    byNick.set(n.nickname, {
+      ...prev, ...n,
+      scores: { ...(prev?.scores || {}), ...n.scores },
+      joined_at: prev?.joined_at || n.joined_at,
+      seed: n.seed ?? prev?.seed ?? null,
+      is_bot: n.is_bot || prev?.is_bot || false,
+      bot_id: n.bot_id || prev?.bot_id || null,
     });
   }
-  return { entries: [...byNick.values()].sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at))), cloud: !!cloud };
+  return { entries: [...byNick.values()].sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at))), cloud: !!cloud, server: false };
 }
 
+/** Join a cup. Returns {ok, reason?, status?, realCount?}: post-v35
+ *  the server rejects a 9th real entry ('full') or a started bracket
+ *  ('started') and the caller refunds the entry coins — nobody pays
+ *  to spectate. Guests join the local bracket; pre-v35 this is the
+ *  old local+direct-upsert behaviour and always reports ok. */
 export async function joinTournament(key, nickname, userId) {
-  const local = loadLocal();
-  const slot = local[key] || { entries: [] };
-  if (!slot.entries.some((e) => e.nickname === nickname)) {
-    slot.entries.push({ nickname, scores: {}, joined_at: new Date().toISOString() });
-    saveLocal({ [key]: slot });
+  if (!userId) {
+    mirrorLocalEntry(key, nickname);
+    return { ok: true, local: true };
   }
+  let missing = false;
+  for (let attempt = 0; attempt < 2 && !missing; attempt++) {
+    try {
+      const { data, error } = await supabase.rpc("join_tournament", { p_key: key });
+      if (!error && data) {
+        if (data.ok) mirrorLocalEntry(key, nickname);
+        return { ok: data.ok === true, reason: data.reason || null,
+          status: data.status || null, realCount: data.real_count ?? null,
+          alreadyJoined: data.already_joined === true };
+      }
+      missing = rpcMissing(error, "join_tournament");
+    } catch { /* retry once, then refund-safe failure below */ }
+  }
+  if (!missing) {
+    // Transient failure: report not-joined so the caller refunds.
+    // (A join that secretly landed shows up as already-joined on the
+    // next refresh; paying to spectate is the worse failure.)
+    return { ok: false, reason: "network" };
+  }
+  mirrorLocalEntry(key, nickname);
   try {
     await supabase.from("tournament_entries")
-      .upsert(userId ? { tournament_key: key, nickname, user_id: userId } : { tournament_key: key, nickname },
+      .upsert({ tournament_key: key, nickname, user_id: userId },
         { onConflict: "tournament_key,nickname", ignoreDuplicates: true });
   } catch { /* local fallback already saved */ }
+  return { ok: true, legacy: true };
 }
 
-export async function submitTourneyScore(key, nickname, round, score, userId) {
-  if (!["qf", "sf", "f"].includes(round)) return 0;
-  const clean = clampScore(score);
-  const local = loadLocal();
-  const slot = local[key] || { entries: [] };
-  let mine = slot.entries.find((e) => e.nickname === nickname);
-  if (!mine) { mine = { nickname, scores: {}, joined_at: new Date().toISOString() }; slot.entries.push(mine); }
-  mine.scores = cleanScores(mine.scores);
-  // First submitted score per round counts — no re-rolling a bad run.
-  if (mine.scores[round] == null) mine.scores[round] = clean;
-  saveLocal({ [key]: slot });
+/** Start a cup now (manual "Start now"). Post-v35 the server locks
+ *  entries, seeds them and fills labeled BOT slots; guests and the
+ *  pre-v35 fallback start the local bracket as before. */
+export async function startTournament(key, userId) {
+  if (!userId) {
+    markStarted(key);
+    return { ok: true, local: true };
+  }
+  try {
+    const { data, error } = await supabase.rpc("start_tournament",
+      { p_key: key, p_manual: true });
+    if (!error && data) {
+      if (data.ok) markStarted(key);
+      return { ok: data.ok === true, reason: data.reason || null,
+        status: data.status || null };
+    }
+    if (!rpcMissing(error, "start_tournament")) {
+      return { ok: false, reason: "network" };
+    }
+  } catch { return { ok: false, reason: "network" }; }
+  markStarted(key);
+  return { ok: true, legacy: true };
+}
+
+async function submitLegacyScore(key, nickname, round, clean, userId) {
+  const stored = mirrorLocalScore(key, nickname, round, clean);
   try {
     const { data } = await supabase.from("tournament_entries").select("scores")
       .eq("tournament_key", key).eq("nickname", nickname).maybeSingle();
@@ -153,7 +297,36 @@ export async function submitTourneyScore(key, nickname, round, score, userId) {
       }
     }
   } catch { /* local mirror kept */ }
-  return mine.scores[round];
+  return stored;
+}
+
+/** Submit a round score; returns the stored score for that round.
+ *  Post-v35 the server validates ownership/round/advancement and
+ *  first-score-only: a rejected submission (not in that round, not
+ *  started) stores nothing locally either and returns 0, an
+ *  already-submitted round returns the original score. Guests and
+ *  the pre-v35 fallback keep the old behaviour. */
+export async function submitTourneyScore(key, nickname, round, score, userId) {
+  if (!["qf", "sf", "f"].includes(round)) return 0;
+  const clean = clampScore(score);
+  if (!userId) return submitLegacyScore(key, nickname, round, clean, userId);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { data, error } = await supabase.rpc("submit_tournament_score",
+        { p_key: key, p_round: round, p_score: clean });
+      if (!error && data) {
+        if (data.ok) return mirrorLocalScore(key, nickname, round, clampScore(data.score ?? clean));
+        if (data.reason === "already_submitted") {
+          return mirrorLocalScore(key, nickname, round, clampScore(data.score));
+        }
+        return 0;
+      }
+      if (rpcMissing(error, "submit_tournament_score")) {
+        return submitLegacyScore(key, nickname, round, clean, userId);
+      }
+    } catch { /* retry once below */ }
+  }
+  return 0;
 }
 
 export function markStarted(key) {
@@ -176,26 +349,49 @@ export function botRoundScore(key, botId, round) {
 const ROUNDS = ["qf", "sf", "f"];
 export const ROUND_NAMES = { qf: "Quarter-final", sf: "Semi-final", f: "FINAL" };
 
-/** Build the 8-player bracket. Real entries first (join order), labeled
- *  BOTs fill the rest once started (8 real, wait elapsed, or manual start). */
+/** Build the 8-player bracket. Post-v35 the server assigns seeds and
+ *  labeled BOT slots at start: when 8 seeded entries are present they
+ *  ARE the bracket (unseeded overflow spectates), whatever the local
+ *  started flag says. Otherwise the legacy bracket: real entries
+ *  first (join order), labeled BOTs fill the rest once started
+ *  (8 real, wait elapsed, or manual start). */
 export function buildBracket(def, entries, { started = false } = {}) {
-  const real = entries.slice(0, 8).map((e) => ({ nickname: e.nickname, scores: e.scores || {}, isBot: false }));
-  const players = [...real];
-  if (started) {
-    let i = 0;
-    while (players.length < 8 && i < BOTS.length * 3) {
-      const b = BOTS[i % BOTS.length]; i++;
-      if (players.some((p) => p.nickname === b.nickname)) continue;
-      players.push({ nickname: b.nickname, emoji: b.emoji, isBot: true, botId: b.id, scores: {} });
+  const serverSeeded = entries
+    .filter((e) => Number.isInteger(e?.seed) && e.seed >= 1 && e.seed <= 8)
+    .sort((a, b) => a.seed - b.seed);
+  let players;
+  let realCount;
+  if (serverSeeded.length === 8) {
+    players = serverSeeded.map((e) => ({
+      nickname: e.nickname, scores: e.scores || {}, seed: e.seed,
+      isBot: e.is_bot === true, botId: e.bot_id || null,
+      emoji: BOTS.find((b) => b.id === e.bot_id)?.emoji,
+      placement: e.placement ?? null,
+    }));
+    realCount = players.filter((p) => !p.isBot).length;
+    started = true;
+  } else {
+    const real = entries.filter((e) => !e.is_bot).slice(0, 8)
+      .map((e) => ({ nickname: e.nickname, scores: e.scores || {}, isBot: false }));
+    realCount = real.length;
+    players = [...real];
+    if (started) {
+      let i = 0;
+      while (players.length < 8 && i < BOTS.length * 3) {
+        const b = BOTS[i % BOTS.length]; i++;
+        if (players.some((p) => p.nickname === b.nickname)) continue;
+        players.push({ nickname: b.nickname, emoji: b.emoji, isBot: true, botId: b.id, scores: {} });
+      }
     }
   }
   const seedOrder = [0, 7, 3, 4, 1, 6, 2, 5];
   const seeded = seedOrder.map((i) => players[i] || null);
   const scoreOf = (p, round) => {
     if (!p) return null;
-    if (p.isBot) return botRoundScore(def.key, p.botId, round);
     const s = p.scores?.[round];
-    return s == null ? null : clampScore(s);
+    if (s != null) return clampScore(s); // incl. server-preset BOT scores
+    if (p.isBot) return botRoundScore(def.key, p.botId, round);
+    return null;
   };
   const rounds = {};
   let current = [0, 1, 2, 3].map((m) => ({ a: seeded[m * 2], b: seeded[m * 2 + 1] }));
@@ -217,7 +413,7 @@ export function buildBracket(def, entries, { started = false } = {}) {
     }
   }
   const champion = rounds.f[0]?.winner || null;
-  return { players, realCount: real.length, rounds, champion, started };
+  return { players, realCount, rounds, champion, started };
 }
 
 /** Where do I stand? Returns {state, round, opponent, placement}. */
@@ -353,15 +549,36 @@ export async function settleChallenge(code, { nickname, score, won, from }) {
   } catch { return false; }
 }
 
+/** Leave a cup; true only when the entry was really removed, so the
+ *  caller refunds the entry coins exactly then. Post-v35 the server
+ *  allows leaving only before start (or unseeded legacy overflow)
+ *  with no scores — a rejection keeps the local entry and the coins
+ *  stay spent. Guests leave their local bracket; pre-v35 the old
+ *  direct delete applies. */
 export async function leaveTournament(key, nickname) {
-  const local = loadLocal();
-  const slot = local[key];
-  let removed = false;
-  if (slot?.entries?.some((e) => e.nickname === nickname)) {
+  const removeLocal = () => {
+    const local = loadLocal();
+    const slot = local[key];
+    if (!slot?.entries?.some((e) => e.nickname === nickname)) return false;
     slot.entries = slot.entries.filter((e) => e.nickname !== nickname);
     saveLocal({ [key]: slot });
-    removed = true;
-  }
+    return true;
+  };
+  try {
+    const { data, error } = await supabase.rpc("leave_tournament", { p_key: key });
+    if (!error && data) {
+      if (data.ok) { removeLocal(); return true; }
+      // Guest local bracket, or no server entry behind my local mirror
+      // (e.g. an earlier leave landed but its response was lost):
+      // removing the mirror and refunding is the safe side.
+      if (data.reason === "auth_required" || data.reason === "not_joined") {
+        return removeLocal();
+      }
+      return false;
+    }
+    if (!rpcMissing(error, "leave_tournament")) return false;
+  } catch { return false; }
+  let removed = removeLocal();
   try {
     const { data } = await supabase.from("tournament_entries").delete()
       .eq("tournament_key", key).eq("nickname", nickname).select();

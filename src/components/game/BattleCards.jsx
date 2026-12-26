@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motionOk } from "@/lib/a11y";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
@@ -23,8 +23,8 @@ export function BattleCard({ id, count = 0, equipped, onClick, small, locked }) 
   const r = RARITIES[card.rarity];
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag onClick={onClick} {...(onClick ? {} : { role: "img" })}
-      aria-label={`${tr("card_" + card.id, card.name)}: ${tr("cardDesc_" + card.id, card.desc)}${locked ? " · " + t4(lang, "cards_locked") : ""}`}
+    <Tag onClick={onClick} {...(onClick ? { "aria-pressed": !!equipped } : { role: "img" })}
+      aria-label={`${tr("card_" + card.id, card.name)}: ${tr("cardDesc_" + card.id, card.desc)}${locked ? " · " + t4(lang, "cards_locked") : ""}${equipped ? " · " + t(lang, "cards_equipped") : ""}${count > 0 ? " · " + t(lang, "cards_levelAria").replace("{n}", count) : ""}`}
       className={cn("card-shine relative flex h-full w-full flex-col rounded-[20px] p-[5px] text-center transition-transform",
         onClick && "active:scale-95", equipped && "ring-4 ring-emerald-300")}
       style={{ background: r.frame, boxShadow: `0 6px 0 rgba(0,0,0,.35), 0 0 ${small ? 12 : 26}px ${r.glow}` }}>
@@ -50,7 +50,7 @@ export function BattleCard({ id, count = 0, equipped, onClick, small, locked }) 
         </span>
         <span className="mt-auto flex items-center justify-center gap-1 pt-1.5">
           {count > 0 && (
-            <span className="flex gap-[3px]" aria-label={t(lang, "cards_levelAria").replace("{n}", count)}>
+            <span className="flex gap-[3px]" aria-hidden="true">
               {[1,2,3,4,5].map((i) => (
                 <span key={i} className={cn("h-2 w-2 rounded-full border border-white/80", i <= count ? "bg-amber-300" : "bg-white/20")} />
               ))}
@@ -77,20 +77,29 @@ function PackOpening({ pack, ids, owned, onClose }) {
   const lang = useLang();
   const { profile } = useProfile();
   const [stage, setStage] = useState("shake");
+  // Cards are already granted before this opens, so Escape can safely
+  // close it (keyboard users were trapped with no way out).
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
   const open = () => {
     setStage("reveal");
     playTone("win", profile?.sound_on !== false);
     if (motionOk(profile)) confetti({ particleCount: 130, spread: 100, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#1e1b4b]/92 px-4 backdrop-blur">
-      <div className="relative w-full max-w-md text-center">
+    <div role="dialog" aria-modal="true" aria-label={stage === "shake" ? t(lang, "cards_newPack") : t(lang, "cards_youGot")}
+      className="fixed inset-0 z-[60] flex overflow-x-clip overflow-y-auto overscroll-contain bg-[#1e1b4b]/92 px-4 py-6 backdrop-blur">
+      <div className="relative m-auto w-full max-w-md text-center">
         <div className="rays pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2" />
         <div className="relative">
           <span className="ribbon text-lg">{stage === "shake" ? t(lang, "cards_newPack") : t(lang, "cards_youGot")}</span>
           {stage === "shake" ? (
             <>
-              <button onClick={open} className="animate-pack mx-auto mt-8 grid h-56 w-40 place-items-center rounded-[28px] border-4 border-white text-8xl shadow-[0_14px_0_rgba(0,0,0,.35),0_30px_50px_rgba(0,0,0,.5)]"
+              <button onClick={open} autoFocus className="animate-pack mx-auto mt-8 grid h-56 w-40 place-items-center rounded-[28px] border-4 border-white text-8xl shadow-[0_14px_0_rgba(0,0,0,.35),0_30px_50px_rgba(0,0,0,.5)]"
                 style={{ background: "linear-gradient(165deg,#d97706,#db2777 55%,#7c3aed)" }} aria-label={t(lang, "cards_tapOpenAria")}>
                 {pack.emoji}
               </button>
@@ -105,7 +114,7 @@ function PackOpening({ pack, ids, owned, onClose }) {
                   </div>
                 ))}
               </div>
-              <button onClick={onClose} className="btn-3d btn-green mt-8 px-12 py-3.5 text-2xl">{t(lang, "cards_awesome")}</button>
+              <button onClick={onClose} autoFocus className="btn-3d btn-green mt-8 px-12 py-3.5 text-2xl">{t(lang, "cards_awesome")}</button>
             </>
           )}
         </div>
@@ -125,7 +134,9 @@ export function CardsSection() {
   const ownedCount = CARDS.filter((c) => owned[c.id]).length;
 
   const buyPack = async (pack) => {
-    if (!profile || busy) return;
+    if (busy) return;
+    // Guest with no profile yet: this used to be a silent dead button.
+    if (!profile) { toast(t4(lang, "guest_playFirst")); return; }
     setBusy(true);
     // Registration discount covers the whole shop, card packs included.
     const price = discountedPrice(pack.price, profile);

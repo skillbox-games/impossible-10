@@ -12,7 +12,7 @@ import { fetchTournament } from "@/lib/profileApi";
 import { formatCountdown, isoWeekKey, msUntilReset, weekProgress } from "@/lib/week";
 import {
   LEAGUES, TROPHY_ROAD, buildBracket, fetchEntries, joinTournament,
-  leagueFor, leaveTournament, localStartedAt, markStarted, myStanding, tournamentDefs,
+  leagueFor, leaveTournament, localStartedAt, myStanding, startTournament, tournamentDefs,
 } from "@/lib/tournaments";
 import { saveSocial } from "@/lib/social";
 import { cn } from "@/lib/utils";
@@ -104,13 +104,40 @@ function TournamentPage() {
     setBusy(true);
     const ok = await spend({ coins: def.entry });
     if (!ok) { setBusy(false); toast.error(t2(lang, "entryCoins", { n: def.entry })); return; }
-    await joinTournament(def.key, profile.nickname, profile.user_id || undefined);
+    const joinedCup = await joinTournament(def.key, profile.nickname, profile.user_id || undefined);
+    if (!joinedCup?.ok) {
+      // Server rejected the join (cup full/started): refund the entry
+      // coins — nobody pays to spectate.
+      await addCurrency({ coins: def.entry });
+      await refresh();
+      setBusy(false);
+      toast.error(t2(lang, "tourneyOver", { n: 8, a: 0, b: 0 }));
+      return;
+    }
     await refresh();
     setBusy(false);
     toast.success(t2(lang, "youreInCup", { name: t2(lang, "cup_" + def.id + "_name"), emoji: def.emoji }));
   };
 
-  const startNow = () => { markStarted(def.key); setNow(Date.now()); refresh(); };
+  const startNow = async () => {
+    await startTournament(def.key, profile?.user_id || undefined);
+    setNow(Date.now());
+    refresh();
+  };
+
+  const leave = async () => {
+    if (busy || joinRef.current || !profile) return;
+    joinRef.current = true;
+    setBusy(true);
+    try {
+      const removed = await leaveTournament(def.key, profile.nickname);
+      if (removed) {
+        await addCurrency({ coins: def.entry });
+        toast(t2(lang, "leftCupRefund", { n: def.entry }));
+      }
+      await refresh();
+    } finally { setBusy(false); joinRef.current = false; }
+  };
 
   const playMatch = () => {
     if (!profile || standing.state !== "play") return;
@@ -271,20 +298,13 @@ function TournamentPage() {
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <button onClick={startNow} className="btn-3d btn-pink px-8 py-3 text-lg">{t2(lang, "startNow")}</button>
-              <button disabled={busy} onClick={async () => {
-                  if (busy || joinRef.current) return;
-                  joinRef.current = true;
-                  setBusy(true);
-                  try {
-                    const removed = await leaveTournament(def.key, profile.nickname);
-                    if (removed) {
-                      await addCurrency({ coins: def.entry });
-                      toast(t2(lang, "leftCupRefund", { n: def.entry }));
-                    }
-                    await refresh();
-                  } finally { setBusy(false); joinRef.current = false; }
-                }} className="btn-3d btn-blue px-6 py-3">{t2(lang, "leaveRefund")}</button>
+              <button disabled={busy} onClick={leave} className="btn-3d btn-blue px-6 py-3">{t2(lang, "leaveRefund")}</button>
             </div>
+          </div>
+        )}
+        {profile && joined && started && standing.state === "spectator" && (
+          <div className="mt-4 text-center">
+            <button disabled={busy} onClick={leave} className="btn-3d btn-blue px-6 py-3">{t2(lang, "leaveRefund")}</button>
           </div>
         )}
         {standing.state === "play" && (

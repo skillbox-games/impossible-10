@@ -57,6 +57,8 @@ function ShopPage() {
       });
     } else if (res.reason === "owned") {
       toast(t(lang, "shop_alreadyOwn"));
+    } else if (res.reason === "no-profile") {
+      toast(t4(lang, "guest_playFirst"));
     } else if (res.reason === "locked") {
       toast.error(t(lang, "shop_buyPrevTier"));
     } else {

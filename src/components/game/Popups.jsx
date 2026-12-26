@@ -205,6 +205,11 @@ export function HomePopups() {
     // the invite ask waits for settled players and repeats at most
     // every 3 days instead of nagging on every visit.
     if (!profile || (profile.games_played || 0) < 1) return;
+    // The one-time onboarding tour also greets the player back on home
+    // after run 1 (z-90, ~600ms) — an auto wheel/invite popup opening
+    // under it (z-50, ~1200ms) stacked two modals and ambushed the
+    // player when the tour closed. Tour first; popup next visit.
+    try { if (!localStorage.getItem("imp10_tour_done")) return; } catch { /* ignore */ }
     const t = setTimeout(() => {
       const last = Date.parse(profile.wheel_last_at || "");
       const wheelReady = !Number.isFinite(last) || Date.now() - last >= 86400000;

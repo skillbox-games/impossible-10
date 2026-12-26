@@ -45,6 +45,7 @@ export function AppShell({ children }) {
   const lang = useLang();
   const [skinOpen, setSkinOpen] = useState(false);
   const equippedSkin = SKINS.find((s) => s.id === (profile?.equipped_skin || "neon")) || SKINS[0];
+  const skinName = (skin) => { const v = t(lang, "item_" + skin.id); return v === "item_" + skin.id ? skin.name : v; };
   useEffect(() => {
     if (!skinOpen) return undefined;
     const onKey = (e) => { if (e.key === "Escape") setSkinOpen(false); };
@@ -116,7 +117,7 @@ export function AppShell({ children }) {
           <div className="flex min-h-12 min-w-0 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pe-3 ps-1 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
             <button type="button" onClick={() => setSkinOpen((v) => !v)}
               aria-haspopup="dialog" aria-expanded={skinOpen}
-              aria-label={`${t(lang, "shop_themes")}: ${equippedSkin.name}`}
+              aria-label={`${t(lang, "shop_themes")}: ${skinName(equippedSkin)}`}
               className={cn("relative grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white text-lg transition-transform active:scale-95", frameClass(profile?.equipped_frame))}
               style={{ background: SKIN_BG[equippedSkin.id] || SKIN_BG.neon }}>
               <span aria-hidden="true">{profile ? "🦊" : "❓"}</span>
@@ -164,7 +165,7 @@ export function AppShell({ children }) {
                   </p>
                   <button type="button" onClick={() => setSkinOpen(false)}
                     aria-label={t(lang, "closeBtn")}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-white bg-white/10 font-black text-white active:scale-95">
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white bg-white/10 font-black text-white active:scale-95">
                     ✕
                   </button>
                 </div>
@@ -180,7 +181,7 @@ export function AppShell({ children }) {
                           {equipped && <span className="absolute -bottom-1 -end-1 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-emerald-600 text-[10px] font-black text-white">✓</span>}
                           {!owned && !equipped && <span className="absolute -bottom-1 -end-1 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-indigo-900 text-[10px]">🔒</span>}
                         </span>
-                        <span className="block w-full truncate text-[11px] font-black leading-tight text-white">{skin.name}</span>
+                        <span className="block w-full truncate text-[11px] font-black leading-tight text-white">{skinName(skin)}</span>
                         <span className="block text-[10px] font-bold leading-tight text-amber-300">
                           {equipped ? t(lang, "shop_equippedBtn")
                             : owned ? t(lang, "shop_equip")
@@ -193,14 +194,14 @@ export function AppShell({ children }) {
                       equipped ? "border-emerald-300 bg-emerald-500/25" : "border-white/35 bg-white/[0.07]");
                     return owned ? (
                       <button key={skin.id} type="button" aria-pressed={equipped}
-                        aria-label={`${skin.name} — ${equipped ? t(lang, "shop_equippedBtn") : t(lang, "shop_equip")}`}
+                        aria-label={`${skinName(skin)} — ${equipped ? t(lang, "shop_equippedBtn") : t(lang, "shop_equip")}`}
                         onClick={() => { equip(skin); setSkinOpen(false); }}
                         className={cls}>
                         {inner}
                       </button>
                     ) : (
                       <Link key={skin.id} to="/shop" onClick={() => setSkinOpen(false)}
-                        aria-label={skin.name} className={cls}>
+                        aria-label={skinName(skin)} className={cls}>
                         {inner}
                       </Link>
                     );

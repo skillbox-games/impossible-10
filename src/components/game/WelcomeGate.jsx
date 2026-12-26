@@ -105,11 +105,24 @@ export function WelcomeGate() {
     </>
   );
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/80 focus:border-emerald-400/60 focus:outline-none";
+  // aria-modal promises keyboard users stay inside: trap Tab within the
+  // dialog and let Escape dismiss it like the ✕ button does.
+  const trapKeys = (e) => {
+    if (e.key === "Escape") { close(); return; }
+    if (e.key !== "Tab") return;
+    const els = [...e.currentTarget.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href]')]
+      .filter((el) => el.offsetParent !== null);
+    if (!els.length) return;
+    const first = els[0], last = els[els.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!els.includes(document.activeElement)) { e.preventDefault(); first.focus(); }
+  };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" className="relative my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border-2 border-emerald-400/40 bg-[#120b24] p-6 shadow-2xl"><button type="button" onClick={close} aria-label={t(lang,"closeBtn")} className="absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-xl text-white">✕</button>
-        <p className="text-center text-4xl">🎮</p>
-        <h2 className="font-heading mt-2 text-center text-[26px] leading-tight text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm" onKeyDown={trapKeys}>
+      <div role="dialog" aria-modal="true" aria-labelledby="wg-title" className="relative my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border-2 border-emerald-400/40 bg-[#120b24] p-6 shadow-2xl"><button type="button" onClick={close} aria-label={t(lang,"closeBtn")} className="absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-xl text-white">✕</button>
+        <p className="text-center text-4xl" aria-hidden="true">🎮</p>
+        <h2 id="wg-title" className="font-heading mt-2 text-center text-[26px] leading-tight text-white">
           {step === "sent" ? <>{t(lang, "wg_checkYour")}<br /><span className="text-emerald-400">{t(lang, "wg_emailWord")}</span></> :
            mode === "login" ? <>{t(lang, "wg_welcome")}<br /><span className="text-emerald-400">{t(lang, "wg_backWord")}</span></> :
            <>{t(lang, "wg_welcomeTo")}<br /><span className="text-emerald-400">TRAP TOWN 10</span></>}
@@ -186,7 +199,7 @@ export function WelcomeGate() {
           {LANGS.map((l) => (
             <button key={l.code} type="button" onClick={() => setLang(l.code)}
               aria-pressed={lang === l.code} aria-label={l.name} title={l.native}
-              className={`grid h-9 w-9 place-items-center rounded-full text-lg transition active:scale-90 ${lang === l.code ? "bg-emerald-400/25 ring-2 ring-emerald-300" : "opacity-60 hover:opacity-100"}`}>
+              className={`grid h-11 w-11 place-items-center rounded-full text-lg transition active:scale-90 ${lang === l.code ? "bg-emerald-400/25 ring-2 ring-emerald-300" : "opacity-60 hover:opacity-100"}`}>
               {l.flag}
             </button>
           ))}

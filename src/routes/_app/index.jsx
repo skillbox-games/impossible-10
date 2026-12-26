@@ -193,7 +193,9 @@ function HomePage() {
     && (profile.games_played || 0) >= 1
     && profile.last_daily_claim !== today.key;
   const tourneys = tournamentDefs();
-  const chipCls = "btn-3d relative h-14 min-w-0 flex-col !gap-0 px-1 text-sm leading-tight";
+  // min-h (not fixed h): long labels (ru ЕЖЕДНЕВНЫЙ ВЫЗОВ, tr GÜNLÜK
+  // MEYDAN OKUMA) wrap to two lines and spilled out of fixed heights.
+  const chipCls = "btn-3d relative min-h-14 min-w-0 flex-col !gap-0 px-1 py-1.5 text-sm leading-tight";
 
   return (
     <div>
@@ -249,11 +251,11 @@ function HomePage() {
         </button>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <button onClick={beginDaily} disabled={busy || !ready}
-            className="btn-3d btn-orange relative h-12 text-base disabled:opacity-60">
+            className="btn-3d btn-orange relative min-h-12 px-2 py-1.5 text-base leading-tight disabled:opacity-60">
             <Flame className="h-5 w-5 shrink-0" /> {t4(lang, "dc_title")}
             {dailyReady && <span className="badge-dot">!</span>}
           </button>
-          <Link to="/map" className="btn-3d btn-blue h-12 text-base">
+          <Link to="/map" className="btn-3d btn-blue min-h-12 px-2 py-1.5 text-base leading-tight">
             <MapIcon className="h-5 w-5" /> {t(lang, "map")} {profile?.current_map || 1}/10
           </Link>
         </div>
