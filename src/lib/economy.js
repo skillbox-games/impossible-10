@@ -52,6 +52,8 @@ export const ACHIEVEMENTS = [
   { id: "impossible", title: "The 1%", desc: "Beat Level 10", metric: "bosses_beaten", target: 1, gems: 4 },
   { id: "streaker", title: "Streak Master", desc: "7-day login streak", metric: "daily_streak", target: 7, gems: 4 },
   { id: "collector", title: "Collector", desc: "Own 3 skins", metric: "skins", target: 3, coins: 100 },
+  { id: "cup_winner", title: "Cup Hunter", desc: "Earn 30 trophies", metric: "trophies", target: 30, coins: 150 },
+  { id: "diamond", title: "Diamond League", desc: "Reach 1,800 trophies", metric: "trophies", target: 1800, gems: 25 },
 ];
 
 export const POWER_UPS = [

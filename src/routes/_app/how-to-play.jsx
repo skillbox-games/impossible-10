@@ -16,9 +16,9 @@ export const Route = createFileRoute("/_app/how-to-play")({
 function HowToPlayPage() {
   return (
     <div>
-      <header className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Read this</p>
-        <h1 className="font-heading mt-1 text-3xl text-white">HOW TO PLAY</h1>
+      <header className="arena-banner px-4 py-5 text-center">
+        <div className="animate-bounce-soft relative text-5xl">🦊</div>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">HOW TO PLAY</h1>
       </header>
 
       <Panel className="mt-4">
@@ -79,14 +79,27 @@ function HowToPlayPage() {
       </section>
 
       <section className="mt-6">
+        <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">🏆 Tournaments & 1v1</h2>
+        <Panel className="mt-2">
+          <ol className="grid gap-2.5 text-sm font-semibold text-white/85">
+            <li>🏆 <b>Daily Mini Cup</b> (100 🪙) and <b>Weekly Grand Cup</b> (250 🪙): 8 players, knockout bracket — quarter-final, semi-final, FINAL.</li>
+            <li>⚔️ Each match is one run. Higher score advances. Your first submitted score per round counts.</li>
+            <li>🌍 Real registered players join from anywhere. Empty slots fill with clearly labeled BOTs after a wait, or instantly with START NOW.</li>
+            <li>🎁 Prizes: coins, gems and trophies 🏆. Trophies raise your league: Bronze → Silver → Gold → Platinum → Diamond, and unlock Trophy Road rewards.</li>
+            <li>⚔️ <b>1v1 Live</b>: join the queue or accept a waiting player. Both pay the stake, winner takes the pot. Coins only — never real money.</li>
+          </ol>
+          <Link to="/tournament" className="btn-3d btn-gold mt-3 w-full py-3 text-lg">🏆 ENTER A TOURNAMENT</Link>
+        </Panel>
+      </section>
+
+      <section className="mt-6">
         <h2 className="font-heading text-xs uppercase tracking-[0.22em] text-white/45">
           Fair play
         </h2>
         <Panel className="mt-2">
           <p className="text-[12px] leading-relaxed text-white/55">
             Bot rivals are simulated and tagged "BOT" wherever they appear — their scores drift
-            upward through the day so the board moves. Tournament prizes are in-game gems and
-            cosmetics only. There is no real-money gambling here.
+            upward through the day so the board moves. Tournament and 1v1 prizes are in-game coins, gems and trophies only. There is no real-money gambling here.
           </p>
         </Panel>
       </section>
