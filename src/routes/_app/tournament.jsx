@@ -26,7 +26,7 @@ const WAIT_MS = 10 * 60 * 1000; // bots fill empty slots after this wait
 
 function TournamentPage() {
   const lang = useLang();
-  const { profile, spend, addCurrency, setPref } = useProfile();
+  const { profile, spend, addCurrency, setPref, syncAchievementsNow } = useProfile();
   const navigate = useNavigate();
   const defs = useMemo(() => tournamentDefs(), []);
   const [activeId, setActiveId] = useState("daily");
@@ -77,7 +77,8 @@ function TournamentPage() {
     (async () => {
       await addCurrency({ coins: prize.coins, gems: prize.gems });
       await setPref("trophies", (profile.trophies || 0) + prize.trophies);
-      await setPref("tourney_claimed", [...(profile.tourney_claimed || []), def.key]);
+      const merged = await setPref("tourney_claimed", [...(profile.tourney_claimed || []), def.key]);
+      await syncAchievementsNow(merged);
       if (standing.state === "champion") {
         confetti({ particleCount: 220, spread: 110, origin: { y: 0.35 } });
         toast.success(t2(lang, "championToast", { a: prize.coins, b: prize.gems, c: prize.trophies }));
@@ -85,7 +86,7 @@ function TournamentPage() {
         toast(t2(lang, "tourneyOver", { n: standing.placement, a: prize.coins, b: prize.trophies }));
       }
     })();
-  }, [profile, joined, standing.state, standing.placement, def, addCurrency, setPref]);
+  }, [profile, joined, standing.state, standing.placement, def, addCurrency, setPref, syncAchievementsNow]);
 
   const join = async () => {
     if (!profile || busy || joined) return;
@@ -93,7 +94,7 @@ function TournamentPage() {
     setBusy(true);
     const ok = await spend({ coins: def.entry });
     if (!ok) { setBusy(false); toast.error(t2(lang, "entryCoins", { n: def.entry })); return; }
-    await joinTournament(def.key, profile.nickname);
+    await joinTournament(def.key, profile.nickname, profile.user_id || undefined);
     await refresh();
     setBusy(false);
     toast.success(t2(lang, "youreInCup", { name: t2(lang, "cup_" + def.id + "_name"), emoji: def.emoji }));
@@ -114,12 +115,15 @@ function TournamentPage() {
     navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
   };
 
+  const roadClaimRef = useRef(new Set());
   const claimRoad = async (step) => {
-    if (!profile) return;
+    if (!profile || roadClaimRef.current.has(step.at)) return;
     if ((profile.trophies || 0) < step.at) return;
     if ((profile.trophy_road_claimed || []).includes(step.at)) return;
-    await addCurrency({ coins: step.coins, gems: step.gems || 0 });
+    roadClaimRef.current.add(step.at);
     await setPref("trophy_road_claimed", [...(profile.trophy_road_claimed || []), step.at]);
+    const merged = await addCurrency({ coins: step.coins, gems: step.gems || 0 });
+    await syncAchievementsNow(merged);
     toast.success(t2(lang, "trophyRoadToast", { label: step.label }));
   };
 

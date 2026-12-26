@@ -207,6 +207,7 @@ function ShopPage() {
         open={chestOpen}
         onClose={() => setChestOpen(false)}
         onRoll={roll}
+        price={chestPrice}
         canAfford={(profile?.coins || 0) >= chestPrice}
       />
     </div>

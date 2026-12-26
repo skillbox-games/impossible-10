@@ -3,7 +3,7 @@ import { CHEST_ODDS, CHEST_PRICE } from "@/lib/economy";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 
-export function ChestModal({ open, onClose, onRoll, canAfford }) {
+export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRICE }) {
   const lang = useLang();
   const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const [phase, setPhase] = useState("idle");
@@ -54,7 +54,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford }) {
               {phase === "opening"
                 ? t(lang, "shop_opening")
                 : canAfford
-                  ? t(lang, "shop_openPrice").replace("{price}", CHEST_PRICE)
+                  ? t(lang, "shop_openPrice").replace("{price}", price)
                   : t(lang, "shop_notEnoughCoins")}
             </button>
             <button onClick={close} className="mt-3 text-xs text-white/40 underline-offset-4 hover:underline">

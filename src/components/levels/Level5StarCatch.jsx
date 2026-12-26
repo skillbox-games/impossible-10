@@ -8,11 +8,13 @@ import { t3 } from "@/lib/i18n3";
 // Catch the Star — tap ⭐, never tap 💣. Kid-friendly reflex, no math.
 export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true }) {
   const lang = useLang();
-  const NEED = Math.min(28, 14 + (map - 1) * 2); // stars to catch
-  const TOTAL = Math.max(7000, 11000 - (map - 1) * 500);
-  const SPAWN = Math.max(260, 520 - (map - 1) * 34); // ms between spawns
+  // Balanced by simulation: the old curve (28 stars / 7s / 60% bombs)
+  // was mathematically unbeatable from Map 6 even for a perfect player.
+  const NEED = Math.min(22, 11 + map); // stars to catch
+  const TOTAL = Math.max(9000, 11000 - (map - 1) * 250);
+  const SPAWN = Math.max(240, 500 - (map - 1) * 28); // ms between spawns
   const LIFE = Math.max(400, 800 - (map - 1) * 50); // how long a tile stays
-  const BOMB_CHANCE = Math.min(0.6, 0.38 + (map - 1) * 0.03);
+  const BOMB_CHANCE = Math.min(0.5, 0.32 + (map - 1) * 0.02);
   const COLS = map >= 6 ? 4 : 3;
   const CELLS = COLS * COLS;
 
@@ -39,7 +41,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
         const empty = Array.from({ length: CELLS }, (_, i) => i).filter((i) => !prev[i]);
         if (!empty.length) return prev;
         const cell = empty[Math.floor(rng() * empty.length)];
-        const kind = rng() < Math.min(0.6, BOMB_CHANCE + caughtRef.current * 0.012) ? "bomb" : "star";
+        const kind = rng() < Math.min(0.6, BOMB_CHANCE + caughtRef.current * 0.008) ? "bomb" : "star";
         const id = ++idRef.current;
         window.setTimeout(() => {
           setTiles((p) => (p[cell]?.id === id ? { ...p, [cell]: undefined } : p));

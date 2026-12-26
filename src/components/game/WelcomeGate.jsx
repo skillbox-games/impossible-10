@@ -12,7 +12,7 @@ import { DISCOUNT_MS } from "@/lib/discount";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
 const SEEN_KEY = "imp10_welcome_seen_v32";
-export const APP_VERSION = "v18.0";
+export const APP_VERSION = "v18.1";
 
 export function WelcomeGate() {
   const lang = useLang();
