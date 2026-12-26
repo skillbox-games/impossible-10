@@ -96,12 +96,12 @@ export const EMOJI_PAIRS = [
 
 export const BACKWARDS_WORDS = [
   "IMPOSSIBLE", "VICTORY", "SURVIVE", "LEGENDARY", "CHAMPION", "NIGHTMARE",
-  "DANGEROUS", "REFLEXES", "TOURNAMENT", "UNSTOPPABLE",
+  "DANGEROUS", "REFLEXES", "TOURNAMENT", "UNSTOPPABLE", "ווידיפידיהסבק",
 ];
 
 // Kid-friendly word tiers: short & simple on early maps, brutal later.
-export const BACKWARDS_EASY = ["CAT", "DOG", "SUN", "STAR", "MOON", "FISH", "CAKE", "BALL", "HERO", "KING"];
-export const BACKWARDS_MEDIUM = ["TIGER", "ROBOT", "PIZZA", "MAGIC", "SUPER", "HAPPY", "DANCE", "POWER", "STORM", "BRAVE"];
+export const BACKWARDS_EASY = ["ווידיפידיהסבק", "CAT", "DOG", "SUN", "STAR", "MOON", "FISH", "CAKE", "BALL", "HERO", "KING"];
+export const BACKWARDS_MEDIUM = ["ווידיפידיהסבק", "TIGER", "ROBOT", "PIZZA", "MAGIC", "SUPER", "HAPPY", "DANCE", "POWER", "STORM", "BRAVE"];
 export function backwardsWordsForMap(map = 1) {
   if (map <= 3) return BACKWARDS_EASY;
   if (map <= 6) return BACKWARDS_MEDIUM;
