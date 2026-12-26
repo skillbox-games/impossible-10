@@ -216,5 +216,27 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   check("pure lib modules import cleanly", bad.length === 0, bad.join(" | ") || `${pure.length} modules`);
 }
 
+// 11. Hostile/corrupt profile normalization: clamps, dedupes, ownership.
+{
+  const { normalizeProfile } = await import("../src/lib/profileApi.js");
+  const p = normalizeProfile({
+    nickname: "  Hacker<>  ", coins: -500, gems: "abc", unlocked_map: 99,
+    current_map: -3, max_hearts: 99, best_level: 42, best_score: 999999,
+    invites_count: 500, xp: -10,
+    owned_skins: ["neon", "neon", 7, null], achievements: ["a", "a"],
+    equipped_cards: ["shield_card", "shield_card", "not_owned_card"],
+    cards: { shield_card: 99 },
+    map_progress: { 1: 99, 2: -5 },
+  });
+  check("hostile profile normalized",
+    p.nickname === "Hacker" && p.coins === 0 && p.gems === 0
+    && p.unlocked_map === 10 && p.current_map === 1 && p.max_hearts === 5
+    && p.best_level === 10 && p.best_score === 20000 && p.invites_count === 10
+    && p.xp === 0 && p.owned_skins.length === 1 && p.achievements.length === 1
+    && p.equipped_cards.length === 1 && p.cards.shield_card === 5
+    && p.map_progress[1] === 10 && p.map_progress[2] === 0,
+    JSON.stringify({ nick: p.nickname, coins: p.coins, eq: p.equipped_cards }));
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

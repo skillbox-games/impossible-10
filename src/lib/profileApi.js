@@ -1,4 +1,5 @@
 import { readStore, writeStore, newId } from "./storage.js";
+import { normalizeNick } from "./gameLogic.js";
 
 export function defaultProfile(nickname, refBy = "") {
   return {
@@ -79,7 +80,7 @@ const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","
 /** Migrate any old/corrupt profile shape to the current one. Never throws. */
 export function normalizeProfile(raw, nicknameHint = "") {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  const nickname = typeof src.nickname === "string" && src.nickname ? src.nickname : nicknameHint;
+  const nickname = normalizeNick(typeof src.nickname === "string" && src.nickname ? src.nickname : nicknameHint);
   const out = { ...defaultProfile(nickname || "Player"), ...src, nickname: nickname || "Player" };
   for (const f of ARRAY_FIELDS) out[f] = Array.isArray(src[f]) ? src[f].filter((x) => typeof x === "string" || typeof x === "number") : [...(defaultProfile("x")[f] || [])];
   for (const f of OBJECT_FIELDS) {
@@ -98,7 +99,7 @@ export function normalizeProfile(raw, nicknameHint = "") {
   // its effect in cardEffects.
   out.equipped_cards = [...new Set(out.equipped_cards.filter((x) => typeof x === "string"))].slice(0, 3);
   for (const f of ["owned_skins", "owned_frames", "owned_effects", "achievements", "missions_claimed"]) {
-    out[f] = [...new Set(out[f])];
+    out[f] = [...new Set(out[f].filter((x) => typeof x === "string"))];
   }
   // Clamp numeric fields to sane ranges (corrupt/edited saves).
   for (const f of NUMBER_FIELDS) out[f] = Math.max(0, out[f]);
