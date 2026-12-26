@@ -1,7 +1,14 @@
 // Tiny WebAudio bleeps — no audio files needed.
 let ctx = null;
 export function playTone(kind, enabled = true) {
-  if (!enabled || typeof window === "undefined") return;
+  if (typeof window === "undefined") return;
+  // Gentle haptics on mobile for the big moments.
+  try {
+    if (kind === "fail" || kind === "bomb") navigator.vibrate?.(90);
+    else if (kind === "win") navigator.vibrate?.([40, 60, 40, 60, 90]);
+    else if (kind === "pass") navigator.vibrate?.(25);
+  } catch { /* optional */ }
+  if (!enabled) return;
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === "suspended") ctx.resume();
