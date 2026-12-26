@@ -54,6 +54,13 @@ export function defaultProfile(nickname, refBy = "") {
     cards: {},
     equipped_cards: [],
     daily_quests: null,
+    daily_run_date: "",
+    daily_runs_total: 0,
+    daily_best_date: "",
+    daily_best_score: 0,
+    daily_best_level: 0,
+    best_streak_days: 0,
+    team_box_claimed: [],
     group_code: "",
     mascot_on: true,
     animations_on: true,
@@ -61,10 +68,10 @@ export function defaultProfile(nickname, refBy = "") {
 }
 
 
-const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements","missions_claimed","invite_claimed","tourney_claimed","trophy_road_claimed","equipped_cards"];
+const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements","missions_claimed","invite_claimed","tourney_claimed","trophy_road_claimed","equipped_cards","team_box_claimed"];
 const OBJECT_FIELDS = ["map_progress","cards"];
-const NUMBER_FIELDS = ["coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies"];
-const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code"];
+const NUMBER_FIELDS = ["coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days"];
+const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code","daily_run_date","daily_best_date"];
 /** Migrate any old/corrupt profile shape to the current one. Never throws. */
 export function normalizeProfile(raw, nicknameHint = "") {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
