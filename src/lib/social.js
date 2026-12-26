@@ -118,6 +118,7 @@ export function challengeLink(ch) {
   const p = new URLSearchParams({ ch: ch.code, from: ch.from, stake: ch.stake, target: ch.target });
   return `${window.location.origin}${window.location.pathname}#/friends?${p}`;
 }
-export function groupLink(group) {
-  return `${window.location.origin}${window.location.pathname}#/friends?group=${group.code}`;
+export function groupLink(group, nickname = "") {
+  const ref = nickname ? `&ref=${encodeURIComponent(nickname)}` : "";
+  return `${window.location.origin}${window.location.pathname}#/friends?group=${group.code}${ref}`;
 }

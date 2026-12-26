@@ -12,7 +12,10 @@ import { todayKey } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { ShareSheet } from "./ShareSheet";
+import { Link } from "@tanstack/react-router";
 import { inviteText, inviteUrl } from "@/lib/share";
+import { isRegistered } from "@/lib/discount";
+import { t4 } from "@/lib/i18n4";
 
 const seenToday = (k) => { try { return localStorage.getItem(k) === todayKey(); } catch { return true; } };
 const markSeen = (k) => { try { localStorage.setItem(k, todayKey()); } catch { /* ignore */ } };
@@ -154,6 +157,13 @@ export function InvitePopup({ open, onClose }) {
   return (
     <Shell title={t(lang, "pop_inviteTitle")} onClose={onClose}>
       <p className="mt-1 text-base font-semibold text-indigo-950">{t(lang, "pop_friendsJoined").replace("{count}", count)}</p>
+      <p className="mt-2 rounded-2xl bg-indigo-50 px-3 py-2 text-sm font-semibold leading-snug text-indigo-950">{t4(lang, "invite_steps")}</p>
+      {!isRegistered(profile) && (
+        <div className="mt-2 rounded-2xl border-2 border-amber-400 bg-amber-100 px-3 py-2" role="alert">
+          <p className="text-sm font-bold leading-snug text-amber-950">{t4(lang, "invite_registerFirst")}</p>
+          <Link to="/register" onClick={onClose} className="btn-3d btn-gold mt-2 flex h-11 w-full text-base">{t4(lang, "invite_registerCta")}</Link>
+        </div>
+      )}
       <button onClick={() => setSheet(true)} className="btn-3d btn-green mt-4 h-14 w-full text-xl">📤 {t(lang, "pop_inviteTitle")}</button>
       <button onClick={copy} className="mt-2 h-12 w-full rounded-2xl bg-cyan-400 text-base font-bold uppercase tracking-wider text-black">🔗 {t(lang, "pop_copyLink")}</button>
       <ShareSheet open={sheet} onClose={() => setSheet(false)} text={inviteText(profile)} url={inviteUrl(profile.nickname)} />

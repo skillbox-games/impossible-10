@@ -10,6 +10,8 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
+import { InvitePopup } from "@/components/game/Popups";
 
 export const Route = createFileRoute("/_app/leaderboard")({
   head: () => ({
@@ -27,6 +29,7 @@ function RanksPage() {
   const [entries, setEntries] = useState([]);
   const [status, setStatus] = useState("loading");
   const [nonce, setNonce] = useState(0);
+  const [invite, setInvite] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -50,6 +53,7 @@ function RanksPage() {
   const merged = useMemo(() => (mounted ? mergeBots(entries) : []), [entries, mounted]);
   const verifiedNicks = useVerifiedNicks(merged.filter((e) => !e.isBot).map((e) => e.nickname));
   const bots = merged.filter((e) => e.isBot);
+  const realShown = merged.length - bots.length;
 
   return (
     <div>
@@ -72,6 +76,18 @@ function RanksPage() {
           <RefreshCw className="h-3 w-3" /> {t2(lang, "refresh")}
         </button>
       </div>
+
+      {status === "ready" && merged.length > 0 && (
+        <p className="mt-2 text-center text-xs font-black text-white/80" role="status">
+          {t4(lang, "social_realBots", { real: realShown, bots: bots.length })}
+        </p>
+      )}
+      {status === "ready" && realShown === 0 && merged.length > 0 && (
+        <div className="mt-2 rounded-2xl border-2 border-dashed border-cyan-300/60 bg-cyan-400/10 px-4 py-4 text-center" role="status">
+          <p className="text-sm font-bold leading-snug text-white">{t4(lang, "social_noReal")}</p>
+          <button onClick={() => setInvite(true)} disabled={!profile} className="btn-3d btn-pink mt-3 px-6 py-2.5 disabled:opacity-50">{t4(lang, "social_inviteCta")}</button>
+        </div>
+      )}
 
       <div className="mt-2 grid gap-1.5">
         {status === "loading" && (
@@ -171,6 +187,7 @@ function RanksPage() {
           ))}
         </div>
       </section>
+      <InvitePopup open={invite} onClose={() => setInvite(false)} />
     </div>
   );
 }

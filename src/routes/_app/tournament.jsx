@@ -18,6 +18,7 @@ import { saveSocial } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
 
 export const Route = createFileRoute("/_app/tournament")({
   head: () => ({ meta: [{ title: "Tournaments — TRAP TOWN 10" }] }),
@@ -138,6 +139,16 @@ function TournamentPage() {
   };
 
   const countdown = formatCountdown(msUntilReset(new Date(now)));
+  // Invite link carries ?ref= so a friend who registers credits the
+  // inviter (same referral flow as the home invite), not a bare cup link.
+  const tourneyUrl = `${window.location.origin}${window.location.pathname}${profile?.nickname ? `?ref=${encodeURIComponent(profile.nickname)}` : ""}#/tournament`;
+  const copyTourneyInvite = async () => {
+    const text = t2(lang, "inviteTextTourney", { name: t2(lang, "cup_" + def.id + "_name"), n: def.prizes[0].coins, url: tourneyUrl });
+    try { await navigator.clipboard.writeText(text); toast.success(t2(lang, "inviteTourneyCopied")); }
+    catch { toast.error(t2(lang, "copyFailed")); }
+  };
+  const boardBots = board.filter((e) => e.isBot).length;
+  const boardReal = board.length - boardBots;
 
   return (
     <div className="mx-auto w-full max-w-md lg:max-w-3xl">
@@ -235,11 +246,14 @@ function TournamentPage() {
           ))}
         </div>
 
-        <button onClick={async () => {
-            const text = t2(lang, "inviteTextTourney", { name: t2(lang, "cup_" + def.id + "_name"), n: def.prizes[0].coins, url: `${window.location.origin}${window.location.pathname}#/tournament` });
-            try { await navigator.clipboard.writeText(text); toast.success(t2(lang, "inviteTourneyCopied")); }
-            catch { toast.error(t2(lang, "copyFailed")); }
-          }} className="btn-3d btn-blue mt-3 w-full py-2.5 text-base">{t2(lang, "inviteReal")}</button>
+        <button onClick={copyTourneyInvite} className="btn-3d btn-blue mt-3 w-full py-2.5 text-base">{t2(lang, "inviteReal")}</button>
+        <p className="mt-1.5 text-center text-xs font-bold text-white/70">{t4(lang, "tourney_inviteHint", { n: def.entry })}</p>
+        {!started && entries.length === 0 && (
+          <div className="mt-3 rounded-2xl border-2 border-dashed border-cyan-300/60 bg-cyan-400/10 px-4 py-4 text-center" role="status">
+            <p className="text-sm font-bold leading-snug text-white">🏆 {t4(lang, "tourney_emptyHint")}</p>
+            <button onClick={copyTourneyInvite} className="btn-3d btn-pink mt-3 px-6 py-2.5">{t4(lang, "social_inviteCta")}</button>
+          </div>
+        )}
         {!profile && <p className="mt-4 text-center font-bold text-white/80">{t2(lang, "pickNickname")}</p>}
         {profile && !joined && (
           <button onClick={join} disabled={busy} className="btn-3d btn-gold mt-4 h-14 w-full text-xl">
@@ -252,6 +266,9 @@ function TournamentPage() {
               {t2(lang, "waitingPlayers", { n: bracket.realCount })}
             </p>
             <p className="text-sm font-semibold text-white/70">{t2(lang, "bracketStarts")}</p>
+            {bracket.realCount < 8 && (
+              <button onClick={copyTourneyInvite} className="btn-3d btn-blue mt-3 px-6 py-2.5">{t4(lang, "social_inviteCta")}</button>
+            )}
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <button onClick={startNow} className="btn-3d btn-pink px-8 py-3 text-lg">{t2(lang, "startNow")}</button>
               <button disabled={busy} onClick={async () => {
@@ -285,7 +302,7 @@ function TournamentPage() {
           <div className="mt-4 text-center">
             <p className="font-heading text-2xl font-extrabold text-amber-300 text-outline">{t2(lang, "championYou")}</p>
             <button onClick={async () => {
-                const text = t2(lang, "championShareText", { name: t2(lang, "cup_" + def.id + "_name"), url: `${window.location.origin}${window.location.pathname}#/tournament` });
+                const text = t2(lang, "championShareText", { name: t2(lang, "cup_" + def.id + "_name"), url: tourneyUrl });
                 try {
                   if (navigator.share) await navigator.share({ title: t2(lang, "championShareTitle"), text });
                   else { await navigator.clipboard.writeText(text); toast.success(t2(lang, "championPostCopied")); }
@@ -351,6 +368,17 @@ function TournamentPage() {
           <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">{t2(lang, "weeklyBoard")}</h2>
           <span className="text-xs font-black text-cyan-200">{t2(lang, "resetsIn", { x: countdown?.label || "—" })}</span>
         </div>
+        {board.length > 0 && (
+          <p className="mt-1 text-xs font-black text-white/80" role="status">
+            {t4(lang, "social_realBots", { real: boardReal, bots: boardBots })}
+          </p>
+        )}
+        {board.length > 0 && boardReal === 0 && (
+          <div className="mt-2 rounded-2xl border-2 border-dashed border-cyan-300/60 bg-cyan-400/10 px-4 py-4 text-center" role="status">
+            <p className="text-sm font-bold leading-snug text-white">{t4(lang, "social_noReal")}</p>
+            <button onClick={copyTourneyInvite} className="btn-3d btn-pink mt-3 px-6 py-2.5">{t4(lang, "social_inviteCta")}</button>
+          </div>
+        )}
         <div className="mt-2 space-y-1.5">
           {board.slice(0, 8).map((e, i) => (
             <div key={e.id || i} className={cn("flex items-center gap-2 rounded-2xl border-2 px-3 py-2",

@@ -568,5 +568,46 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "engine snapshot + device flag; intro/fail/end goals");
 }
 
+
+// 20. Honest social proof + invite clarity: boards must disclose how
+// many rows are real vs labeled BOTs (bots alone must never look like a
+// populated real board), empty group/tournament states carry an invite
+// CTA, invite steps + guest warning are shown before sharing, and
+// group/tournament invite links carry ?ref= so registration credits.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const board = readSrc("routes/_app/leaderboard.jsx");
+  const tourney = readSrc("routes/_app/tournament.jsx");
+  const friends = readSrc("routes/_app/friends.jsx");
+  const popups = readSrc("components/game/Popups.jsx");
+  const settings = readSrc("routes/_app/settings.jsx");
+  const social = readSrc("lib/social.js");
+  const i18n4 = readSrc("lib/i18n4.js");
+  check("honest boards: real vs labeled BOT counts + no-real invite",
+    board.includes('"social_realBots"') && board.includes('"social_noReal"')
+    && board.includes("realShown === 0") && board.includes("<InvitePopup")
+    && tourney.includes('"social_realBots"') && tourney.includes("boardReal === 0"),
+    "leaderboard + weekly board disclose bot rows");
+  check("empty states invite CTA: cup, waiting, group, queue",
+    tourney.includes('"tourney_emptyHint"') && tourney.includes("entries.length === 0")
+    && friends.includes('"group_noGroupHint"') && friends.includes('"group_soloHint"')
+    && friends.includes("members.length <= 1") && friends.includes('"social_inviteCta"'),
+    "no dead-end empty states");
+  check("invite clarity: steps + guest warning before sharing",
+    popups.includes('"invite_steps"') && popups.includes('"invite_registerFirst"')
+    && popups.includes("isRegistered(profile)")
+    && settings.includes('"invite_registerFirst"'),
+    "250-coin/count rules + registered-only, shown upfront");
+  check("invite links carry ref: tournament + group",
+    tourney.includes("?ref=${encodeURIComponent(profile.nickname)}")
+    && social.includes("&ref=${encodeURIComponent(nickname)}")
+    && friends.includes("groupLink(group, profile"),
+    "registration credits the inviter from cup/group invites");
+  check("home tournament card discloses labeled BOT slots x10",
+    (i18n4.match(/tourn_cardDesc:/g) || []).length === 10
+    && (i18n4.match(/BOT/g) || []).length >= 10,
+    "no 'real players only' implication on home card");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

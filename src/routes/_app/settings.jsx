@@ -360,6 +360,9 @@ function SettingsPage() {
           <span className="block text-sm text-white/70">
             {t2(lang, "inviteFriendDesc")}
           </span>
+          <span className="mt-1 block text-sm font-semibold text-white/70">
+            {registered ? t4(lang, "invite_steps") : t4(lang, "invite_registerFirst")}
+          </span>
         </button>
         <Link
           to="/how-to-play"

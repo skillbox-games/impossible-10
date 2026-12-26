@@ -224,7 +224,7 @@ function FriendsPage() {
         { group_code: group.code, nickname: profile.nickname, score: profile.best_score || 0 });
       setSocial(saveSocial({ group }));
       await setPref("group_code", group.code);
-      copy(t2(lang, "groupInviteText", { name: group.name, url: groupLink(group) }), t2(lang, "groupCreatedCopied"));
+      copy(t2(lang, "groupInviteText", { name: group.name, url: groupLink(group, profile.nickname) }), t2(lang, "groupCreatedCopied"));
     } finally { setGroupBusy(false); busyRef.current = false; }
   };
 
@@ -339,7 +339,13 @@ function FriendsPage() {
         )}
         <div className="relative mt-3 space-y-1.5">
           {queue === null && <p className="text-center text-sm font-bold text-white/70">{t2(lang, "registerMatchmaking")}</p>}
-          {queue?.length === 0 && <p className="text-center text-sm font-bold text-white/70">{t2(lang, "nobodyWaiting")}</p>}
+          {queue?.length === 0 && (
+            <div className="text-center" role="status">
+              <p className="text-sm font-bold text-white/70">{t2(lang, "nobodyWaiting")}</p>
+              <button disabled={!profile} onClick={() => copy(`${window.location.origin}${window.location.pathname}${profile?.nickname ? `?ref=${encodeURIComponent(profile.nickname)}` : ""}#/friends`, t2(lang, "inviteCopied"))}
+                className="btn-3d btn-pink mt-2 px-6 py-2.5 disabled:opacity-50">{t4(lang, "social_inviteCta")}</button>
+            </div>
+          )}
           {(queue || []).map((ch) => (
             <div key={ch.code} className="flex items-center gap-2 rounded-2xl border-2 border-white/40 bg-black/30 px-3 py-2">
               <span className="text-xl">🦊</span>
@@ -378,6 +384,7 @@ function FriendsPage() {
         <h2 className="text-xl font-black text-white">{t2(lang, "groupClan")}</h2>
         {!group ? (
           <>
+            <p className="mt-1 text-sm font-semibold leading-snug text-white/75" role="status">{t4(lang, "group_noGroupHint")}</p>
             <div className="mt-3 flex gap-2">
               <input value={groupName} maxLength={24} onChange={(e) => setGroupName(e.target.value)} aria-label={t2(lang, "groupNamePh")} placeholder={t2(lang, "groupNamePh")}
                 className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-white placeholder:text-white/80" />
@@ -392,7 +399,14 @@ function FriendsPage() {
         ) : (
           <>
             <p className="mt-1 text-lg font-black text-white">{group.emoji} {group.name} <span className="text-sm text-white/70">{group.code}</span></p>
-            <button className="min-h-11 px-1 text-sm font-bold text-cyan-300" onClick={() => copy(groupLink(group), t2(lang, "inviteCopied"))}>{t2(lang, "copyInviteLink")}</button>
+            <button className="min-h-11 px-1 text-sm font-bold text-cyan-300" onClick={() => copy(groupLink(group, profile?.nickname), t2(lang, "inviteCopied"))}>{t2(lang, "copyInviteLink")}</button>
+            {members.length <= 1 && (
+              <div className="mt-2 rounded-2xl border-2 border-dashed border-cyan-300/60 bg-cyan-400/10 px-4 py-4 text-center" role="status">
+                <p className="text-sm font-bold leading-snug text-white">🏰 {t4(lang, "group_soloHint")}</p>
+                <button onClick={() => copy(t2(lang, "groupInviteText", { name: group.name, url: groupLink(group, profile?.nickname) }), t2(lang, "inviteCopied"))}
+                  className="btn-3d btn-pink mt-3 px-6 py-2.5">{t4(lang, "social_inviteCta")}</button>
+              </div>
+            )}
             <div className="mt-3 space-y-1.5">
               {members.map((m, i) => (
                 <div key={m.nickname} className="flex justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
