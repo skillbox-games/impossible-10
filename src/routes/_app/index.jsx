@@ -50,6 +50,12 @@ function HomePage() {
   const [invite, setInvite] = useState(false);
   const [ad, setAd] = useState(false);
   const [line] = useState(() => LINES[Math.floor(Math.random() * LINES.length)]);
+  const [installEvt, setInstallEvt] = useState(null);
+  useEffect(() => {
+    const onPrompt = (e) => { e.preventDefault(); setInstallEvt(e); };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -325,6 +331,11 @@ function HomePage() {
             }
           />
         </div>
+      )}
+
+      {installEvt && (
+        <button onClick={async () => { installEvt.prompt(); await installEvt.userChoice; setInstallEvt(null); }}
+          className="btn-3d btn-blue mx-auto mt-4 flex px-8 py-3 text-lg">📲 INSTALL THE APP</button>
       )}
 
       {registered && (
