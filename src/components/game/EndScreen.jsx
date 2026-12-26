@@ -210,6 +210,7 @@ export function EndScreen({
           </NeonButton>
 
           <div className="grid grid-cols-2 gap-2.5">
+            <Link to="/tournament" className="btn-3d btn-gold flex h-12 w-full text-lg">🏆 PLAY A TOURNAMENT vs REAL PLAYERS</Link>
             <NeonButton as={Link} to="/leaderboard" variant="ghost" className="w-full">
               <Trophy className="h-4 w-4" /> Ranks
             </NeonButton>

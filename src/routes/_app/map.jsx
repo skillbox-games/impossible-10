@@ -23,10 +23,10 @@ function MapPage() {
 
   return (
     <div>
-      <header className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/40">10 maps · 100 levels</p>
-        <h1 className="font-heading mt-1 text-4xl text-white sm:text-5xl">WORLD MAP</h1>
-        <p className="mt-2 text-base text-white/55">Beat Level 10 to unlock the next map. Each map is much harder. Nobody finishes all 10.</p>
+      <header className="arena-banner px-4 py-5 text-center">
+        <div className="animate-bounce-soft relative text-5xl">🗺️</div>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white sm:text-5xl">WORLD MAP</h1>
+        <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">10 maps · 100 traps · beat Level 10 to unlock the next map. Nobody finishes all 10.</p>
       </header>
 
       <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
@@ -36,7 +36,7 @@ function MapPage() {
           return (
             <button key={m.n} disabled={locked}
               onClick={() => { setSelectedMap(m.n); setSelected(null); setCurrentMap(m.n); }}
-              className={cn("rounded-2xl border bg-gradient-to-b p-3 text-left transition-all", m.grad,
+              className={cn("mode-tile bg-gradient-to-b p-3 text-left", m.grad,
                 selectedMap === m.n ? "border-white/60 scale-[1.02]" : "border-white/12",
                 locked && "opacity-45 saturate-0")}>
               <span className="text-3xl">{locked ? "🔒" : m.icon}</span>
