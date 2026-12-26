@@ -28,8 +28,8 @@ export const CARD_INDEX = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 export const PACKS = [
   { id: "pack_basic", name: "Starter Pack", emoji: "🎴", cards: 3, price: 600, currency: "coins", desc: "3 cards · mostly Common/Rare" },
-  { id: "pack_pro", name: "Pro Pack", emoji: "🔮", cards: 3, price: 2500, currency: "coins", desc: "3 cards · guaranteed Rare+" },
-  { id: "pack_mythic", name: "MYTHIC Pack", emoji: "🌌", cards: 3, price: 40, currency: "gems", desc: "3 cards · guaranteed Epic+, Mythic chance ×4" },
+  { id: "pack_pro", name: "Pro Pack", emoji: "🔮", cards: 3, price: 2500, currency: "coins", desc: "3 cards · 1 guaranteed Rare+" },
+  { id: "pack_mythic", name: "MYTHIC Pack", emoji: "🌌", cards: 3, price: 40, currency: "gems", desc: "3 cards · 1 guaranteed Epic+, Mythic chance ×4" },
 ];
 
 export function rollPack(pack) {
