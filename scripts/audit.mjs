@@ -238,5 +238,15 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     JSON.stringify({ nick: p.nickname, coins: p.coins, eq: p.equipped_cards }));
 }
 
+// 12. Trophy road + leagues ascending, labels match rewards.
+{
+  const { TROPHY_ROAD, LEAGUES } = await import("../src/lib/tournaments.js");
+  const roadOk = TROPHY_ROAD.every((s, i) => (i === 0 || s.at > TROPHY_ROAD[i - 1].at)
+    && s.label.includes(s.coins.toLocaleString("en-US")) && (!s.gems || s.label.includes(String(s.gems))));
+  const leagueOk = LEAGUES.every((l, i) => i === 0 || l.min > LEAGUES[i - 1].min);
+  check("trophy road + leagues ascending", roadOk && leagueOk,
+    `${TROPHY_ROAD.length} steps, ${LEAGUES.length} leagues`);
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

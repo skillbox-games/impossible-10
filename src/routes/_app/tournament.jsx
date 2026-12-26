@@ -116,8 +116,9 @@ function TournamentPage() {
   };
 
   const roadClaimRef = useRef(new Set());
-  const claimRoad = async (step) => {
-    if (!profile || roadClaimRef.current.has(step.at)) return;
+  const claimRoad = async (rawStep) => {
+    const step = TROPHY_ROAD.find((s) => s.at === rawStep?.at);
+    if (!profile || !step || roadClaimRef.current.has(step.at)) return;
     if ((profile.trophies || 0) < step.at) return;
     if ((profile.trophy_road_claimed || []).includes(step.at)) return;
     roadClaimRef.current.add(step.at);
