@@ -41,7 +41,7 @@ deletion:{en:{title:"DELETE ACCOUNT & DATA",sections:[
 ["What is deleted","Nickname, email registration record, progress/scores, virtual items, streak/achievements, marketing opt-in. The authentication-system email identity is erased on email request (see above)."],
 ["What may remain briefly","Host/backend/email-provider server logs (e.g. IP/timestamps) are controlled by GitHub/Supabase/FormSubmit under their policies and deleted on their schedules. Backups of code (GitHub) contain no player passwords."],
 ["After deletion","You may play again as a guest or register again. Deleted progress cannot be restored."]]},
-he:{title:"מחיקת חשבון ומידע (תקציר)",sections:[["מחיקה","הגדרות ← מחק את הנתונים שלי ← לחץ שוב לאישור, או מייל ל-"+CONTACT+" מהכתובת הרשומה עם הכותרת 'Delete my TRAP TOWN 10 data'. המחיקה מסירה את פרופיל הענן וההתקדמות ואת הנתונים המקומיים מהמכשיר ומנתקת אותך; זהות הכניסה עצמה (האימייל במערכת האימות) נמחקת רק בבקשה במייל. התקדמות שנמחקה אי אפשר לשחזר."]]}},
+he:{title:"מחיקת חשבון ומידע (תקציר)",sections:[["מחיקה","הגדרות ← מחק את הנתונים שלי ← לחץ שוב לאישור, או מייל ל־"+CONTACT+" מהכתובת הרשומה עם הכותרת 'Delete my TRAP TOWN 10 data'. המחיקה מסירה את פרופיל הענן וההתקדמות ואת הנתונים המקומיים מהמכשיר ומנתקת אותך; זהות הכניסה עצמה (האימייל במערכת האימות) נמחקת רק בבקשה במייל. התקדמות שנמחקה אי אפשר לשחזר."]]}},
 contact:{en:{title:"CONTACT & REPORT",sections:[
 ["Contact","Email: "+CONTACT+" — questions, privacy/data requests, account deletion, bug reports, cheating reports, copyright or safety concerns."],
 ["Report a problem","Include: your nickname, device/browser, what happened, level/screen, and a screenshot if possible. Never send passwords or sign-in codes — we will never ask for them."],

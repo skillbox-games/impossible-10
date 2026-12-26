@@ -206,7 +206,7 @@ freeForeverNote:"המשחק ללא הגבלה וחינם לתמיד — לבבו
 tourneySub:"8 שחקנים · טבלת נוקאאוט · המנצח לוקח את הגביע",
 tourneySub2:"שחקנים רשומים אמיתיים{live} · מקומות ריקים מתמלאים בבוטים מסומנים · פרסים רק במשחק",liveSuffix:" (חי)",
 resetInfo:"⚡ הגביע היומי מתאפס בחצות · 🏆 השבועי מתאפס בעוד {x}",
-leagueLine:"ליגת {name} · {n} 🏆",toNextLeague:"עוד {n} 🏆 ל{name} {emoji}",topLeague:"הליגה הגבוהה ביותר. מעמד אגדה 👑",
+leagueLine:"ליגת {name} · {n} 🏆",toNextLeague:"עוד {n} 🏆 ל־{name} {emoji}",topLeague:"הליגה הגבוהה ביותר. מעמד אגדה 👑",
 trophyRoad:"דרך הגביעים",trophiesTitle:"{name} · {n} גביעים",
 registerTourneyContext:"הירשם בחינם כדי ששחקנים אמיתיים ימצאו אותך בטורנירים. אורחים עדיין יכולים להיכנס לטבלה מקומית נגד בוטים.",
 chooseTournament:"בחר טורניר",entryWin:"כניסה {a} 🪙 · זכה {b} 🪙 + {c} 💎",realPlayers:"{n}/8 שחקנים אמיתיים",fourth:"4",
@@ -214,15 +214,15 @@ inviteReal:"📣 הזמן שחקנים אמיתיים",inviteTourneyCopied:"הה
 pickNickname:"בחר כינוי במסך הבית קודם 👋",joining:"מצטרף…",enterFor:"היכנס תמורת {n} 🪙",
 waitingPlayers:"⏳ ממתין לשחקנים… {n}/8",bracketStarts:"הטבלה מתחילה ב־8 שחקנים, או בוטים ממלאים אחרי 10 דקות.",
 startNow:"התחל עכשיו (מלא בבוטים)",playVs:"⚔️ שחק {round} נגד {name}",
-scoredWaiting:"✅ קיבלת {score}. ממתין ש{name} ישחק…",championYou:"👑 אתה האלוף!",
+scoredWaiting:"✅ קיבלת {score}. ממתין ש־{name} ישחק…",championYou:"👑 אתה האלוף!",
 shareWin:"📣 שתף את הניצחון",championPostCopied:"פוסט האלוף הועתק!",
-knockedOut:"הודחת ב{round} — מקום #{n}. גביע הבא, נקמה 😤",championLine:"👑 אלוף: {name}",
+knockedOut:"הודחת ב־{round} — מקום #{n}. גביע הבא, נקמה 😤",championLine:"👑 אלוף: {name}",
 myCups:"🏅 הגביעים שלי",tourneyHistory:"היסטוריית טורנירים",weeklyBoard:"📅 לוח ניקוד שבועי",resetsIn:"מתאפס בעוד {x}",
 noScores:"אין עדיין ניקוד השבוע. היה ראשון!",entryCoins:"הכניסה היא {n} מטבעות 🪙",youreInCup:"אתה בתוך {name}! {emoji}",
 championToast:"🏆 אלוף! +{a} 🪙 +{b} 💎 +{c} 🏆",tourneyOver:"הטורניר נגמר — מקום #{n}: +{a} 🪙 +{b} 🏆",
 matchToast:"⚔️ {round} נגד {name} — משחק אחד, הניקוד הגבוה מנצח!",trophyRoadToast:"🏆 דרך הגביעים: {label}",
 leftCupRefund:"עזבת את הגביע — {n} 🪙 הוחזרו",
-inviteTextTourney:"🏆 הצטרף ל{name} ב־TRAP TOWN 10! 8 שחקנים, טבלת נוקאאוט, המנצח לוקח {n} מטבעות 🪙 {url}",
+inviteTextTourney:"🏆 הצטרף ל־{name} ב־TRAP TOWN 10! 8 שחקנים, טבלת נוקאאוט, המנצח לוקח {n} מטבעות 🪙 {url}",
 championShareText:"👑 ניצחתי את {name} ב־TRAP TOWN 10! חושב שאתה יכול לנצח אותי? {url}",championShareTitle:"אלוף TRAP TOWN 10",
 battleArena:"⚔️ זירת קרב",battleSub:"קרב על מטבעות 🪙 · רק מטבעות, לעולם לא כסף אמיתי",aFriend:"חבר",
 challengesYou:"{name} מאתגר אותך! ⚔️",beatPayWin:"נצח {a} נקודות · שלם {b} 🪙 · זכה {c} 🪙",acceptPlay:"קבל ושחק",
@@ -243,11 +243,11 @@ groupBankLine:"בנק הקבוצה: {n} 🪙 — תרום כדי לעזור לק
 donateN:"תרום {n}",claimGift:"קח 🎁",battleCardsTitle:"🎴 קלפי קרב",
 slowDown:"האט — צינון תור ⏳",matchmakingRegister:"שידוך צריך חשבון רשום — הירשם בחינם קודם!",
 inQueueToast:"⚔️ אתה בתור! שחקן אמיתי יכול לקבל את הקרב שלך עכשיו.",leftQueueRefund:"עזבת את התור — ההימור הוחזר 🪙",
-tooLate:"מאוחר מדי — מישהו אחר לקח את הקרב!",matchedVs:"⚔️ שודכת נגד {name}! נצח {a} כדי לזכות {b} 🪙",
+tooLate:"מאוחר מדי — מישהו אחר לקח את הקרב!",matchedVs:"⚔️ שודכת נגד {name}! נצח {a} כדי לזכות ב־{b} 🪙",
 copyFailedLong:"ההעתקה נכשלה — לחץ ארוך להעתקה",challengeCopied:"קישור האתגר הועתק — שלח לחבר!",
-challengeText:"⚔️ אני מאתגר אותך ב־TRAP TOWN 10! נצח את הניקוד שלי {a} וזכה {b} מטבעות 🪙 {url}",
+challengeText:"⚔️ אני מאתגר אותך ב־TRAP TOWN 10! נצח את הניקוד שלי {a} וזכה ב־{b} מטבעות 🪙 {url}",
 challengeNotReal:"קישור האתגר הזה לא אמיתי 🚫",ownChallenge:"זה האתגר שלך עצמך 😄",
-needCoinsAccept:"צריך {n} מטבעות כדי לקבל 🪙",battleOn:"הקרב התחיל! נצח {a} נקודות כדי לזכות {b} מטבעות ⚔️",
+needCoinsAccept:"צריך {n} מטבעות כדי לקבל 🪙",battleOn:"הקרב התחיל! נצח {a} נקודות כדי לזכות ב־{b} מטבעות ⚔️",
 pickGroupName:"בחר שם קבוצה",groupCreatedCopied:"הקבוצה נוצרה — קישור ההזמנה הועתק!",
 groupInviteText:"🏰 הצטרף לקבוצת TRAP TOWN 10 שלי \"{name}\"! {url}",friendGroup:"קבוצת חברים",
 welcomeGroup:"אתה בפנים! ברוך הבא לקבוצה 🏰",donatedToast:"תרמת {n} מטבעות לבנק הקבוצה 🏦",
@@ -272,8 +272,8 @@ ach_diamond_title:"ליגת יהלום",ach_diamond_desc:"הגע ל־1,800 גב�
 mis_play_3_title:"חימום",mis_play_3_desc:"שחק 3 משחקים",
 mis_reach_5_title:"מועדון שלב 5",mis_reach_5_desc:"הגע לשלב 5 במשחק אחד",
 mis_beat_bot_title:"קוטל בוטים",mis_beat_bot_desc:"נצח בוט באתגר־בוט",
-mis_pass_10_title:"עשרה עמוק",mis_pass_10_desc:"עבור 10 שלבים בסך הכול",
-mis_streak_3_title:"קבוע",mis_streak_3_desc:"קח 3 פרסי יומיים ברצף",
+mis_pass_10_title:"עשרה שלבים פנימה",mis_pass_10_desc:"עבור 10 שלבים בסך הכול",
+mis_streak_3_title:"קבוע",mis_streak_3_desc:"קח 3 פרסים יומיים ברצף",
 mis_beat_boss_title:"ה־1%",mis_beat_boss_desc:"נצח את הבוס הסופי",
 mis_trophy_30_title:"צייד גביעים",mis_trophy_30_desc:"הרווח 30 גביעים בטורנירים",
 mis_trophy_150_title:"ליגת כסף",mis_trophy_150_desc:"הגע ל־150 גביעים",
@@ -1567,7 +1567,7 @@ pctOfBest:"Rekorunun %{n}'i",
 
 // v18 achievements (daily_5, streak_14, runs_100, card_collector, map_5)
 Object.assign(D.en,{ach_daily_5_title:"Daily Devotee",ach_daily_5_desc:"Finish the Daily Challenge 5 times",ach_streak_14_title:"Two-Week Flame",ach_streak_14_desc:"14-day login streak",ach_runs_100_title:"Century Runner",ach_runs_100_desc:"Play 100 runs",ach_card_collector_title:"Card Collector",ach_card_collector_desc:"Own 10 different battle cards",ach_map_5_title:"Halfway to Hell",ach_map_5_desc:"Unlock Map 5"});
-Object.assign(D.he,{ach_daily_5_title:"נאמן היומי",ach_daily_5_desc:"סיים את האתגר היומי 5 פעמים",ach_streak_14_title:"להבת שבועיים",ach_streak_14_desc:"רצף התחברות של 14 יום",ach_runs_100_title:"רץ המאה",ach_runs_100_desc:"שחק 100 ריצות",ach_card_collector_title:"אספן קלפים",ach_card_collector_desc:"החזק 10 קלפי קרב שונים",ach_map_5_title:"חצי הדרך לגיהנום",ach_map_5_desc:"פתח את מפה 5"});
+Object.assign(D.he,{ach_daily_5_title:"נאמן היומי",ach_daily_5_desc:"סיים את האתגר היומי 5 פעמים",ach_streak_14_title:"להבת שבועיים",ach_streak_14_desc:"רצף התחברות של 14 יום",ach_runs_100_title:"רץ המאה",ach_runs_100_desc:"שחק 100 משחקים",ach_card_collector_title:"אספן קלפים",ach_card_collector_desc:"החזק 10 קלפי קרב שונים",ach_map_5_title:"חצי הדרך לגיהנום",ach_map_5_desc:"פתח את מפה 5"});
 Object.assign(D.ar,{ach_daily_5_title:"مخلص اليومي",ach_daily_5_desc:"أنهِ التحدي اليومي 5 مرات",ach_streak_14_title:"لهب أسبوعين",ach_streak_14_desc:"سلسلة دخول 14 يومًا",ach_runs_100_title:"عدّاء المئة",ach_runs_100_desc:"العب 100 محاولة",ach_card_collector_title:"جامع البطاقات",ach_card_collector_desc:"امتلك 10 بطاقات قتال مختلفة",ach_map_5_title:"نصف الطريق إلى الجحيم",ach_map_5_desc:"افتح الخريطة 5"});
 Object.assign(D.ru,{ach_daily_5_title:"Верный вызову",ach_daily_5_desc:"Заверши ежедневный вызов 5 раз",ach_streak_14_title:"Пламя двух недель",ach_streak_14_desc:"Серия входов 14 дней",ach_runs_100_title:"Сотня забегов",ach_runs_100_desc:"Сыграй 100 забегов",ach_card_collector_title:"Коллекционер карт",ach_card_collector_desc:"Собери 10 разных карт боя",ach_map_5_title:"Полпути в ад",ach_map_5_desc:"Открой карту 5"});
 Object.assign(D.es,{ach_daily_5_title:"Fiel al reto",ach_daily_5_desc:"Termina el reto diario 5 veces",ach_streak_14_title:"Llama de dos semanas",ach_streak_14_desc:"Racha de 14 días",ach_runs_100_title:"Centenario",ach_runs_100_desc:"Juega 100 partidas",ach_card_collector_title:"Coleccionista",ach_card_collector_desc:"Ten 10 cartas de batalla distintas",ach_map_5_title:"Medio camino al infierno",ach_map_5_desc:"Desbloquea el mapa 5"});

@@ -65,7 +65,7 @@ export function AppShell({ children }) {
     <div className="relative min-h-screen">
       <button type="button" onClick={() => document.getElementById("tt-main")?.focus()}
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:font-black focus:text-indigo-950">
-        Skip to content ↓
+        {t4(lang, "a11y_skip")}
       </button>
       <LanguageGate />
       {!online && (
@@ -116,7 +116,7 @@ export function AppShell({ children }) {
             <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
             <Link to="/accessibility" className="hover:text-amber-300">{t4(lang, "a11y_statement")}</Link>
           </div>
-          <p>TRAP TOWN 10 · {APP_VERSION} · skillbox@muse.ai</p>
+          <p>TRAP TOWN 10 · {APP_VERSION} · <a href="mailto:skillbox@muse.ai" className="underline hover:text-amber-300">skillbox@muse.ai</a></p>
         </footer>
       </main>
       <CookieConsent />

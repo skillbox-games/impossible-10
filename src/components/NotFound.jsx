@@ -12,7 +12,7 @@ export function NotFound({ children }) {
         {children ?? t4(lang, "notfound_body")}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
-        <button onClick={() => window.history.back()} className="btn-3d btn-pink px-6 py-3 text-lg">{t4(lang, "notfound_back")}</button>
+        <button onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.hash = "#/"))} className="btn-3d btn-pink px-6 py-3 text-lg">{t4(lang, "notfound_back")}</button>
         <Link to="/" className="btn-3d btn-green px-6 py-3 text-lg">{t4(lang, "notfound_play")}</Link>
       </div>
     </main>

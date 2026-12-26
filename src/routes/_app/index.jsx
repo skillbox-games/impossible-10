@@ -231,9 +231,9 @@ function HomePage() {
           ▶ {t(lang, "play")}
         </button>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={() => goPlay({ daily: today?.key || "" })}
+          <button onClick={() => goPlay({ daily: today?.key || todayKey() })}
             className="btn-3d btn-orange relative h-12 text-base">
-            <Flame className="h-5 w-5" /> {t(lang, "daily")}
+            <Flame className="h-5 w-5 shrink-0" /> {t4(lang, "dc_title")}
             {dailyReady && <span className="badge-dot">!</span>}
           </button>
           <Link to="/map" className="btn-3d btn-blue h-12 text-base">
@@ -267,7 +267,7 @@ function HomePage() {
               {t4(lang, "tourn_cardDesc")}
             </span>
           </span>
-          <span className="btn-3d btn-gold shrink-0 px-3 py-2 text-sm">{t4(lang, "tourn_enter")} ›</span>
+          <span className="btn-3d btn-gold shrink-0 px-3 py-2 text-sm">{t4(lang, "tourn_enter")} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span></span>
         </span>
         <span className="mt-3 grid grid-cols-2 gap-2">
           {tourneys.map((d) => (
@@ -315,7 +315,7 @@ function HomePage() {
         {profile ? (
           <button onClick={() => setInvite(true)} className={`${chipCls} btn-pink`}>
             <span>👥 {t(lang, "invite")}</span>
-            <span className="block h-[14px] text-[11px] font-black leading-[14px]">10,000 🪙</span>
+            <span className="block h-[14px] text-[11px] font-black leading-[14px]">{t(lang, "pop_upToCoins")}</span>
           </button>
         ) : (
           <Link to="/cards" className={`${chipCls} btn-pink`}>
@@ -386,7 +386,7 @@ function HomePage() {
               ? t4(lang, "rival_top")
               : t4(lang, "rival_next", { emoji: rival.emoji, name: rival.nickname, level: rival.level, score: rival.score.toLocaleString("en-US") })}
           </span>
-          <span className="text-2xl text-white">›</span>
+          <span aria-hidden="true" className="inline-block text-2xl text-white rtl:-scale-x-100">›</span>
         </Link>
       )}
 
@@ -400,7 +400,7 @@ function HomePage() {
               <span className="font-heading block font-extrabold text-white text-outline-sm">{t(lang, "home_nextTrophy").replace("{label}", next.label)}</span>
               <span className="block text-sm font-bold text-white/90">{t(lang, "home_trophiesToGo").replace("{n}", next.at - (profile.trophies || 0))}</span>
             </span>
-            <span className="text-2xl">›</span>
+            <span aria-hidden="true" className="inline-block text-2xl rtl:-scale-x-100">›</span>
           </Link>
         );
       })()}
