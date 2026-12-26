@@ -3,6 +3,7 @@ import { Sparkles, UserPlus } from "lucide-react";
 import { t, useLang } from "@/lib/i18n";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
+import { hasKnownAccount } from "@/lib/account";
 
 function hasStoredSession() {
   try {
@@ -21,7 +22,7 @@ export function RegisterPrompt({ context, className = "" }) {
   const { profile } = useProfile();
   // v14: never show to registered players — live session, profile flags,
   // stored Supabase session, or while auth is still resolving.
-  if (isLoadingAuth || user || profile?.user_id || profile?.registered || profile?.email || hasStoredSession()) return null;
+  if (isLoadingAuth || user || profile?.user_id || profile?.registered || profile?.email || hasStoredSession() || hasKnownAccount()) return null;
   return (
     <div
       className={`rounded-2xl border border-cyan-400/30 bg-cyan-400/[0.07] p-4 text-left ${className}`}

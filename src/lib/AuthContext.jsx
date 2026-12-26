@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase, magicLinkPromise } from "@/lib/supabase";
 import { toast } from "sonner";
-import { signOutCloud } from "@/lib/account";
+import { signOutCloud, rememberRegisteredEmail } from "@/lib/account";
 
 const AuthContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
 
 function toUser(sessionUser) {
+  if (sessionUser?.email) rememberRegisteredEmail(sessionUser.email);
   return sessionUser ? { id: sessionUser.id, email: sessionUser.email || "" } : null;
 }
 

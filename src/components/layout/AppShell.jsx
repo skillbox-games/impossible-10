@@ -105,7 +105,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">{t2(lang, "deleteAccount")}</Link>
             <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
           </div>
-          <p>TRAP TOWN 10 · v14.2 · skillbox@muse.ai</p>
+          <p>TRAP TOWN 10 · v14.3 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />

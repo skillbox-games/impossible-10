@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
 import { normalizeNick } from "@/lib/gameLogic";
-import { requestCode, verifyCode, fetchCloudProfile, upsertCloudProfile, normEmail, savePendingRegistration } from "@/lib/account";
+import { requestCode, verifyCode, fetchCloudProfile, upsertCloudProfile, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
+import { t2 } from "@/lib/i18n2";
 import { DISCOUNT_MS } from "@/lib/discount";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
@@ -18,17 +19,20 @@ export function WelcomeGate() {
   const { user, register, isLoadingAuth } = useAuth();
   const { profile, ready, startProfile, restoreAccount } = useProfile();
   const [dismissed, setDismissed] = useState(() => { try { return window.localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; } });
-  const [mode, setMode] = useState("register"); // register | login
+  const knownEmail = getKnownRegisteredEmail();
+  const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
+  // Already registered on this device: login only, never register again.
+  const [mode, setMode] = useState(knownEmail ? "login" : "register"); // register | login
   const [step, setStep] = useState("form"); // form | sent
   const [showCode, setShowCode] = useState(false);
   const [nick, setNick] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(knownReal);
   const [code, setCode] = useState("");
   const [optIn, setOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (!ready || isLoadingAuth || dismissed || user || profile?.registered) return null;
+  if (!ready || isLoadingAuth || dismissed || user || profile?.registered || profile?.user_id || profile?.email) return null;
   const close = () => { try { window.localStorage.setItem(SEEN_KEY, "1"); } catch {} setDismissed(true); };
 
   const sendCode = async (e) => {
@@ -41,10 +45,18 @@ export function WelcomeGate() {
     try {
       register(cleanEmail, optIn);
       savePendingRegistration({ nickname: cleanNick || profile?.nickname || "", email: cleanEmail, optIn, mode });
-      await requestCode({ email: cleanEmail });
+      await requestCode({ email: cleanEmail, mode });
       setStep("sent");
       toast.success(t(lang, "wg_linkSent"));
-    } catch (err) { setError(err?.message || t(lang, "wg_sendFail")); }
+    } catch (err) {
+      if (err?.code === ALREADY_REGISTERED) {
+        // Duplicate signup blocked: switch to login, progress restores on sign-in.
+        setMode("login"); setStep("form");
+        if (err.email && err.email !== "registered") setEmail(err.email);
+        setError(t2(lang, "alreadyRegistered", { email: err.email && err.email !== "registered" ? err.email : cleanEmail }));
+      } else if (err?.code === NO_ACCOUNT) { setMode("register"); setError(err.message); }
+      else setError(err?.message || t(lang, "wg_sendFail"));
+    }
     finally { setBusy(false); }
   };
 
@@ -156,9 +168,10 @@ export function WelcomeGate() {
         )}
 
         <div className="mt-4 flex items-center justify-between text-[13px]">
+          {knownEmail ? <span className="text-white/40">{t(lang, "wg_alreadyRegistered")}</span> : (
           <button onClick={() => { setMode(mode === "register" ? "login" : "register"); setStep("form"); setError(""); }} className="text-emerald-300 hover:underline">
             {mode === "register" ? t(lang, "wg_alreadyRegistered") : t(lang, "wg_newHere")}
-          </button>
+          </button>)}
           <button onClick={close} className="text-white/40 hover:text-white/70 hover:underline">{t(lang, "wg_playGuest")}</button>
         </div>
         <p className="mt-3 text-center text-xs text-white/30">

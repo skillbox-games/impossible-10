@@ -4,18 +4,22 @@ import { Mail, Trophy, Percent, Bell, Play } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
-import { requestCode, verifyCode, fetchCloudProfile, normEmail, savePendingRegistration } from "@/lib/account";
-import { useLang } from "@/lib/i18n";
+import { requestCode, verifyCode, fetchCloudProfile, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
+import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 
 export const Route = createFileRoute("/register")({ component: RegisterPage });
 
 function RegisterPage() {
   const lang = useLang();
-  const { register } = useAuth();
+  const { register, user } = useAuth();
   const { profile } = useProfile();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const knownEmail = getKnownRegisteredEmail();
+  const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
+  const alreadyKnown = Boolean(user || profile?.registered || profile?.user_id || profile?.email || knownEmail);
+  const [mode, setMode] = useState(alreadyKnown ? "login" : "register");
+  const [email, setEmail] = useState(knownReal || profile?.email || "");
   const [code, setCode] = useState("");
   const [step, setStep] = useState("form"); // form | sent
   const [showCode, setShowCode] = useState(false);
@@ -30,11 +34,18 @@ function RegisterPage() {
     setBusy(true); setError("");
     try {
       register(clean, optIn);
-      savePendingRegistration({ nickname: profile?.nickname || "", email: clean, optIn, mode: "register" });
-      await requestCode({ email: clean });
+      savePendingRegistration({ nickname: profile?.nickname || "", email: clean, optIn, mode });
+      await requestCode({ email: clean, mode });
       setStep("sent");
       toast.success(t2(lang, "linkSentToast"));
-    } catch (err) { setError(err?.message || t2(lang, "sendLinkError")); }
+    } catch (err) {
+      if (err?.code === ALREADY_REGISTERED) {
+        setMode("login");
+        if (err.email && err.email !== "registered") setEmail(err.email);
+        setError(t2(lang, "alreadyRegistered", { email: err.email && err.email !== "registered" ? err.email : clean }));
+      } else if (err?.code === NO_ACCOUNT) { setMode("register"); setError(err.message); }
+      else setError(err?.message || t2(lang, "sendLinkError"));
+    }
     finally { setBusy(false); }
   };
 
@@ -65,16 +76,16 @@ function RegisterPage() {
           ? t2(lang, "checkEmailDesc", { email })
           : t2(lang, "guestsUnlock")}
       </p>
-      {step === "form" && (
+      {step === "form" && mode === "register" && (
         <ul className="mt-4 space-y-2 text-sm text-white/80">
           <li className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-300" /> {t2(lang, "perkTourney")}</li>
           <li className="flex items-center gap-2"><Percent className="h-4 w-4 text-emerald-300" /> <span><b className="text-emerald-300">{t2(lang, "perkDiscount")}</b></span></li>
           <li className="flex items-center gap-2"><Bell className="h-4 w-4 text-cyan-300" /> {t2(lang, "perkCloud")}</li>
         </ul>
       )}
-      {profile?.registered ? (
+      {(user || profile?.registered) && step === "form" ? (
         <p className="mt-6 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-sm text-emerald-200">
-          {t2(lang, "alreadyRegistered", { email: profile.email })}
+          {t2(lang, "alreadyRegistered", { email: profile?.email || user?.email || knownReal })}
         </p>
       ) : step === "form" ? (
         <form onSubmit={sendCode} className="mt-6 space-y-4">
@@ -83,13 +94,13 @@ function RegisterPage() {
             <input type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email}
               onChange={(e) => setEmail(e.target.value)} required className={inputCls + " pl-10"} />
           </div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          {mode === "register" && (<label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
             <span className="text-[13px] leading-snug text-white/60">{t2(lang, "optInLabel")}</span>
-          </label>
+          </label>)}
           {error && <p className="text-sm text-rose-400">{error}</p>}
           <button disabled={busy} className="btn-3d btn-green h-14 w-full text-lg">
-            {busy ? t2(lang, "sendingLink") : t2(lang, "registerFreeBtn")}
+            {busy ? t2(lang, "sendingLink") : mode === "login" ? t(lang, "wg_emailMyLink") : t2(lang, "registerFreeBtn")}
           </button>
           <p className="text-center text-sm leading-relaxed text-white/40">
             {t2(lang, "agreePre")}<Link to="/terms" className="text-emerald-300 hover:underline">{t2(lang, "terms")}</Link>{t2(lang, "agreeMid")}
@@ -123,6 +134,11 @@ function RegisterPage() {
           )}
           {error && !showCode && <p className="text-center text-sm text-rose-400">{error}</p>}
         </div>
+      )}
+      {!alreadyKnown && step === "form" && (
+        <button type="button" onClick={() => { setMode(mode === "register" ? "login" : "register"); setError(""); }} className="mt-4 text-center text-sm text-emerald-300 hover:underline">
+          {mode === "register" ? t(lang, "wg_alreadyRegistered") : t(lang, "wg_newHere")}
+        </button>
       )}
       <Link to="/" className="mt-6 text-center text-sm text-emerald-300 hover:underline">{t2(lang, "keepGuest")}</Link>
     </div>

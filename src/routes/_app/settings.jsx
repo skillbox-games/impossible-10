@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { LogOut, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
+import { hasKnownAccount } from "@/lib/account";
 import { LanguageGrid } from "@/components/game/LanguagePicker";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
@@ -166,7 +167,7 @@ function SettingsPage() {
           <span className="block text-sm font-bold text-white">{t2(lang, "badgesMissions")}</span>
           <span className="block text-sm text-white/45">{t2(lang, "badgesDesc")}</span>
         </Link>
-        {!registered && (
+        {!registered && !hasKnownAccount() && (
           <Link
             to="/register"
             className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
