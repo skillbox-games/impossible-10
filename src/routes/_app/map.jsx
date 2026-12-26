@@ -18,7 +18,10 @@ function MapPage() {
   const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const { profile, setCurrentMap } = useProfile();
   const unlocked = profile?.unlocked_map || 1;
-  const [selectedMap, setSelectedMap] = useState(profile?.current_map || 1);
+  // Profile may load after mount: derive from current_map until the
+  // player explicitly picks a map (a useState initializer froze Map 1).
+  const [pickedMap, setSelectedMap] = useState(null);
+  const selectedMap = Math.min(unlocked, pickedMap || profile?.current_map || 1);
   const [selected, setSelected] = useState(null);
   const navigate = useNavigate();
   const meta = MAPS[selectedMap - 1];

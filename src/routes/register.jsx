@@ -18,7 +18,9 @@ function RegisterPage() {
   const knownEmail = getKnownRegisteredEmail();
   const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
   const alreadyKnown = Boolean(user || profile?.registered || profile?.user_id || profile?.email || knownEmail);
-  const [mode, setMode] = useState(alreadyKnown ? "login" : "register");
+  // Profile/auth may load after mount — derive mode until user switches.
+  const [modeOverride, setMode] = useState(null);
+  const mode = modeOverride || (alreadyKnown ? "login" : "register");
   const [email, setEmail] = useState(knownReal || profile?.email || "");
   const [code, setCode] = useState("");
   const [step, setStep] = useState("form"); // form | sent

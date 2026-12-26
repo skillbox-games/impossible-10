@@ -13,6 +13,7 @@ import { WHEEL_PRIZES, INVITE_TIERS, MAPS } from "../src/lib/maps.js";
 import { RARITIES, CARDS, PACKS } from "../src/lib/cards.js";
 import { levelPoints, makeRng } from "../src/lib/gameLogic.js";
 import { LEGAL_UI, LEGAL_TRANSLATIONS } from "../src/components/legal/legalTranslations.js";
+import { isoWeekKey, nextMondayReset } from "../src/lib/week.js";
 
 let failures = 0;
 const check = (name, ok, detail = "") => {
@@ -157,6 +158,20 @@ check("seeded rng deterministic", rngOk);
   const trOk = langs.slice(2).every((l) => LEGAL_TRANSLATIONS[l]
     && pages.every((p) => LEGAL_TRANSLATIONS[l][p]));
   check("legal translations parity", uiOk && trOk, "LEGAL_UI x10, summaries x8");
+}
+
+// 7. ISO week keys (weekly cup / team box reset boundaries).
+{
+  const cases = {
+    "2026-12-26": "2026-W52", "2026-12-28": "2026-W53",
+    "2027-01-01": "2026-W53", "2027-01-04": "2027-W01",
+    "2025-12-29": "2026-W01",
+  };
+  const bad = Object.entries(cases)
+    .filter(([d, want]) => isoWeekKey(new Date(`${d}T12:00:00`)) !== want);
+  const monday = nextMondayReset(new Date("2026-12-26T12:00:00")); // Saturday
+  check("iso week keys", bad.length === 0 && monday.getDay() === 1
+    && monday.getHours() === 0, bad.map(([d]) => d).join(",") || "5 boundary dates");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
