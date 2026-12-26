@@ -4,6 +4,7 @@ import { Home, Layers, Play, Settings, ShoppingBag, Users } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
 import { cn } from "@/lib/utils";
 import { CookieConsent } from "@/components/legal/LegalPages";
+import { leagueFor } from "@/lib/tournaments";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home, bg: "linear-gradient(180deg,#7dd3fc,#0284c7)" },
@@ -58,7 +59,7 @@ export function AppShell({ children }) {
                 {profile ? profile.nickname : "Guest"}
               </span>
               <span className="block text-[11px] font-bold leading-tight text-amber-300">
-                {profile ? `Map ${profile.current_map || 1} · Best Lv ${profile.best_level || 0}` : "tap PLAY!"}
+                {profile ? `${leagueFor(profile.trophies || 0).emoji} ${leagueFor(profile.trophies || 0).name} · Map ${profile.current_map || 1}` : "tap PLAY!"}
               </span>
             </span>
           </Link>
@@ -85,7 +86,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">Delete account</Link>
             <Link to="/contact" className="hover:text-amber-300">Contact</Link>
           </div>
-          <p>IMPOSSIBLE 10 · v8.1 · skillbox@muse.ai</p>
+          <p>IMPOSSIBLE 10 · v8.2 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />
