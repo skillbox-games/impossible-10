@@ -25,6 +25,7 @@ import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, deleteCloudS
 import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice, loadSocial, saveSocial } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
 import { consumeEquippedCards } from "@/lib/cards";
+import { TROPHY_ROAD } from "@/lib/tournaments";
 import { getLang, t } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 
@@ -790,8 +791,11 @@ export function ProfileProvider({ children }) {
 
   // Atomic claims: read the LATEST profile from ref so two rapid claims
   // cannot overwrite each other's claimed-list (double-pay on reload).
-  const claimTrophyRoad = useCallback(async (step) => {
+  const claimTrophyRoad = useCallback(async (rawStep) => {
     const cur = ref.current;
+    // Canonicalize like buyItem/claimMission: never pay caller-supplied
+    // coin/gem amounts, only the real Trophy Road step.
+    const step = TROPHY_ROAD.find((s) => s.at === rawStep?.at);
     if (!cur || !step || (cur.trophy_road_claimed || []).includes(step.at)) return { ok: false };
     if ((cur.trophies || 0) < step.at) return { ok: false };
     const coins = Math.max(0, Math.floor(Number(step.coins) || 0));

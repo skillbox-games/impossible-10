@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 105 static checks: version sync, odds vs rolls,
+npm run audit   # 109 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,21 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v39 — 2026-12-26
+- Creator payout double-pay fixed: claimed challenge codes accumulate
+  across the payout loop and are marked claimed before paying (two
+  wins in one visit no longer re-pay the first on the next visit).
+- Group chat safety: control/bidi/zero-width characters stripped and
+  the multilingual nickname profanity list now censors chat on send
+  and on display (was 8 English words); cloud nicknames in
+  queue/tournament/challenge rows are bidi-stripped too.
+- Magic-link truth: legal pages (en/he + 8 summaries) and the welcome
+  email no longer say "sign-in code / type the code" — sign-in is an
+  emailed link. Arabic Level 3 tag corrected to 2.5s; rewarded-modal
+  close label translated; Trophy Road claim canonicalizes its step
+  server-style (no caller-supplied amounts); daily-quest claimed list
+  bounded. Audit: 109 checks.
 
 ### v38 — 2026-12-26
 - Economy tuning: level coins 8+4L (+4/map), run bonus 8L / win

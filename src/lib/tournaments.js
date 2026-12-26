@@ -10,7 +10,7 @@
 import { supabase } from "./supabase.js";
 import { BOTS } from "./bots.js";
 import { isoWeekKey } from "./week.js";
-import { todayKey } from "./gameLogic.js";
+import { normalizeNick, todayKey } from "./gameLogic.js";
 
 export const LEAGUES = [
   { id: "bronze", name: "Bronze", emoji: "🥉", min: 0, color: "#d97706", grad: "linear-gradient(180deg,#fbbf24,#b45309)" },
@@ -63,7 +63,9 @@ export function tournamentDefs(now = new Date()) {
 export const MAX_SCORE = 20000;
 export const clampScore = (s) => Math.max(0, Math.min(MAX_SCORE, Math.round(Number(s) || 0)));
 export const clampStake = (s) => Math.max(0, Math.min(500, Math.floor(Number(s) || 0)));
-const cleanNick = (n) => (typeof n === "string" ? n.slice(0, 32) : "");
+// Cloud nicknames are untrusted text: strip control/bidi spoofing
+// characters exactly like a locally-chosen nickname.
+const cleanNick = (n) => (typeof n === "string" ? normalizeNick(n) : "");
 const cleanScores = (scores) => {
   const out = {};
   if (scores && typeof scores === "object") {
@@ -505,7 +507,7 @@ export async function verifyChallenge(code) {
       data = direct.data;
     } else return { ok: null };
     if (!data) return { ok: false, reason: "missing" };
-    const ch = { code: data.code, from: data.from_nick,
+    const ch = { code: String(data.code || code).slice(0, 20), from: cleanNick(data.from_nick),
       stake: clampStake(data.stake), target: clampScore(data.target) };
     if (data.expires_at && Date.parse(data.expires_at) <= Date.now()) return { ok: false, reason: "expired", ch };
     if (data.status && data.status !== "open") return { ok: false, reason: "played", ch };

@@ -111,7 +111,7 @@ const RESERVED_NICKS = ["admin", "administrator", "support", "moderator",
 // first line, backed by the unique-name index and reporting.
 const PROFANE_TOKENS = new Set([
   "fuck", "fucking", "fucker", "shit", "bitch", "cunt", "dick", "cock",
-  "pussy", "whore", "slut", "nigger", "nigga", "faggot", "retard",
+  "pussy", "whore", "slut", "asshole", "nigger", "nigga", "faggot", "retard",
   "porn", "sex", "anal", "rape", "rapist", "pedo", "nazi", "hitler",
   "זין", "כוס", "חרא", "מניאק", "מנייאק", "שרמוטה", "זונה", "הומו", "מפגר",
   "كس", "زب", "شرموطة", "قحبة", "منيوك", "خرا",
@@ -170,4 +170,27 @@ export function validateNickname(raw) {
     return { ok: false, reason: "profanity", nick };
   }
   return { ok: true, nick };
+}
+
+// ---- Group chat safety ----
+// Nicknames already strip control/bidi characters; chat bodies did not,
+// so a crafted message could visually spoof another player (bidi
+// override) and the old chat filter only knew 8 English words in a
+// 10-language game. censorChatText strips control/bidi/zero-width
+// characters and censors the same multilingual profanity list used for
+// nicknames (folded, so leetspeak/dotted variants match too). Applied
+// on send AND on display, so messages from older clients are cleaned.
+export function stripBidiControls(raw) {
+  // eslint-disable-next-line no-control-regex -- intentional sanitization
+  return String(raw || "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "");
+}
+export function censorChatText(raw) {
+  const clean = [...stripBidiControls(raw).replace(/\s+/g, " ").trim()].slice(0, 200).join("");
+  return clean.split(/(\s+)/).map((part) => {
+    if (!part.trim()) return part;
+    const core = foldNick(part).replace(/[^\p{L}\p{N}]+/gu, "");
+    if (!core) return part;
+    return PROFANE_TOKENS.has(core) || PROFANE_SQUASHED.some((w) => core.includes(w))
+      ? "•••" : part;
+  }).join("");
 }

@@ -28,7 +28,6 @@ export function longThankYou(nickname){
   `👑 A shot at the crown: beat the Final Boss and wear the champion frame.\n\n`+
   `HOW SIGNING IN WORKS\n`+
   `There is no password to remember. When you return, enter this email and we email you a sign-in link — tap it and you are back in, progress restored. `+
-  `Type the code, and you are back exactly where you left off.\n\n`+
   `A FEW PROMISES\n`+
   `• Playing is free forever, with unlimited tries. No card is ever required to play.\n`+
   `• We never sell your data. Your email is used for sign-in links and, only if you opted in, game updates.\n`+

@@ -61,7 +61,7 @@ export function RewardedHeartModal({ open, onClose, onComplete, remaining, rewar
             {rewardLabel} · {t3(lang, "leftToday").replace("{n}", remaining)}
           </span>
           {phase === "playing" && (
-            <button onClick={onClose} aria-label="Close" className="rounded-full bg-white/10 p-1.5 text-white"><X className="h-4 w-4" /></button>
+            <button onClick={onClose} aria-label={t3(lang, "close")} className="rounded-full bg-white/10 p-1.5 text-white"><X className="h-4 w-4" /></button>
           )}
         </div>
 

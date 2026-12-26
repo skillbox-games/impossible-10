@@ -181,7 +181,7 @@ export function normalizeProfile(raw, nicknameHint = "") {
     ? { date: typeof dq.date === "string" ? dq.date.slice(0, 20) : "",
         runs: clampNum(dq.runs, 100000), levels: clampNum(dq.levels, 100000),
         bestScore: Math.min(20000, clampNum(dq.bestScore, 20000)), bestLevel: Math.min(10, clampNum(dq.bestLevel, 10)),
-        claimed: Array.isArray(dq.claimed) ? [...new Set(dq.claimed.filter((x) => typeof x === "string" && x.length <= 40))] : [] }
+        claimed: Array.isArray(dq.claimed) ? [...new Set(dq.claimed.filter((x) => typeof x === "string" && x.length <= 40))].slice(-20) : [] }
     : null;
   out.id = typeof src.id === "string" && src.id ? src.id.slice(0, 64) : newId();
   return out;

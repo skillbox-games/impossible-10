@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
-import { normalizeNick } from "@/lib/gameLogic";
+import { censorChatText, normalizeNick, stripBidiControls } from "@/lib/gameLogic";
 
 export const Route = createFileRoute("/_app/friends")({
   head: () => ({ meta: [{ title: "Friends & Groups — TRAP TOWN 10" }] }),
@@ -36,7 +36,9 @@ function FriendsPage() {
   const [groupBusy, setGroupBusy] = useState(false);
   const busyRef = useRef(false); // synchronous double-click guard (state lags a render)
   const [chatText, setChatText] = useState("");
-  const [chatMsgs, setChatMsgs] = useState(() => loadSocial().groupChat || []);
+  const [chatMsgs, setChatMsgs] = useState(() => (loadSocial().groupChat || [])
+    .filter((m) => typeof m?.nickname === "string" && typeof m?.body === "string")
+    .map((m) => ({ nickname: normalizeNick(m.nickname), body: censorChatText(m.body) })));
 
   useEffect(() => {
     setSocial(loadSocial());
@@ -51,7 +53,7 @@ function FriendsPage() {
     fetchGroupMessages(code).then((rows) => {
       if (rows?.length) setChatMsgs(rows.slice(-50)
         .filter((r) => typeof r?.nickname === "string" && typeof r?.body === "string")
-        .map((r) => ({ nickname: r.nickname.slice(0, 32), body: r.body.slice(0, 300) })));
+        .map((r) => ({ nickname: normalizeNick(r.nickname), body: censorChatText(r.body) })));
     }).catch(() => {});
   }, []);
 
@@ -73,16 +75,25 @@ function FriendsPage() {
   useEffect(() => { // creator payout claim + stuck queue recovery
     if (!profile?.nickname) return;
     (async () => {
-      const soc = loadSocial(); const claimed = soc.creatorClaimed || [];
+      const soc = loadSocial();
+      let claimed = Array.isArray(soc.creatorClaimed) ? [...soc.creatorClaimed] : [];
       const mine = [...(soc.myChallenges||[]), ...(soc.myQueue?[soc.myQueue]:[])];
+      const seenCodes = new Set();
       for (const ch of mine) {
-        if (!ch?.code || claimed.includes(ch.code)) continue;
+        if (!ch?.code || seenCodes.has(ch.code) || claimed.includes(ch.code)) continue;
+        seenCodes.add(ch.code);
         const st = await fetchChallengeStatus(ch.code);
         if (!st) continue;
         if (st.status === "played" && (st.winner||"").toLowerCase() === profile.nickname.toLowerCase()) {
           const pot = Math.min(500, Math.max(0, Math.floor(Number(st.stake)||ch.stake||0))) * 2;
+          // Mark claimed BEFORE paying, accumulating across the loop:
+          // the old code paid first and overwrote creatorClaimed from a
+          // stale snapshot each iteration, so two wins claimed in one
+          // visit left the first code unmarked and it paid again on the
+          // next visit (and a reload between pay and mark double-paid).
+          claimed = [...claimed, ch.code].slice(-100);
+          saveSocial({ creatorClaimed: claimed });
           if (pot > 0) { await addCurrency({ coins: pot }); toast.success(`🏆 +${pot} 🪙`); }
-          saveSocial({ creatorClaimed: [...claimed, ch.code].slice(-100) });
         }
         if (soc.myQueue?.code === ch.code && ["matched","claimed","played"].includes(st.status)) {
           if (st.status === "played") { setMyQueue(null); saveSocial({ myQueue: null }); }
@@ -419,7 +430,7 @@ function FriendsPage() {
           </>
         ) : (
           <>
-            <p className="mt-1 text-lg font-black text-white">{group.emoji} {group.name} <span className="text-sm text-white/70">{group.code}</span></p>
+            <p className="mt-1 text-lg font-black text-white">{group.emoji} {stripBidiControls(group.name).slice(0, 24)} <span className="text-sm text-white/70">{group.code}</span></p>
             <button className="min-h-11 px-1 text-sm font-bold text-cyan-300" onClick={() => copy(groupLink(group, profile?.nickname), t2(lang, "inviteCopied"))}>{t2(lang, "copyInviteLink")}</button>
             {members.length <= 1 && (
               <div className="mt-2 rounded-2xl border-2 border-dashed border-cyan-300/60 bg-cyan-400/10 px-4 py-4 text-center" role="status">
@@ -456,7 +467,8 @@ function FriendsPage() {
                     const now = Date.now();
                     if (now - (window.__ttChatAt || 0) < 2000) { toast.error(t2(lang, "slowDown")); return; }
                     window.__ttChatAt = now;
-                    const body = raw.replace(/\b(fuck|shit|bitch|asshole|dick|pussy|nigger|faggot)\w*/gi, "•••");
+                    const body = censorChatText(raw);
+                    if (!body) return;
                     const msg = { nickname: profile.nickname, body };
                     const next = [...chatMsgs, msg].slice(-50);
                     setChatMsgs(next); saveSocial({ groupChat: next }); setChatText("");

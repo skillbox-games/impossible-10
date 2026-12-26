@@ -1275,5 +1275,49 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "recordRun caps bot coins/day, first/repeat boss gems, combined mult capped in engine+cards");
 }
 
+
+// v39: creator-payout double-pay, chat safety, magic-link truth.
+{
+  const { censorChatText, stripBidiControls } = await import("../src/lib/gameLogic.js");
+  const censored = censorChatText("hi FUCK sh1t f.u.c.k \u05e9\u05e8\u05de\u05d5\u05d8\u05d4 puta classic peacock");
+  check("v39 chat: multilingual censor, no Scunthorpe false positives",
+    censored === "hi \u2022\u2022\u2022 \u2022\u2022\u2022 \u2022\u2022\u2022 \u2022\u2022\u2022 \u2022\u2022\u2022 classic peacock"
+    && stripBidiControls("a\u202eevil\u200b") === "aevil"
+    && censorChatText("x".repeat(300)).length === 200,
+    censored);
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const friends = readSrc("routes/_app/friends.jsx");
+  const payout = friends.slice(friends.indexOf("creator payout claim"));
+  check("v39 creator payout: accumulate + mark claimed before paying",
+    payout.includes("seenCodes") && payout.includes("claimed = [...claimed, ch.code]")
+    && payout.indexOf("saveSocial({ creatorClaimed: claimed })") > -1
+    && payout.indexOf("saveSocial({ creatorClaimed: claimed })") < payout.indexOf("addCurrency({ coins: pot })")
+    && friends.includes("censorChatText(r.body)") && friends.includes("censorChatText(raw)"),
+    "two wins in one visit cannot re-pay; chat cleaned on send+display");
+  const legal = readSrc("components/legal/LegalPages.jsx")
+    + readSrc("components/legal/legalTranslations.js")
+    + readSrc("lib/registrationEmail.js");
+  const staleCode = ["sign-in code", "email code", "Type the code",
+    "\u05db\u05e0\u05d9\u05e1\u05d4 \u05d1\u05e7\u05d5\u05d3",
+    "c\u00f3digo de acceso", "code de connexion", "Anmeldecode",
+    "\u0915\u094b\u0921 \u0938\u0947 \u0939\u094b\u0924\u093e"];
+  const i18n2 = readSrc("lib/i18n2.js");
+  check("v39 magic-link truth + ar L3 tag",
+    staleCode.every((w) => !legal.includes(w))
+    && legal.includes("sign-in link")
+    && i18n2.includes('lvl3Tag:"7 \u0623\u0631\u0642\u0627\u0645\u060c 2.5 \u062b\u0627\u0646\u064a\u0629"'),
+    "legal x10 + welcome email say link, not code; ar L3 = 2.5s");
+  const ctx = readSrc("lib/ProfileContext.jsx");
+  const tourneys = readSrc("lib/tournaments.js");
+  const modal = readSrc("components/game/RewardedHeartModal.jsx");
+  const profileApi = readSrc("lib/profileApi.js");
+  check("v39 canonical claims + bounded lists + translated close",
+    ctx.includes("TROPHY_ROAD.find((s) => s.at === rawStep?.at)")
+    && tourneys.includes("normalizeNick(n)")
+    && modal.includes('aria-label={t3(lang, "close")}')
+    && profileApi.includes("].slice(-20)"),
+    "trophy step canonical; cloud nicks bidi-stripped; quest claims capped");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
