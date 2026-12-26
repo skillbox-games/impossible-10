@@ -8,9 +8,11 @@ import { t3 } from "@/lib/i18n3";
 
 export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
   const lang = useLang();
-  const LENGTH = Math.min(13, 8 + Math.floor(map / 2));
-  const TOTAL = Math.max(4000, 8000 - (map - 1) * 550);
-  const SHOW = Math.max(700, 1500 - (map - 1) * 120);
+  // v14.2: back to a fair 7 digits on every map (never 8+); later maps
+  // only trim the time a little.
+  const LENGTH = 7;
+  const TOTAL = Math.max(8000, 12000 - (map - 1) * 450);
+  const SHOW = Math.max(1600, 2500 - (map - 1) * 100);
   const code = useMemo(
     () => Array.from({ length: LENGTH }, () => Math.floor(rng() * 10)).join(""),
     [],
