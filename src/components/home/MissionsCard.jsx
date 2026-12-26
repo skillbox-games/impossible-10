@@ -6,7 +6,14 @@ import { t, useLang } from "@/lib/i18n";
 export function MissionsCard({ profile, onClaim, compact }) {
   const lang = useLang();
   const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
-  const list = compact ? MISSIONS.slice(0, 3) : MISSIONS;
+  // Compact (home) view: claimable first, then in-progress, claimed last —
+  // slicing the first 3 forever hid later missions once early ones claimed.
+  const rank = (m) => {
+    const claimed = (profile?.missions_claimed || []).includes(m.id);
+    const done = missionProgress(profile, m) >= m.target;
+    return claimed ? 2 : done ? 0 : 1;
+  };
+  const list = compact ? [...MISSIONS].sort((a, b) => rank(a) - rank(b)).slice(0, 3) : MISSIONS;
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
       <div className="flex items-center gap-2">

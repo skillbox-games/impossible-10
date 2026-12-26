@@ -128,7 +128,7 @@ export function WheelPopup({ open, onClose }) {
         className="btn-3d btn-green mt-5 h-16 w-full text-3xl">
         {busy ? t(lang, "pop_spinning") : result ? t(lang, "pop_comeBack") : ready ? t(lang, "pop_spinFree") : t(lang, "pop_recharging")}
       </button>
-      {!ready && !result && profile?.wheel_ad_date !== todayKey() && (
+      {!ready && !busy && profile?.wheel_ad_date !== todayKey() && (
         <button onClick={() => setAdOpen(true)} disabled={busy}
           className="btn-3d btn-gold mt-3 h-12 w-full text-lg">{t(lang, "pop_watchAdSpin")}</button>
       )}
