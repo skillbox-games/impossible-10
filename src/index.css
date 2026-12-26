@@ -501,3 +501,9 @@ body{
 .panel-dark{background:
   radial-gradient(ellipse 80% 60% at 50% -10%,rgba(253,224,71,.22),transparent 60%),
   linear-gradient(180deg,rgba(91,33,182,.9),rgba(30,27,75,.94))}
+
+/* v6.2 accessibility + focus */
+:focus-visible{outline:3px solid #fde68a;outline-offset:2px;border-radius:8px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}

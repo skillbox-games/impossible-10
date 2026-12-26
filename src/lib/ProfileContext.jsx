@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey } from "@/lib/gameLogic";
-import { DAILY_REWARDS, RUN_BONUS, syncAchievements } from "@/lib/economy";
+import { DAILY_REWARDS, RUN_BONUS, activeEvent, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
   createProfile,
@@ -352,7 +352,8 @@ export function ProfileProvider({ children }) {
       const cur = ref.current;
       if (!cur) return null;
       const map = Math.min(10, Math.max(1, run.map || 1));
-      const coinsGained = (run.coinsEarned || 0) + RUN_BONUS(run.level || 0, map) + (run.botBeaten ? 60 : 0);
+      const ev = activeEvent();
+      const coinsGained = Math.round(((run.coinsEarned || 0) + RUN_BONUS(run.level || 0, map)) * (ev?.coinMult || 1)) + (run.botBeaten ? 60 : 0);
       let gemsGained = 0;
       const patchObj = {
         games_played: (cur.games_played || 0) + 1,

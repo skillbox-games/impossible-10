@@ -16,6 +16,7 @@ import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, prettyDate, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
 import { leagueFor } from "@/lib/tournaments";
+import { activeEvent } from "@/lib/economy";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/")({
@@ -202,6 +203,14 @@ function HomePage() {
           Unlimited retries · {today?.label || "today"}
         </p>
       </div>
+
+      {activeEvent() && (
+        <div className="arena-banner mx-auto mt-5 max-w-md px-4 py-3 text-center" role="status">
+          <p className="font-heading relative text-xl font-extrabold text-white text-outline">
+            {activeEvent().emoji} {activeEvent().name} — {activeEvent().desc}
+          </p>
+        </div>
+      )}
 
       {/* battle modes */}
       <section className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-2.5" aria-label="Battle modes">

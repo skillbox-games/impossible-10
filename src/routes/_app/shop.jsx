@@ -93,10 +93,10 @@ function ShopPage() {
 
   return (
     <div>
-      <header className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Spend it</p>
-        <h1 className="font-heading mt-1 text-3xl text-white">SHOP</h1>
-        <p className="mt-1.5 text-xs text-white/45">
+      <header className="arena-banner px-4 py-5 text-center">
+        <div className="animate-bounce-soft relative text-5xl">🛍️</div>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">SHOP</h1>
+        <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
           Coins and gems only. No real money, no cards.
         </p>
       </header>

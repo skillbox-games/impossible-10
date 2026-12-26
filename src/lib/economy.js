@@ -38,6 +38,9 @@ export const MISSIONS = [
   { id: "pass_10", title: "Ten deep", desc: "Pass 10 levels in total", metric: "levels_passed_total", target: 10, coins: 66 },
   { id: "streak_3", title: "Regular", desc: "Claim 3 daily rewards in a row", metric: "daily_streak", target: 3, coins: 100, gems: 1 },
   { id: "beat_boss", title: "The 1%", desc: "Beat the Final Boss", metric: "bosses_beaten", target: 1, coins: 166, gems: 4 },
+  { id: "trophy_30", title: "Cup hunter", desc: "Earn 30 trophies in tournaments", metric: "trophies", target: 30, coins: 150, gems: 2 },
+  { id: "trophy_150", title: "Silver league", desc: "Reach 150 trophies", metric: "trophies", target: 150, coins: 400, gems: 5 },
+  { id: "play_25", title: "Marathon", desc: "Play 25 runs", metric: "games_played", target: 25, coins: 250, gems: 3 },
 ];
 
 export const ACHIEVEMENTS = [
@@ -193,4 +196,11 @@ export function rollChest(random = Math.random) {
     return { type: "cosmetic", id: rare, name: SHOP_INDEX[rare].name, icon: "🎨" };
   }
   return { type: "cosmetic", id: "gold", name: "Molten Gold", icon: "🏆" };
+}
+/** Weekend Frenzy: Sat+Sun (local) run coins are doubled. */
+export function activeEvent(now = new Date()) {
+  const day = now.getDay();
+  if (day === 0 || day === 6) return { id: "weekend", name: "WEEKEND FRENZY", emoji: "🎉", coinMult: 2,
+    desc: "Double run coins all weekend!" };
+  return null;
 }
