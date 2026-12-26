@@ -357,6 +357,10 @@ function FriendsPage() {
                 <button id="group-chat-send" className="btn-3d btn-blue px-4 py-2"
                   onClick={async () => {
                     const raw = chatText.trim(); if (!raw || !profile) return;
+                    // 2s anti-spam cooldown between group messages.
+                    const now = Date.now();
+                    if (now - (window.__ttChatAt || 0) < 2000) { toast.error(t2(lang, "slowDown")); return; }
+                    window.__ttChatAt = now;
                     const body = raw.replace(/\b(fuck|shit|bitch|asshole|dick|pussy|nigger|faggot)\w*/gi, "•••");
                     const msg = { nickname: profile.nickname, body };
                     const next = [...chatMsgs, msg].slice(-50);
