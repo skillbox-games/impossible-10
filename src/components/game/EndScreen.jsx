@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
 
 const BOSS_VICTIM = { min: -1, color: "text-rose-300" };
 
@@ -47,6 +48,7 @@ export function EndScreen({
   reviveAvailable,
   onPlayAgain,
   busy,
+  isDaily = false,
 }) {
   const lang = useLang();
   const [cardOpen, setCardOpen] = useState(false);
@@ -223,6 +225,15 @@ export function EndScreen({
             <NeonButton as={Link} to="/" variant="ghost" className="w-full">
               {t3(lang, "home")}
             </NeonButton>
+            {!isDaily && (
+              <Link
+                to="/play"
+                search={{ nick: profile?.nickname || "", daily: todayKey(), bot: "", map: 0 }}
+                className="btn-3d btn-green flex h-12 w-full text-lg"
+              >
+                🔥 {t4(lang, profile?.daily_run_date === todayKey() ? "dc_again" : "dc_play")}
+              </Link>
+            )}
           </div>
         </div>
 

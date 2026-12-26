@@ -38,6 +38,7 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
         </div>
         <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
           {t(lang, "daily_streak").replace("{n}", shownStreak)}
+          {(profile?.streak_freezes || 0) > 0 ? ` · 🧊×${profile.streak_freezes}` : ""}
         </span>
       </div>
 

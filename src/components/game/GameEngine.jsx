@@ -567,6 +567,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           reviveAvailable={(profile?.extra_lives || 0) > 0}
           onPlayAgain={playAgain}
           busy={busy}
+          isDaily={Boolean(daily)}
         />
       )}
     </div>

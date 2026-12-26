@@ -65,8 +65,9 @@ function ShopPage() {
   };
 
   const handleEquip = async (item) => {
-    await equip(item);
-    toast.success(t(lang, "shop_equippedToast").replace("{name}", itemName(item)));
+    const res = await equip(item);
+    if (res) toast.success(t(lang, "shop_equippedToast").replace("{name}", itemName(item)));
+    else toast.error(t(lang, "shop_cantBuy"));
   };
 
   const roll = async () => {

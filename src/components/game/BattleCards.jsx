@@ -126,8 +126,8 @@ export function CardsSection() {
       if ((cards[id] || 0) >= 5) refund += { common: 40, rare: 90, epic: 200, legendary: 450, mythic: 1000 }[CARD_INDEX[id]?.rarity] || 40;
       else cards[id] = (cards[id] || 0) + 1;
     });
-    const merged = await setPref("cards", cards);
-    if (refund) { await addCurrency({ coins: refund }); toast(t(lang, "cards_maxDup").replace("{n}", refund)); }
+    let merged = await setPref("cards", cards);
+    if (refund) { merged = await addCurrency({ coins: refund }); toast(t(lang, "cards_maxDup").replace("{n}", refund)); }
     await syncAchievementsNow(merged);
     setBusy(false);
     setOpening({ pack, ids });
