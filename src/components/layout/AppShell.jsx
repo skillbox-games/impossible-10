@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Layers, Play, Settings, ShoppingBag, Users } from "lucide-react";
+import { Layers, Play, Settings, ShoppingBag, Trophy, Users } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
 import { cn } from "@/lib/utils";
 import { CookieConsent } from "@/components/legal/LegalPages";
@@ -13,8 +13,10 @@ import { LanguageGate } from "@/components/game/LanguagePicker";
 import { supabase } from "@/lib/supabase";
 import { APP_VERSION } from "@/lib/version";
 
+// Center PLAY already goes home, so the first tab is a dedicated
+// Tournaments tab instead of a duplicate Home tab.
 const NAV = [
-  { to: "/", label: "home", icon: Home, bg: "linear-gradient(180deg,#7dd3fc,#0284c7)" },
+  { to: "/tournament", label: "tournament", icon: Trophy, bg: "linear-gradient(180deg,#fbbf24,#db2777)" },
   { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#f9a8d4,#db2777)" },
   { to: "/friends", label: "team", icon: Users, bg: "linear-gradient(180deg,#c4b5fd,#7c3aed)" },
   { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#fcd34d,#d97706)" },
@@ -151,7 +153,7 @@ function NavItem({ item, active, badge }) {
         <Icon className="h-6 w-6" />
         {badge != null && <span className="badge-dot">{badge}</span>}
       </span>
-      <span className={cn("font-heading text-xs font-extrabold text-white text-outline-sm", active && "text-amber-300")}>
+      <span className={cn("font-heading max-w-full truncate text-xs font-extrabold text-white text-outline-sm", active && "text-amber-300")}>
         {t(lang, item.label)}
       </span>
     </Link>

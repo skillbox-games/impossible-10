@@ -8,19 +8,20 @@ import { requestCode, verifyCode, fetchCloudProfile, normEmail, savePendingRegis
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 
-export const Route = createFileRoute("/register")({ head: () => ({ meta: [{ title: "Register Free — TRAP TOWN 10" }] }), component: RegisterPage });
+export const Route = createFileRoute("/register")({ validateSearch: (search) => ({ mode: search.mode === "login" ? "login" : "register" }), head: () => ({ meta: [{ title: "Register Free — TRAP TOWN 10" }] }), component: RegisterPage });
 
 function RegisterPage() {
   const lang = useLang();
   const { register, user } = useAuth();
   const { profile } = useProfile();
   const navigate = useNavigate();
+  const { mode: modeParam } = Route.useSearch();
   const knownEmail = getKnownRegisteredEmail();
   const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
   const alreadyKnown = Boolean(user || profile?.registered || profile?.user_id || profile?.email || knownEmail);
   // Profile/auth may load after mount — derive mode until user switches.
   const [modeOverride, setMode] = useState(null);
-  const mode = modeOverride || (alreadyKnown ? "login" : "register");
+  const mode = modeOverride || (alreadyKnown ? "login" : modeParam);
   const [email, setEmail] = useState(knownReal || profile?.email || "");
   const [code, setCode] = useState("");
   const [step, setStep] = useState("form"); // form | sent

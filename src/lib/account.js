@@ -14,9 +14,10 @@ const KNOWN_EMAIL_KEY = "imp10_registered_email";
 export const ALREADY_REGISTERED = "ALREADY_REGISTERED";
 export const NO_ACCOUNT = "NO_ACCOUNT";
 
-/** Permanent on-device record that this device already has an account.
- *  Once set, register UI is hidden everywhere and only login is offered,
- *  so nobody can register again and again from the same device. */
+/** On-device record that this device is signed in to an account.
+ *  While set, register UI is hidden and only login is offered, so nobody
+ *  registers again and again from the same device. Signing out clears it
+ *  (clearAccountFlags), which re-opens login AND new registration. */
 export function rememberRegisteredEmail(email) {
   const clean = normEmail(email);
   if (!clean) return;
@@ -194,8 +195,31 @@ export async function deleteCloudSocialData(userId) {
   for (const a of attempts) { try { await a; } catch { /* best effort */ } }
 }
 
+/** Clear every on-device trace of the signed-in account: registered-email
+ *  flag, pending registration, marketing choice and the stored Supabase
+ *  session itself. Anti-farm device keys (device id / nicknames / referral
+ *  bonus) and the OTP rate-limit stamp intentionally survive, so switching
+ *  accounts cannot farm invite bonuses or spam sign-in links. */
+export function clearAccountFlags() {
+  try {
+    const drop = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i) || "";
+      if (/^sb-.*-auth-token/.test(k)) drop.push(k);
+    }
+    [KNOWN_EMAIL_KEY, PENDING_KEY, "imp10_account", "imp10_marketing_opt_in", ...drop]
+      .forEach((k) => window.localStorage.removeItem(k));
+  } catch { /* storage unavailable */ }
+}
+
+/** Sign out of Supabase on THIS device only (other devices stay signed
+ *  in), then clear the local session/flags even if the network call
+ *  fails — a half-logged-out device must never keep offering the old
+ *  account or block a new login/registration. Cloud progress is NOT
+ *  deleted; logging back in restores it. */
 export async function signOutCloud() {
-  try { await supabase.auth.signOut(); } catch { /* already signed out */ }
+  try { await supabase.auth.signOut({ scope: "local" }); } catch { /* already signed out / offline */ }
+  clearAccountFlags();
 }
 
 // ---- v16 anti-impersonation / anti-farm helpers (supabase-security-v16.sql) ----

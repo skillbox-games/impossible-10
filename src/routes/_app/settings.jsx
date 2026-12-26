@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { LogOut, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowLeftRight, LogIn, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
-import { hasKnownAccount } from "@/lib/account";
 import { LanguageGrid } from "@/components/game/LanguagePicker";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
@@ -21,7 +20,8 @@ export const Route = createFileRoute("/_app/settings")({
 });
 
 function SettingsPage() {
-  const { profile, setPref, resetProfile, deleteProfile } = useProfile();
+  const { profile, setPref, resetProfile, deleteProfile, detachAccount } = useProfile();
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [confirmReset, setConfirmReset] = useState(false);
   const lang = useLang();
@@ -30,6 +30,29 @@ function SettingsPage() {
   useEffect(() => { if (profile?.large_text === true) setLargeTextState(true); }, [profile?.large_text]);
 
   const registered = isRegistered(profile);
+  const signedIn = registered || !!user;
+  const accountEmail = profile?.email || user?.email || "";
+  const [confirmSignOut, setConfirmSignOut] = useState(null); // null | "out" | "switch"
+  const [syncFailed, setSyncFailed] = useState(false);
+  const [busySignOut, setBusySignOut] = useState(false);
+
+  // Sign out / switch account: flush progress to the old account's cloud
+  // row + wipe the local copy (detachAccount), then end the Supabase
+  // session and clear the registered flag (logout) so a fresh guest, a
+  // login, or a brand-new registration are all possible afterwards.
+  const doSignOut = async () => {
+    if (busySignOut || !confirmSignOut) return;
+    setBusySignOut(true);
+    try {
+      const res = await detachAccount({ force: syncFailed });
+      if (!res?.ok) { setSyncFailed(true); return; }
+      const target = confirmSignOut;
+      await logout();
+      setConfirmSignOut(null); setSyncFailed(false);
+      toast.success(t4(lang, "acct_signedOut"));
+      if (target === "switch") navigate({ to: "/register", search: { mode: "login" } });
+    } finally { setBusySignOut(false); }
+  };
 
   const toggle = async (key) => {
     if (!profile) return;
@@ -101,7 +124,7 @@ function SettingsPage() {
       </div>
 
       <div className="mt-3">
-        {registered ? (
+        {signedIn ? (
           <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.07] p-4">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
@@ -110,20 +133,66 @@ function SettingsPage() {
               </p>
             </div>
             <p className="mt-2 truncate text-sm font-bold text-white">
-              {profile?.email || user?.email || t2(lang, "registeredPlayer")}
+              {accountEmail || t2(lang, "registeredPlayer")}
             </p>
             <p className="mt-1 text-sm text-white/70">
               {t2(lang, "tourneyUnlockedDesc")}
             </p>
-            <button
-              onClick={logout}
-              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
-            >
-              <LogOut className="h-4 w-4" /> {t2(lang, "signOut")}
-            </button>
+            {confirmSignOut ? (
+              <div role="alert" className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/[0.08] p-3">
+                <p className="text-sm font-bold leading-relaxed text-amber-100">
+                  {syncFailed
+                    ? t4(lang, "acct_syncFail")
+                    : t4(lang, "acct_signOutWarn", { email: accountEmail || t2(lang, "registeredPlayer") })}
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    onClick={doSignOut}
+                    disabled={busySignOut}
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-rose-500 text-sm font-bold uppercase tracking-wider text-white active:scale-95 disabled:opacity-50"
+                  >
+                    <LogOut className="h-4 w-4" /> {syncFailed ? t4(lang, "acct_signOutAnyway") : t4(lang, "acct_signOutConfirm")}
+                  </button>
+                  <button
+                    onClick={() => { setConfirmSignOut(null); setSyncFailed(false); }}
+                    disabled={busySignOut}
+                    className="h-11 rounded-xl border border-white/20 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95 disabled:opacity-50"
+                  >
+                    {t4(lang, "acct_cancel")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setConfirmSignOut("switch")}
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 text-sm font-bold uppercase tracking-wider text-[#04121a] active:scale-95"
+                >
+                  <ArrowLeftRight className="h-4 w-4" /> {t4(lang, "acct_switch")}
+                </button>
+                <button
+                  onClick={() => setConfirmSignOut("out")}
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
+                >
+                  <LogOut className="h-4 w-4" /> {t2(lang, "signOut")}
+                </button>
+              </div>
+            )}
           </div>
         ) : (
-          <RegisterPrompt context={t2(lang, "registerContext")} />
+          <div>
+            <RegisterPrompt context={t2(lang, "registerContext")} />
+            <p className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-sm leading-relaxed text-white/75">
+              {t4(lang, "acct_guestDesc")}
+            </p>
+            <Link
+              to="/register"
+              search={{ mode: "login" }}
+              className="mt-2 flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
+            >
+              <LogIn className="h-4 w-4" /> {t4(lang, "acct_login")}
+            </Link>
+          </div>
         )}
       </div>
 
@@ -184,18 +253,6 @@ function SettingsPage() {
           <span className="block text-sm font-bold text-white">{t2(lang, "badgesMissions")}</span>
           <span className="block text-sm text-white/70">{t2(lang, "badgesDesc")}</span>
         </Link>
-        {!registered && !hasKnownAccount() && (
-          <Link
-            to="/register"
-            className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
-          >
-            <UserPlus className="h-4 w-4 shrink-0 text-white/75" />
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-white">{t2(lang, "registerFree")}</span>
-              <span className="block text-sm text-white/70">{t2(lang, "registerFreeDesc")}</span>
-            </span>
-          </Link>
-        )}
       </div>
 
       <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">

@@ -777,6 +777,44 @@ export function ProfileProvider({ children }) {
     return { ok: true, merged };
   }, [patch]);
 
+  /** Sign-out / switch-account, local half: flush the latest progress to
+   *  the old account's cloud row, then wipe the local copy so the next
+   *  guest (or a different account) starts clean and can never inherit or
+   *  claim the previous player's coins/skins/streak. The cloud row stays
+   *  untouched — logging back in restores it. Returns {ok:false,
+   *  reason:"sync"} when the flush fails and force is not set, so the UI
+   *  can warn before discarding unsynced local progress. The caller then
+   *  runs AuthContext.logout() to end the Supabase session + flags. */
+  const detachAccount = useCallback(async ({ force = false } = {}) => {
+    const cur = ref.current;
+    if (cur?.user_id && user?.id === cur.user_id && !force) {
+      try { await upsertCloudProfile(user, cur); }
+      catch (e) { console.error("pre-signout cloud save failed", e); return { ok: false, reason: "sync" }; }
+    }
+    if (cur) { try { await deleteProfileRecord(cur.id); } catch { /* local record already gone */ } }
+    try {
+      // Local caches naming the old player (tournament bracket, boards,
+      // pending match) must not greet the next guest/account. Anti-farm
+      // device keys and played-challenge history survive, as on deletion.
+      let played = [];
+      try {
+        const social = JSON.parse(window.localStorage.getItem("imp10_social") || "{}");
+        if (Array.isArray(social?.playedChallenges)) played = social.playedChallenges;
+      } catch { /* ignore */ }
+      ["imp10_tournaments", "imp10_db_tournament", "imp10_db_leaderboard",
+       "imp10_db_hall_of_fame", "imp10_best", NICK_KEY,
+      ].forEach((k) => window.localStorage.removeItem(k));
+      window.localStorage.setItem("imp10_social", JSON.stringify({ playedChallenges: played }));
+    } catch { /* ignore */ }
+    // A later login (even the same account) must re-run cloud restore.
+    cloudCheckedFor.current = "";
+    cloudLoadedFor.current = "";
+    referralSyncedFor.current = "";
+    ref.current = null;
+    setProfile(null);
+    return { ok: true };
+  }, [user]);
+
   /** Data deletion on request: cloud row first (abort if that fails so
    *  the UI never claims "deleted" while the account can still restore),
    *  then local traces. */
@@ -831,6 +869,7 @@ export function ProfileProvider({ children }) {
     profile, restoreAccount,
     ready,
     startProfile,
+    detachAccount,
     deleteProfile,
     claimRewardedRevive,
     addCurrency,

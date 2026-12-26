@@ -19,10 +19,11 @@ import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, randomGuestNick, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
-import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
+import { TROPHY_ROAD, fetchQueue, leagueFor, tournamentDefs } from "@/lib/tournaments";
 import { DAILY_REWARDS, MISSIONS, activeEvent, dailyQuests, missionProgress, nextPassTier } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { t, useLang } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 import confetti from "canvas-confetti";
 import { playTone } from "@/lib/sound";
 
@@ -174,6 +175,7 @@ function HomePage() {
     ...MISSIONS.map((m) => missionProgress(profile, m) >= m.target
       && !(profile.missions_claimed || []).includes(m.id)),
   ].filter(Boolean).length;
+  const tourneys = tournamentDefs();
   const chipCls = "btn-3d relative h-14 flex-col !gap-0 px-1 text-sm leading-tight";
 
   return (
@@ -251,6 +253,41 @@ function HomePage() {
         </ol>
       </div>
 
+      {/* TOURNAMENTS — big, always-visible entry with real entry/prizes */}
+      <Link to="/tournament" aria-label={t4(lang, "tourn_enter")}
+        className="relative mx-auto mt-4 block max-w-md overflow-hidden rounded-[28px] border-[3px] border-white p-4 shadow-[0_8px_0_rgba(30,27,75,.55),0_18px_30px_rgba(0,0,0,.4)] active:scale-[0.98]"
+        style={{ background: "linear-gradient(150deg,#f59e0b,#db2777 55%,#7c3aed)" }}>
+        <span className="flex items-center gap-3">
+          <span className="animate-bounce-soft text-5xl drop-shadow-[0_6px_8px_rgba(0,0,0,.45)]">🏆</span>
+          <span className="min-w-0 flex-1">
+            <span className="font-heading block text-2xl font-extrabold leading-tight text-white text-outline">
+              {t(lang, "tournament")}
+            </span>
+            <span className="block text-sm font-black leading-snug text-white text-outline-sm">
+              {t4(lang, "tourn_cardDesc")}
+            </span>
+          </span>
+          <span className="btn-3d btn-gold shrink-0 px-3 py-2 text-sm">{t4(lang, "tourn_enter")} ›</span>
+        </span>
+        <span className="mt-3 grid grid-cols-2 gap-2">
+          {tourneys.map((d) => (
+            <span key={d.id} className="rounded-2xl border-2 border-white/60 bg-black/35 px-3 py-2 text-center">
+              <span className="font-heading block truncate text-sm font-extrabold text-white text-outline-sm">
+                {d.emoji} {t2(lang, "cup_" + d.id + "_name")}
+              </span>
+              <span className="block text-xs font-black text-amber-200">
+                {t2(lang, "entryWin", { a: d.entry, b: d.prizes[0].coins, c: d.prizes[0].gems })} · +{d.prizes[0].trophies} 🏆
+              </span>
+            </span>
+          ))}
+        </span>
+        {!registered && (
+          <span className="mt-2 block text-center text-xs font-black text-white text-outline-sm">
+            {t4(lang, "tourn_guestNote")}
+          </span>
+        )}
+      </Link>
+
       {/* nickname for guests */}
       {!profile && (
         <div className="panel-cartoon mx-auto mt-4 max-w-sm p-3.5">
@@ -326,13 +363,7 @@ function HomePage() {
 
       {/* secondary modes, collapsed so PLAY stays the focus */}
       <Collapsible title={t4(lang, "home_morePlay")} badge={queueCount > 0 ? queueCount : null}>
-      <section className="grid grid-cols-3 gap-2.5" aria-label={t(lang, "home_battleModes")}>
-        <Link to="/tournament" className="mode-tile px-2 py-3 text-center"
-          style={{ background: "linear-gradient(165deg,#f59e0b,#db2777)" }}>
-          <span className="relative z-10 block text-4xl drop-shadow">🏆</span>
-          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "tournament")}</span>
-          <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{t(lang, "winPrizes")}</span>
-        </Link>
+      <section className="grid grid-cols-2 gap-2.5" aria-label={t(lang, "home_battleModes")}>
         <Link to="/friends" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#ef4444,#7c3aed)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">⚔️</span>

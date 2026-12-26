@@ -44,12 +44,12 @@ export function AuthProvider({ children }) {
     return { email: (email || "").trim() };
   }, []);
 
+  // Ends the Supabase session and clears session/registered flags
+  // (signOutCloud), so login and new registration both open again.
+  // Settings pairs this with ProfileContext.detachAccount(), which
+  // flushes progress to the cloud and wipes the local profile copy.
   const logout = useCallback(async () => {
     await signOutCloud();
-    try {
-      window.localStorage.removeItem("imp10_account");
-      window.localStorage.removeItem(MARKETING_KEY);
-    } catch { /* ignore */ }
     setUser(null);
   }, []);
 
