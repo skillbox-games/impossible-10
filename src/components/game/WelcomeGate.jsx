@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { t, useLang } from "@/lib/i18n";
 import { Mail, Trophy, Percent, Save, Play, KeyRound, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
@@ -13,6 +14,7 @@ const SEEN_KEY = "imp10_welcome_seen_v32";
 export const APP_VERSION = "v5.0";
 
 export function WelcomeGate() {
+  const lang = useLang();
   const { user, register, isLoadingAuth } = useAuth();
   const { profile, ready, startProfile, restoreAccount } = useProfile();
   const [dismissed, setDismissed] = useState(() => { try { return window.localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; } });
@@ -100,7 +102,7 @@ export function WelcomeGate() {
           <form onSubmit={sendCode} className="mt-4 space-y-3">
             {mode === "register" && (
               <div>
-                <label htmlFor="wg-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/50">Step 1 · Your nickname</label>
+                <label htmlFor="wg-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/50">{t(lang, "nickname")}</label>
                 <input id="wg-nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} placeholder="e.g. NeonThumb" autoComplete="nickname" autoFocus className={inputCls} />
               </div>
             )}
