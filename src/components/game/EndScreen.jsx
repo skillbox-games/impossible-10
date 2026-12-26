@@ -156,6 +156,7 @@ export function EndScreen({
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
             {rewards.coins > 0 && <Chip tone="amber">+{rewards.coins} 🪙</Chip>}
             {rewards.gems > 0 && <Chip tone="cyan">+{rewards.gems} 💎</Chip>}
+            {rewards.xp > 0 && <Chip tone="cyan">+{rewards.xp} ⭐ XP</Chip>}
             {rewards.unlocked?.map((a) => (
               <Chip key={a.id} tone="fuchsia">
                 🏅 {t2(lang, "ach_" + a.id + "_title")}

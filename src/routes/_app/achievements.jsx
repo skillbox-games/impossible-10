@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useProfile } from "@/lib/ProfileContext";
-import { ACHIEVEMENTS, MISSIONS, metricValue, missionProgress } from "@/lib/economy";
+import { ACHIEVEMENTS, MISSIONS, PASS_TIERS, metricValue, missionProgress, nextPassTier } from "@/lib/economy";
 import { t4 } from "@/lib/i18n4";
 import { LEVEL_META } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_app/achievements")({
 
 function AchievementsPage() {
   const lang = useLang();
-  const { profile, claimMission } = useProfile();
+  const { profile, claimMission, claimPassTier } = useProfile();
   const unlocked = profile?.achievements || [];
   const pctDone = Math.round((unlocked.length / ACHIEVEMENTS.length) * 100);
   const closest = ACHIEVEMENTS
@@ -54,6 +54,40 @@ function AchievementsPage() {
           <p className="relative mt-2 text-sm font-black text-amber-200 text-outline-sm">{t4(lang, "ach_allDone")}</p>
         )}
       </header>
+
+      <section className="panel-dark mt-4 p-4" aria-label={t4(lang, "pass_title")}>
+        <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">{t4(lang, "pass_title")}</h2>
+        <p className="text-sm font-semibold text-white/70">{t4(lang, "pass_desc")}</p>
+        <p className="mt-1 text-sm font-black text-cyan-200">
+          ⭐ {t4(lang, "pass_xp", { n: profile?.xp || 0 })}
+          {" · "}
+          {nextPassTier(profile?.xp || 0)
+            ? t4(lang, "pass_next", { n: nextPassTier(profile?.xp || 0).xp })
+            : t4(lang, "pass_done")}
+        </p>
+        <div className="mt-2 h-3 overflow-hidden rounded-full border border-white/30 bg-black/40">
+          <div className="h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500 transition-all"
+            style={{ width: Math.min(100, ((profile?.xp || 0) / 2000) * 100) + "%" }} />
+        </div>
+        <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
+          {PASS_TIERS.map((tier) => {
+            const claimed = (profile?.pass_claimed || []).includes(tier.tier);
+            const ready = (profile?.xp || 0) >= tier.xp && !claimed;
+            return (
+              <button key={tier.tier} disabled={!ready}
+                onClick={async () => { const r = await claimPassTier(tier.tier); if (r?.ok) toast.success(t4(lang, "pass_tier", { n: tier.tier }) + " 🎁"); }}
+                className={cn("rounded-2xl border p-2 text-center",
+                  ready ? "border-amber-200 bg-gradient-to-b from-amber-300 to-pink-500 text-white shadow-[0_4px_0_rgba(0,0,0,.35)] active:scale-95"
+                    : claimed ? "border-emerald-400/40 bg-emerald-400/10 text-white/80"
+                    : "border-white/10 bg-white/[0.03] text-white/45")}>
+                <span className="block text-[11px] font-black uppercase">{t4(lang, "pass_tier", { n: tier.tier })}</span>
+                <span className="block text-sm font-extrabold">{tier.coins} 🪙{tier.gems ? ` +${tier.gems}💎` : ""}{tier.item ? " 🎁" : ""}</span>
+                <span className="block text-[11px] font-bold">{claimed ? t4(lang, "pass_claimed") : ready ? t4(lang, "pass_claim") : `${tier.xp} XP`}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="panel-dark mt-4 p-4" aria-label={t2(lang, "stickerAlbum")}>
         <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">{t2(lang, "stickerAlbum")}</h2>

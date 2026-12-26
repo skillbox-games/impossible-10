@@ -7,7 +7,7 @@ import { APP_VERSION } from "../src/lib/version.js";
 import {
   CHEST_ODDS, rollChest, MISSIONS, ACHIEVEMENTS, POWER_UPS, SKINS, FRAMES,
   EFFECTS, MAX_HEART_UPGRADES, PREMIUM_PACKS, STREAK_MILESTONES, dailyQuests,
-  DAILY_REWARDS,
+  DAILY_REWARDS, PASS_TIERS, passTierForXp,
 } from "../src/lib/economy.js";
 import { WHEEL_PRIZES, INVITE_TIERS, MAPS } from "../src/lib/maps.js";
 import { RARITIES, CARDS, PACKS } from "../src/lib/cards.js";
@@ -183,6 +183,10 @@ check("seeded rng deterministic", rngOk);
   });
   check("onboarding 11 strings x10", bad.length === 0, bad.join(",") || "10 langs");
 }
+
+check("pass tiers 20 ascending", PASS_TIERS.length === 20
+  && PASS_TIERS.every((t, i) => t.tier === i + 1 && t.xp === (i + 1) * 100 && t.coins > 0)
+  && passTierForXp(0) === 0 && passTierForXp(2000) === 20 && passTierForXp(150) === 1);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

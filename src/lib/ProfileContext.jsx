@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey } from "@/lib/gameLogic";
-import { DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, activeEvent, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
+import { DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
   createProfile,
@@ -514,7 +514,10 @@ export function ProfileProvider({ children }) {
         + (alreadyRewarded ? 0 : RUN_BONUS(run.level || 0, map))) * (ev?.coinMult || 1))
         + (!alreadyRewarded && run.botBeaten ? 60 : 0);
       let gemsGained = 0;
+      const xpGained = (alreadyRewarded ? 0 : 10) + (run.levelsPassed || 0) * 10
+        + (run.won ? 50 : 0) + (run.mode === "daily" && !alreadyRewarded ? 20 : 0);
       const patchObj = {
+        xp: (cur.xp || 0) + xpGained,
         games_played: (cur.games_played || 0) + (alreadyRewarded ? 0 : 1),
         levels_passed_total: (cur.levels_passed_total || 0) + (run.levelsPassed || 0),
         coins: (cur.coins || 0) + coinsGained,
@@ -599,7 +602,7 @@ export function ProfileProvider({ children }) {
         console.error("leaderboard save failed", e);
       }
 
-      return { coins: coinsGained + dailyBonus, gems: gemsGained, unlocked: newAch };
+      return { coins: coinsGained + dailyBonus, gems: gemsGained, xp: xpGained, unlocked: newAch };
     },
     [patch, syncAchievementsNow],
   );
@@ -645,6 +648,27 @@ export function ProfileProvider({ children }) {
     await patch({ ad_coins_today: used + 1, ad_coins_date: today, coins: (cur.coins || 0) + AD_COIN_REWARD });
     return { ok: true, reward: AD_COIN_REWARD, remaining: AD_COIN_DAILY_CAP - used - 1 };
   }, [patch]);
+
+  const claimPassTier = useCallback(async (tierNum) => {
+    const cur = ref.current;
+    if (!cur) return { ok: false };
+    const tier = PASS_TIERS.find((t) => t.tier === Math.floor(Number(tierNum) || 0));
+    if (!tier) return { ok: false, reason: "unknown" };
+    if ((cur.pass_claimed || []).includes(tier.tier)) return { ok: false, reason: "claimed" };
+    if ((cur.xp || 0) < tier.xp) return { ok: false, reason: "progress" };
+    const patchObj = {
+      pass_claimed: [...(cur.pass_claimed || []), tier.tier],
+      coins: (cur.coins || 0) + (tier.coins || 0),
+    };
+    if (tier.gems) {
+      patchObj.gems = (cur.gems || 0) + tier.gems;
+      patchObj.gems_earned_total = (cur.gems_earned_total || 0) + tier.gems;
+    }
+    if (tier.item) patchObj[tier.item] = (cur[tier.item] || 0) + 1;
+    const merged = await patch(patchObj);
+    await syncAchievementsNow(merged);
+    return { ok: true, tier };
+  }, [patch, syncAchievementsNow]);
 
   const claimDailyQuest = useCallback(async (rawQuest) => {
     const cur = ref.current; if (!cur) return { ok: false };
@@ -739,7 +763,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, syncAchievementsNow,
+    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
