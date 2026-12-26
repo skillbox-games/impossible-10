@@ -951,5 +951,90 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "fail names only the shown word; hint = first letter only");
 }
 
+// 27. Battle cards are consumable: one use per copy. Starting a run
+// spends one copy of every equipped card, a card spent to zero leaves
+// the inventory and unequips, unequipped cards are never touched, and
+// the spend goes through patch() so UI + localStorage + cloud sync all
+// carry it. Copies are uses, not power: the effect is flat.
+{
+  const { consumeEquippedCards, addCardCopies, cardEffects, MAX_CARD_COPIES } =
+    await import("../src/lib/cards.js");
+  const { normalizeProfile } = await import("../src/lib/profileApi.js");
+  // heart1 x1 + coin1 x3 equipped (coin1 duplicated in the deck, plus a
+  // fake id); shield1 x2 owned but NOT equipped.
+  let prof = { cards: { heart1: 1, coin1: 3, shield1: 2 },
+    equipped_cards: ["heart1", "coin1", "coin1", "fake_card"] };
+  const run1 = consumeEquippedCards(prof);
+  check("cards: run spends 1 copy each, zero unequips, unequipped untouched",
+    JSON.stringify(run1.consumed) === JSON.stringify(["heart1", "coin1"])
+    && !("heart1" in run1.cards) && run1.cards.coin1 === 2 && run1.cards.shield1 === 2
+    && JSON.stringify(run1.equipped_cards) === JSON.stringify(["coin1"]),
+    `consumed=${run1.consumed} cards=${JSON.stringify(run1.cards)} deck=${run1.equipped_cards}`);
+  // Remaining copies keep the card equipped and spend one per run until
+  // zero, then further runs spend nothing and never go negative.
+  prof = { cards: run1.cards, equipped_cards: run1.equipped_cards };
+  const run2 = consumeEquippedCards(prof);
+  const run3 = consumeEquippedCards({ cards: run2.cards, equipped_cards: run2.equipped_cards });
+  const run4 = consumeEquippedCards({ cards: run3.cards, equipped_cards: run3.equipped_cards });
+  check("cards: copies drain one per run to zero, then no-op",
+    run2.cards.coin1 === 1 && run2.equipped_cards.length === 1
+    && !("coin1" in run3.cards) && run3.equipped_cards.length === 0
+    && run4.consumed.length === 0 && run4.cards.shield1 === 2
+    && consumeEquippedCards(null).consumed.length === 0
+    && consumeEquippedCards({ cards: { heart1: 0 }, equipped_cards: ["heart1"] }).consumed.length === 0,
+    `run2 coin1=${run2.cards.coin1} run3 deck=${run3.equipped_cards.length} run4 spent=${run4.consumed.length}`);
+  // Flat effect regardless of copies held; no copies = no effect.
+  const fx1 = cardEffects({ cards: { heart1: 1, coin1: 1 }, equipped_cards: ["heart1", "coin1"] });
+  const fx5 = cardEffects({ cards: { heart1: 5, coin1: 5 }, equipped_cards: ["heart1", "coin1"] });
+  const fx0 = cardEffects({ cards: {}, equipped_cards: ["heart1", "coin1"] });
+  check("cards: effect flat per copy, zero copies grant nothing",
+    fx1.hearts === 1 && fx1.coinMult === 1.25
+    && JSON.stringify(fx1) === JSON.stringify(fx5)
+    && fx0.hearts === 0 && fx0.coinMult === 1,
+    `fx1=${JSON.stringify(fx1)} fx0 hearts=${fx0.hearts}`);
+  // Pack duplicates add copies up to the cap; overflow refunds coins.
+  const packed = addCardCopies({ heart1: MAX_CARD_COPIES, coin1: 4 },
+    ["heart1", "coin1", "coin1", "fake_card"]);
+  check("cards: pack copies cap at MAX, overflow refunds",
+    MAX_CARD_COPIES === 5 && packed.cards.heart1 === 5 && packed.cards.coin1 === 5
+    && packed.refund === 40 + 40 && !("fake_card" in packed.cards),
+    `cards=${JSON.stringify(packed.cards)} refund=${packed.refund}`);
+  // A spent-to-zero card also normalizes out of a restored/cloud profile.
+  const restored = normalizeProfile({ nickname: "SpentFox",
+    cards: { heart1: 0, coin1: 2 }, equipped_cards: ["heart1", "coin1"] });
+  check("cards: zero-copy card unequips on profile normalize",
+    !("heart1" in restored.cards)
+    && JSON.stringify(restored.equipped_cards) === JSON.stringify(["coin1"]));
+  // Wiring: GameEngine snapshots fx, spends exactly once per runId
+  // (mount + Play Again), Play Again re-snapshots from the remaining
+  // inventory; ProfileContext spends through patch() (UI/local/cloud).
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const engine = readSrc("components/game/GameEngine.jsx");
+  const ctx = readSrc("lib/ProfileContext.jsx");
+  const battle = readSrc("components/game/BattleCards.jsx");
+  check("cards: spend wired once per run, snapshot fx, patch syncs cloud",
+    engine.includes("useState(() => cardEffects(profile))")
+    && engine.includes("cardsSpentForRun.current === runId")
+    && engine.includes("consumeEquippedCardsForRun()")
+    && engine.includes("const nextFx = cardEffects(profile)")
+    && engine.includes('"cards_usedToast"')
+    && ctx.includes("consumeEquippedCards(cur)")
+    && ctx.includes("patch({ cards: result.cards, equipped_cards: result.equipped_cards })")
+    && ctx.includes("upsertCloudProfile(user, latest)")
+    && battle.includes("addCardCopies(owned, ids)")
+    && battle.includes("count={owned[equipped[i]]}")
+    && !battle.includes("level={"),
+    "snapshot+guard in engine; patch->state/localStorage/debounced cloud; count UI");
+  const { t } = await import("../src/lib/i18n.js");
+  const { t4 } = await import("../src/lib/i18n4.js");
+  check("cards: copy wording truthful en+he, toast x10",
+    t("en", "cards_tapEquipNote").includes("each copy = 1 run")
+    && t("he", "cards_tapEquipNote").includes("כל עותק = משחק אחד")
+    && t4("en", "cards_how").includes("used up after 1 run")
+    && t4("he", "cards_how").includes("נגמר אחרי משחק אחד")
+    && langs.every((l) => t4(l, "cards_usedToast").includes("{cards}")),
+    "no 'level up' / 'every run' promise left in card UI text");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

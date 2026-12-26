@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motionOk } from "@/lib/a11y";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
-import { CARDS, CARD_INDEX, PACKS, RARITIES, rollPack } from "@/lib/cards";
+import { CARDS, CARD_INDEX, MAX_CARD_COPIES, PACKS, RARITIES, addCardCopies, rollPack } from "@/lib/cards";
 import { useProfile } from "@/lib/ProfileContext";
 import { playTone } from "@/lib/sound";
 import { cn } from "@/lib/utils";
@@ -14,8 +14,9 @@ import { discountedPrice, isDiscountActive } from "@/lib/discount";
 // unreadable — dark ink on the pale chip instead.
 const RARITY_INK = { common: "#334155", rare: "#082f49", epic: "#3b0764", legendary: "#451a03", mythic: "#164e63" };
 
-// Original booster-style card: rarity frame, art window, power stars, count badge.
-export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) {
+// Original booster-style card: rarity frame, art window, power stars, and a
+// ×N badge + pips for the copies (single-run uses) still in the inventory.
+export function BattleCard({ id, count = 0, equipped, onClick, small, locked }) {
   const lang = useLang();
   const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const card = CARD_INDEX[id]; if (!card) return null;
@@ -48,19 +49,19 @@ export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) 
           {tr("cardDesc_" + card.id, card.desc)}
         </span>
         <span className="mt-auto flex items-center justify-center gap-1 pt-1.5">
-          {level > 0 && (
-            <span className="flex gap-[3px]" aria-label={t(lang, "cards_levelAria").replace("{n}", level)}>
+          {count > 0 && (
+            <span className="flex gap-[3px]" aria-label={t(lang, "cards_levelAria").replace("{n}", count)}>
               {[1,2,3,4,5].map((i) => (
-                <span key={i} className={cn("h-2 w-2 rounded-full border border-white/80", i <= level ? "bg-amber-300" : "bg-white/20")} />
+                <span key={i} className={cn("h-2 w-2 rounded-full border border-white/80", i <= count ? "bg-amber-300" : "bg-white/20")} />
               ))}
             </span>
           )}
-          {level >= 5 && <span className="text-[9px] font-black text-amber-300">MAX</span>}
+          {count >= MAX_CARD_COPIES && <span className="text-[9px] font-black text-amber-300">MAX</span>}
         </span>
       </span>
-      {level > 0 && (
+      {count > 0 && (
         <span className="absolute -right-1.5 -top-1.5 grid h-7 min-w-7 place-items-center rounded-full border-[2.5px] border-white bg-sky-700 px-1 text-xs font-black text-white shadow-lg">
-          ×{level}
+          ×{count}
         </span>
       )}
       {equipped && (
@@ -100,7 +101,7 @@ function PackOpening({ pack, ids, owned, onClose }) {
               <div className="mt-8 grid grid-cols-3 gap-3">
                 {ids.map((id, i) => (
                   <div key={i} className="animate-card-reveal" style={{ animationDelay: `${i * 0.28}s` }}>
-                    <BattleCard id={id} level={owned[id] || 1} />
+                    <BattleCard id={id} count={owned[id] || 1} />
                   </div>
                 ))}
               </div>
@@ -131,12 +132,9 @@ export function CardsSection() {
     const ok = await spend(pack.currency === "gems" ? { gems: price } : { coins: price });
     if (!ok) { setBusy(false); toast.error(pack.currency === "gems" ? t(lang, "cards_notEnoughGems") : t(lang, "shop_notEnoughCoins") + " 🪙"); return; }
     const ids = rollPack(pack);
-    const cards = { ...owned };
-    let refund = 0;
-    ids.forEach((id) => {
-      if ((cards[id] || 0) >= 5) refund += { common: 40, rare: 90, epic: 200, legendary: 450, mythic: 1000 }[CARD_INDEX[id]?.rarity] || 40;
-      else cards[id] = (cards[id] || 0) + 1;
-    });
+    // Duplicates are extra single-run copies; a copy drawn while that
+    // card's inventory is already full converts to coins instead.
+    const { cards, refund } = addCardCopies(owned, ids);
     let merged = await setPref("cards", cards);
     if (refund) { merged = await addCurrency({ coins: refund }); toast(t(lang, "cards_maxDup").replace("{n}", refund)); }
     await syncAchievementsNow(merged);
@@ -166,7 +164,7 @@ export function CardsSection() {
         </p>
         <div className="mx-auto mt-3 grid max-w-sm grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => equipped[i] ? (
-            <BattleCard key={equipped[i]} id={equipped[i]} level={owned[equipped[i]]} equipped small
+            <BattleCard key={equipped[i]} id={equipped[i]} count={owned[equipped[i]]} equipped small
               onClick={() => toggleEquip(equipped[i])} />
           ) : (
             <div key={i} className="grid min-h-[132px] place-items-center rounded-[20px] border-[3px] border-dashed border-white/40 bg-white/[0.06] text-center">
@@ -210,7 +208,7 @@ export function CardsSection() {
       </p>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
         {CARDS.map((c) => (
-          <BattleCard key={c.id} id={c.id} level={owned[c.id] || 0} locked={!owned[c.id]}
+          <BattleCard key={c.id} id={c.id} count={owned[c.id] || 0} locked={!owned[c.id]}
             equipped={equipped.includes(c.id)} small
             onClick={owned[c.id] ? () => toggleEquip(c.id) : undefined} />
         ))}

@@ -1,7 +1,7 @@
 import { readStore, writeStore, newId } from "./storage.js";
 import { normalizeNick } from "./gameLogic.js";
 import { ACHIEVEMENTS, MISSIONS, SKINS, FRAMES, EFFECTS } from "./economy.js";
-import { CARDS } from "./cards.js";
+import { CARDS, MAX_CARD_COPIES } from "./cards.js";
 
 export function defaultProfile(nickname, refBy = "") {
   return {
@@ -158,13 +158,15 @@ export function normalizeProfile(raw, nicknameHint = "") {
   out.best_score = Math.min(20000, out.best_score);
   out.daily_best_score = Math.min(20000, out.daily_best_score);
   out.invites_count = Math.min(10, out.invites_count);
+  // cards[id] = copies owned (one run of use each), capped; a card at
+  // zero copies leaves the inventory entirely.
   for (const [k, v] of Object.entries(out.cards)) {
-    const n = clampNum(v, 5);
+    const n = clampNum(v, MAX_CARD_COPIES);
     if (!KNOWN.cards.has(k) || n < 1) delete out.cards[k];
     else out.cards[k] = n;
   }
-  // Dedupe equipped cards: the same card listed twice would double-count
-  // its effect in cardEffects.
+  // Dedupe equipped cards (the same card listed twice would double-count
+  // its effect) and unequip anything with no copies left.
   out.equipped_cards = [...new Set(out.equipped_cards.filter((x) => typeof x === "string" && out.cards[x]))].slice(0, 3);
   const mapProgress = {};
   for (const [k, v] of Object.entries(out.map_progress)) {

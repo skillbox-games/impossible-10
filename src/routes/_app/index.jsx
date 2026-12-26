@@ -411,7 +411,7 @@ function HomePage() {
         <div className="mx-auto mt-3 grid max-w-sm grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => equipped[i] ? (
             <Link key={equipped[i]} to="/cards" className="block">
-              <BattleCard id={equipped[i]} level={profile.cards?.[equipped[i]]} equipped small />
+              <BattleCard id={equipped[i]} count={profile.cards?.[equipped[i]]} equipped small />
             </Link>
           ) : (
             <Link key={i} to="/cards"

@@ -30,7 +30,8 @@ import { levelPoints, makeRng } from "@/lib/gameLogic";
 import { LEVEL_COINS, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { mapMeta } from "@/lib/maps";
-import { useLang } from "@/lib/i18n";
+import { t, useLang } from "@/lib/i18n";
+import { t4 } from "@/lib/i18n4";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
 import { hasCelebratedFirstWin, isFirstRunProfile, markFirstWinCelebrated } from "@/lib/firstRun";
@@ -54,8 +55,13 @@ const BREATHER_AFTER = new Set([5, 6, 7, 8, 9]);
 export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const lang = useLang();
   const theme = mapMeta(map);
-  const { profile, consumeItem, spend, recordRun, claimRewardedRevive, addCurrency } = useProfile();
-  const fx = cardEffects(profile);
+  const { profile, consumeItem, consumeEquippedCardsForRun, spend, recordRun, claimRewardedRevive, addCurrency } = useProfile();
+  // Card effects are snapshotted for the whole run: starting the run
+  // spends one copy of each equipped card (below), and the spent copy
+  // must keep helping until the run ends — deriving fx live from the
+  // profile would strip hearts/coins/time mid-run when the last copy
+  // is spent and the card unequips.
+  const [fx, setFx] = useState(() => cardEffects(profile));
   const cardShields = useRef(null); if (cardShields.current === null) cardShields.current = fx.shields;
   const cardRevives = useRef(null); if (cardRevives.current === null) cardRevives.current = fx.revive;
   const freeSkips = useRef(null); if (freeSkips.current === null) freeSkips.current = fx.freeSkips;
@@ -93,6 +99,23 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const prevBest = useRef(null); if (prevBest.current === null) prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
   const [firstRun, setFirstRun] = useState(() => isFirstRunProfile(profile));
   const [celebrateFirstWin, setCelebrateFirstWin] = useState(false);
+
+  // One use per card copy: each run (mount, then every Play Again via
+  // runId) spends one copy of every equipped card, unequipping any card
+  // spent to zero. The ref guard makes it exactly once per run even
+  // under StrictMode's double effect invocation; quitting or closing
+  // the tab cannot refund a run that already started. A revive resumes
+  // the same runId, so it never spends a second copy.
+  const cardsSpentForRun = useRef(-1);
+  useEffect(() => {
+    if (cardsSpentForRun.current === runId) return;
+    cardsSpentForRun.current = runId;
+    consumeEquippedCardsForRun().then(({ consumed }) => {
+      if (!consumed.length) return;
+      const names = consumed.map((id) => t(lang, "card_" + id)).join(" · ");
+      toast(t4(lang, "cards_usedToast").replace("{cards}", () => names));
+    }).catch(() => { /* inventory save is best-effort; run continues */ });
+  }, [runId, consumeEquippedCardsForRun, lang]);
 
   const botTarget = useMemo(() => {
     if (!bot) return null;
@@ -470,14 +493,17 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
     savedRef.current = false;
     rewardedRef.current = false;
-    // Per-run card effects (shields / phoenix revive / free skip) must be
-    // restored for the new run — they were only seeded once on mount, so
-    // PLAY AGAIN used to silently strip them.
-    cardShields.current = fx.shields;
-    cardRevives.current = fx.revive;
-    freeSkips.current = fx.freeSkips;
+    // The new run snapshots card effects from the CURRENT inventory:
+    // copies spent by the previous run are gone, cards spent to zero
+    // are unequipped and grant nothing, and the runId bump below makes
+    // the spend effect consume the next copy of each card still held.
+    const nextFx = cardEffects(profile);
+    setFx(nextFx);
+    cardShields.current = nextFx.shields;
+    cardRevives.current = nextFx.revive;
+    freeSkips.current = nextFx.freeSkips;
     setLevel(1);
-    setLives(maxHearts);
+    setLives(Math.min(9, Math.min(5, Math.max(3, profile?.max_hearts || 3)) + nextFx.hearts));
     setScore(0);
     setRunCoins(0);
     setLevelsPassed(0);

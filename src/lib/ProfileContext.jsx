@@ -24,6 +24,7 @@ import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
 import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, deleteCloudSocialData, signOutCloud, loadPendingRegistration, clearPendingRegistration, nicknameTaken, claimReferral, myReferralCount, isNicknameConflict } from "@/lib/account";
 import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice, loadSocial, saveSocial } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
+import { consumeEquippedCards } from "@/lib/cards";
 import { getLang, t } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 
@@ -357,6 +358,23 @@ export function ProfileProvider({ children }) {
     },
     [patch],
   );
+
+  /** Spend one copy of every equipped battle card for the run that is
+   *  starting: each copy is a single use. Reads the LATEST profile from
+   *  ref (a second call spends the next copies, never the same ones),
+   *  decrements the inventory, and unequips any card spent to zero.
+   *  Goes through patch(), so the UI state, the localStorage copy and
+   *  the debounced cloud sync (plus its pagehide flush) all carry the
+   *  spent inventory — a consumed card cannot resurrect on reload or
+   *  on another device. Returns { consumed, profile }. */
+  const consumeEquippedCardsForRun = useCallback(async () => {
+    const cur = ref.current;
+    if (!cur) return { consumed: [], profile: null };
+    const result = consumeEquippedCards(cur);
+    if (!result.consumed.length) return { consumed: [], profile: cur };
+    const next = await patch({ cards: result.cards, equipped_cards: result.equipped_cards });
+    return { consumed: result.consumed, profile: next };
+  }, [patch]);
 
   const buyItem = useCallback(
     async (rawItem) => {
@@ -970,6 +988,7 @@ export function ProfileProvider({ children }) {
     spend,
     addItem,
     consumeItem,
+    consumeEquippedCardsForRun,
     buyItem,
     equip,
     grantCosmetic,
