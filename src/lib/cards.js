@@ -1,10 +1,10 @@
 // Battle Cards — collect, equip up to 3, duplicates upgrade level (max 5).
 export const RARITIES = {
-  common: { label: "Common", color: "#9ca3af", glow: "rgba(156,163,175,.35)", weight: 55 },
-  rare: { label: "Rare", color: "#38bdf8", glow: "rgba(56,189,248,.5)", weight: 27 },
-  epic: { label: "Epic", color: "#c084fc", glow: "rgba(192,132,252,.6)", weight: 12 },
-  legendary: { label: "Legendary", color: "#fbbf24", glow: "rgba(251,191,36,.7)", weight: 4.5 },
-  mythic: { label: "MYTHIC", color: "#fb7185", glow: "rgba(251,113,133,.85)", weight: 1.5 },
+  common: { label: "Common", color: "#e5e7eb", frame: "linear-gradient(160deg,#ffffff,#cbd5e1 55%,#94a3b8)", art: "linear-gradient(180deg,#bae6fd,#e0f2fe)", glow: "rgba(203,213,225,.5)", stars: 1, weight: 55 },
+  rare: { label: "Rare", color: "#38bdf8", frame: "linear-gradient(160deg,#e0f2fe,#38bdf8 55%,#0369a1)", art: "linear-gradient(180deg,#1d4ed8,#38bdf8)", glow: "rgba(56,189,248,.65)", stars: 2, weight: 27 },
+  epic: { label: "Epic", color: "#c084fc", frame: "linear-gradient(160deg,#f5d0fe,#a855f7 55%,#6b21a8)", art: "linear-gradient(180deg,#581c87,#c084fc)", glow: "rgba(192,132,252,.75)", stars: 3, weight: 12 },
+  legendary: { label: "Legendary", color: "#fbbf24", frame: "linear-gradient(160deg,#fef3c7,#f59e0b 55%,#92400e)", art: "linear-gradient(180deg,#7c2d12,#f59e0b)", glow: "rgba(251,191,36,.85)", stars: 4, weight: 4.5 },
+  mythic: { label: "MYTHIC", color: "#67e8f9", frame: "linear-gradient(160deg,#a5f3fc,#e879f9 45%,#fbbf24 75%,#67e8f9)", art: "linear-gradient(180deg,#0f172a,#7c3aed 60%,#db2777)", glow: "rgba(103,232,249,.95)", stars: 5, weight: 1.5 },
 };
 
 export const CARDS = [

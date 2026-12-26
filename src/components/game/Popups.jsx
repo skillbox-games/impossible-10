@@ -4,6 +4,8 @@ import { X } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
 import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
 import { RewardedHeartModal } from "./RewardedHeartModal";
+import confetti from "canvas-confetti";
+import { playTone } from "@/lib/sound";
 import { AD_COIN_DAILY_CAP, AD_COIN_REWARD } from "@/lib/rewardedAds";
 import { todayKey } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
@@ -14,16 +16,24 @@ const markSeen = (k) => { try { localStorage.setItem(k, todayKey()); } catch {} 
 function Shell({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur">
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-[#0b0817] p-5 sm:max-w-lg sm:p-7">
-        <div className="flex items-center justify-between">
-          <h2 className="font-heading text-2xl text-white sm:text-3xl">{title}</h2>
-          <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full border border-white/15 text-white/70"><X className="h-5 w-5" /></button>
+      <div className="panel-cartoon relative max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:max-w-lg sm:p-7">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="ribbon text-xl sm:text-2xl">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-[3px] border-white bg-rose-500 font-black text-white shadow-[0_4px_0_#9f1239] active:translate-y-0.5"><X className="h-5 w-5" /></button>
         </div>
         {children}
       </div>
     </div>
   );
 }
+
+const WHEEL_COLORS = [
+  ["#fbbf24", "#d97706"], ["#38bdf8", "#0369a1"], ["#f472b6", "#be185d"],
+  ["#4ade80", "#15803d"], ["#c084fc", "#7c3aed"], ["#fb923c", "#c2410c"],
+  ["#2dd4bf", "#0f766e"], ["#facc15", "#a16207"], ["#e879f9", "#a21caf"],
+];
+const prizeIcon = (p) => p.coins ? "🪙" : p.gems ? "💎" : p.extra_lives ? "❤️" : "🎨";
+const prizeText = (p) => p.coins ? `${p.coins}` : p.gems ? `${p.gems}` : p.extra_lives ? "HEART" : "SKIN";
 
 export function WheelPopup({ open, onClose }) {
   const { profile, spinWheel } = useProfile();
@@ -33,32 +43,84 @@ export function WheelPopup({ open, onClose }) {
   const last = Date.parse(profile?.wheel_last_at || "");
   const ready = !Number.isFinite(last) || Date.now() - last >= 86400000;
   if (!open) return null;
+  const n = WHEEL_PRIZES.length, seg = 360 / n, R = 150, C = 160;
+  const pt = (a, r) => [C + r * Math.sin(a * Math.PI / 180), C - r * Math.cos(a * Math.PI / 180)];
   const spin = async () => {
-    setBusy(true);
+    if (busy) return;
+    setBusy(true); setResult(null);
     const res = await spinWheel();
     if (!res?.ok) { setBusy(false); toast.error("Wheel is recharging — once every 24 hours"); return; }
-    const seg = 360 / WHEEL_PRIZES.length;
-    setDeg(360 * 6 + (360 - res.idx * seg - seg / 2));
-    setTimeout(() => { setResult(res.prize); setBusy(false); }, 2600);
+    const target = deg + 360 * 7 + ((360 - (res.idx * seg + seg / 2) - (deg % 360)) % 360 + 360) % 360;
+    setDeg(target);
+    // tick sounds that slow down with the wheel
+    let delay = 55;
+    const tick = () => { playTone("tick"); delay *= 1.16; if (delay < 620) setTimeout(tick, delay); };
+    setTimeout(tick, 60);
+    setTimeout(() => {
+      setResult(res.prize); setBusy(false); playTone("win");
+      confetti({ particleCount: 160, spread: 110, origin: { y: 0.4 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+    }, 5400);
   };
   return (
-    <Shell title="🎡 Wheel of Fortune" onClose={onClose}>
-      <p className="mt-1 text-base text-white/60">One free spin every 24 hours.</p>
-      <div className="relative mx-auto mt-5 h-72 w-72 sm:h-80 sm:w-80">
-        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 text-3xl">▼</div>
-        <div className="h-full w-full rounded-full border-4 border-amber-400/60 transition-transform duration-[2500ms] ease-out"
-          style={{ transform: `rotate(${deg}deg)`, background: `conic-gradient(${WHEEL_PRIZES.map((_, i) => `${["#065f46","#7c2d12","#1e3a8a","#701a75","#164e63","#713f12","#831843","#14532d","#7f1d1d"][i]} ${i * 40}deg ${(i + 1) * 40}deg`).join(",")})` }}>
-          {WHEEL_PRIZES.map((p, i) => (
-            <span key={i} className="absolute left-1/2 top-1/2 text-sm font-bold text-white"
-              style={{ transform: `rotate(${i * 40 + 20}deg) translateY(-118px) translateX(-50%)` }}>{p.label}</span>
-          ))}
+    <Shell title="🎡 PRIZE WHEEL" onClose={onClose}>
+      <p className="mt-3 text-center text-base font-semibold text-indigo-900/70">One FREE spin every 24 hours!</p>
+      <div className="relative mx-auto mt-4 w-[min(84vw,340px)]">
+        {/* pointer */}
+        <div className="absolute left-1/2 top-[-14px] z-20 -translate-x-1/2 drop-shadow-[0_4px_4px_rgba(0,0,0,.4)]">
+          <div className="h-0 w-0 border-x-[18px] border-t-[30px] border-x-transparent border-t-rose-500" />
         </div>
-        <div className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#0b0817] text-2xl">💀</div>
+        <svg viewBox="0 0 320 320" className="w-full drop-shadow-[0_18px_28px_rgba(0,0,0,.4)]">
+          <defs>
+            {WHEEL_COLORS.map(([a, b], i) => (
+              <radialGradient key={i} id={`wg${i}`} cx="50%" cy="50%" r="65%">
+                <stop offset="55%" stopColor={a} /><stop offset="100%" stopColor={b} />
+              </radialGradient>
+            ))}
+            <radialGradient id="hub" cx="38%" cy="32%" r="80%">
+              <stop offset="0%" stopColor="#fef3c7" /><stop offset="60%" stopColor="#f59e0b" /><stop offset="100%" stopColor="#b45309" />
+            </radialGradient>
+          </defs>
+          <circle cx={C} cy={C} r={158} fill="#7c2d12" />
+          <circle cx={C} cy={C} r={158} fill="none" stroke="#fbbf24" strokeWidth="5" />
+          <g style={{ transform: `rotate(${deg}deg)`, transformOrigin: "160px 160px", transition: busy || result ? "transform 5.2s cubic-bezier(.12,.75,.08,1)" : "none" }}>
+            {WHEEL_PRIZES.map((p, i) => {
+              const [x1, y1] = pt(i * seg, R), [x2, y2] = pt((i + 1) * seg, R);
+              const mid = i * seg + seg / 2;
+              const [tx, ty] = pt(mid, R * 0.72);
+              return (
+                <g key={i}>
+                  <path d={`M${C},${C} L${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2} Z`}
+                    fill={`url(#wg${i})`} stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" />
+                  <g transform={`translate(${tx},${ty}) rotate(${mid})`}>
+                    <text textAnchor="middle" y="-8" fontSize="27">{prizeIcon(p)}</text>
+                    <text textAnchor="middle" y="17" fontSize="17" fontWeight="800" fill="#fff"
+                      stroke="rgba(0,0,0,.45)" strokeWidth="3.5" paintOrder="stroke" fontFamily="'Baloo 2',sans-serif">
+                      {prizeText(p)}
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
+          </g>
+          {/* rim lights */}
+          {Array.from({ length: 18 }).map((_, i) => {
+            const [x, y] = pt(i * 20, 158);
+            return <circle key={i} cx={x} cy={y} r="6.5" fill="#fef08a" stroke="#d97706" strokeWidth="2"
+              className={i % 2 ? "bulb" : "bulb-alt"} />;
+          })}
+          <circle cx={C} cy={C} r="46" fill="url(#hub)" stroke="#fff" strokeWidth="5" />
+          <text x={C} y={C - 2} textAnchor="middle" fontSize="21" fontWeight="800" fill="#713f12" fontFamily="'Baloo 2',sans-serif">FREE</text>
+          <text x={C} y={C + 20} textAnchor="middle" fontSize="15" fontWeight="800" fill="#92400e" fontFamily="'Baloo 2',sans-serif">SPIN</text>
+        </svg>
       </div>
-      {result ? <p className="mt-4 text-center text-xl font-bold text-emerald-300">You won {result.label}!</p> : null}
+      {result ? (
+        <div className="animate-pop-in mt-4 text-center">
+          <span className="ribbon text-2xl">🎉 YOU WON {result.label}!</span>
+        </div>
+      ) : null}
       <button disabled={!ready || busy || !!result} onClick={spin}
-        className="mt-5 h-14 w-full rounded-2xl bg-amber-400 text-lg font-bold uppercase tracking-wider text-black disabled:opacity-40">
-        {result ? "Come back tomorrow" : ready ? "SPIN FREE" : "Recharging… 24h"}
+        className="btn-3d btn-green mt-5 h-16 w-full text-3xl">
+        {busy ? "SPINNING…" : result ? "COME BACK TOMORROW" : ready ? "🎡 SPIN FREE!" : "RECHARGING… 24H"}
       </button>
     </Shell>
   );
@@ -75,7 +137,7 @@ export function InvitePopup({ open, onClose }) {
   };
   return (
     <Shell title="👥 Invite Friends" onClose={onClose}>
-      <p className="mt-1 text-base text-white/60">Friends joined: <b className="text-white">{count}/10</b>. Every friend unlocks a bigger coin reward.</p>
+      <p className="mt-1 text-base text-indigo-900/70">Friends joined: <b className="text-indigo-950">{count}/10</b>. Every friend unlocks a bigger coin reward.</p>
       <button onClick={copy} className="mt-4 h-14 w-full rounded-2xl bg-cyan-400 text-lg font-bold uppercase tracking-wider text-black">Copy invite link</button>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {INVITE_TIERS.map((reward, i) => {

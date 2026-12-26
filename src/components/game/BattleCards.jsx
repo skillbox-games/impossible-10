@@ -1,33 +1,109 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import confetti from "canvas-confetti";
 import { CARDS, CARD_INDEX, PACKS, RARITIES, rollPack } from "@/lib/cards";
 import { useProfile } from "@/lib/ProfileContext";
+import { playTone } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
-export function BattleCard({ id, level = 0, equipped, onClick, small }) {
+// Original booster-style card: rarity frame, art window, power stars, count badge.
+export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) {
   const card = CARD_INDEX[id]; if (!card) return null;
   const r = RARITIES[card.rarity];
   return (
     <button onClick={onClick} disabled={!onClick}
-      className={cn("relative flex flex-col items-center rounded-2xl border-2 bg-gradient-to-b from-white/[0.09] to-white/[0.02] p-3 text-center transition-all",
-        onClick && "active:scale-95", equipped && "ring-2 ring-emerald-400")}
-      style={{ borderColor: r.color, boxShadow: `0 0 ${small ? 10 : 22}px ${r.glow}` }}>
-      <span className={small ? "text-3xl" : "text-5xl"}>{card.emoji}</span>
-      <span className="mt-1 text-sm font-black leading-tight text-white">{card.name}</span>
-      <span className="text-[11px] font-black uppercase tracking-widest" style={{ color: r.color }}>{r.label}</span>
-      {!small && <span className="mt-1 text-xs leading-snug text-white/55">{card.desc}</span>}
-      {level > 0 && <span className="mt-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-white">Lv {level}{level >= 5 ? " MAX" : ""}</span>}
-      {equipped && <span className="absolute right-1.5 top-1.5 rounded-full bg-emerald-400 px-1.5 text-[10px] font-black text-black">ON</span>}
+      className={cn("card-shine relative flex w-full flex-col rounded-[20px] p-[5px] text-center transition-transform",
+        onClick && "active:scale-95", equipped && "ring-4 ring-emerald-300")}
+      style={{ background: r.frame, boxShadow: `0 6px 0 rgba(0,0,0,.35), 0 0 ${small ? 12 : 26}px ${r.glow}` }}>
+      <span className="flex flex-1 flex-col rounded-[16px] bg-[#1e1b4b]/95 px-1.5 pb-2 pt-1.5">
+        <span className="flex items-center justify-between gap-1">
+          <span className="rounded-full px-1.5 py-px text-[9px] font-black uppercase tracking-wide text-white"
+            style={{ background: r.color, textShadow: "0 1px 2px rgba(0,0,0,.5)" }}>{r.label}</span>
+          <span className="text-[10px] leading-none text-amber-300">{"★".repeat(r.stars)}</span>
+        </span>
+        <span className="relative mt-1 grid place-items-center overflow-hidden rounded-xl border-2 border-white/70"
+          style={{ background: r.art, minHeight: small ? 64 : 92 }}>
+          <span className="absolute inset-0 opacity-30"
+            style={{ background: "radial-gradient(circle at 50% 110%, rgba(255,255,255,.9), transparent 60%)" }} />
+          <span className={cn("relative drop-shadow-[0_4px_6px_rgba(0,0,0,.45)]", small ? "text-4xl" : "text-6xl", locked && "grayscale")}>
+            {locked ? "❓" : card.emoji}
+          </span>
+        </span>
+        <span className="font-heading mt-1.5 text-[13px] font-extrabold leading-tight text-white text-outline-sm">
+          {locked ? "???" : card.name}
+        </span>
+        {!small && <span className="mt-0.5 text-[11px] font-medium leading-snug text-white/75">{card.desc}</span>}
+        <span className="mt-auto flex items-center justify-center gap-1 pt-1.5">
+          {level > 0 && (
+            <span className="flex gap-[3px]" aria-label={`Level ${level}`}>
+              {[1,2,3,4,5].map((i) => (
+                <span key={i} className={cn("h-2 w-2 rounded-full border border-white/80", i <= level ? "bg-amber-300" : "bg-white/20")} />
+              ))}
+            </span>
+          )}
+          {level >= 5 && <span className="text-[9px] font-black text-amber-300">MAX</span>}
+        </span>
+      </span>
+      {level > 0 && (
+        <span className="absolute -right-1.5 -top-1.5 grid h-7 min-w-7 place-items-center rounded-full border-[2.5px] border-white bg-sky-500 px-1 text-xs font-black text-white shadow-lg">
+          ×{level}
+        </span>
+      )}
+      {equipped && (
+        <span className="absolute -left-1.5 -top-1.5 rounded-full border-[2.5px] border-white bg-emerald-500 px-2 py-px text-[10px] font-black text-white shadow-lg">
+          EQUIPPED
+        </span>
+      )}
     </button>
+  );
+}
+
+function PackOpening({ pack, ids, owned, onClose }) {
+  const [stage, setStage] = useState("shake");
+  const open = () => {
+    setStage("reveal");
+    playTone("win");
+    confetti({ particleCount: 130, spread: 100, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+  };
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1e1b4b]/92 px-4 backdrop-blur">
+      <div className="relative w-full max-w-md text-center">
+        <div className="rays pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2" />
+        <div className="relative">
+          <span className="ribbon text-lg">{stage === "shake" ? "NEW PACK!" : "YOU GOT!"}</span>
+          {stage === "shake" ? (
+            <>
+              <button onClick={open} className="animate-pack mx-auto mt-8 grid h-56 w-40 place-items-center rounded-[28px] border-4 border-white text-8xl shadow-[0_14px_0_rgba(0,0,0,.35),0_30px_50px_rgba(0,0,0,.5)]"
+                style={{ background: "linear-gradient(165deg,#f59e0b,#ec4899 55%,#7c3aed)" }} aria-label="Tap to open pack">
+                {pack.emoji}
+              </button>
+              <p className="font-heading mt-6 animate-pulse text-2xl font-extrabold text-white text-outline">TAP TO OPEN! 👆</p>
+            </>
+          ) : (
+            <>
+              <div className="mt-8 grid grid-cols-3 gap-3">
+                {ids.map((id, i) => (
+                  <div key={i} className="animate-card-reveal" style={{ animationDelay: `${i * 0.28}s` }}>
+                    <BattleCard id={id} level={owned[id] || 1} />
+                  </div>
+                ))}
+              </div>
+              <button onClick={onClose} className="btn-3d btn-green mt-8 px-12 py-3.5 text-2xl">AWESOME!</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
 export function CardsSection() {
   const { profile, spend, setPref } = useProfile();
-  const [opened, setOpened] = useState([]);
+  const [opening, setOpening] = useState(null);
   const [busy, setBusy] = useState(false);
   const owned = profile?.cards || {};
   const equipped = profile?.equipped_cards || [];
+  const ownedCount = CARDS.filter((c) => owned[c.id]).length;
 
   const buyPack = async (pack) => {
     if (!profile || busy) return;
@@ -39,10 +115,7 @@ export function CardsSection() {
     const cards = { ...owned };
     ids.forEach((id) => { cards[id] = Math.min(5, (cards[id] || 0) + 1); });
     await setPref("cards", cards);
-    setOpened(ids);
-    const best = ids.map((id) => CARD_INDEX[id]).sort((a, b) =>
-      Object.keys(RARITIES).indexOf(b.rarity) - Object.keys(RARITIES).indexOf(a.rarity))[0];
-    toast.success(`Pack opened! Best: ${best.emoji} ${best.name} (${RARITIES[best.rarity].label})`);
+    setOpening({ pack, ids });
   };
 
   const toggleEquip = async (id) => {
@@ -50,42 +123,66 @@ export function CardsSection() {
     let next;
     if (equipped.includes(id)) next = equipped.filter((x) => x !== id);
     else if (equipped.length >= 3) { toast.error("Max 3 cards equipped — tap one to remove it"); return; }
-    else next = [...equipped, id];
+    else { next = [...equipped, id]; playTone("pop"); }
     await setPref("equipped_cards", next);
   };
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2">
-        {PACKS.map((p) => (
+      {/* equipped slots */}
+      <div className="panel-dark p-4">
+        <p className="font-heading text-center text-lg font-extrabold text-white text-outline-sm">
+          ⚔️ YOUR BATTLE DECK <span className="text-amber-300">{equipped.length}/3</span>
+        </p>
+        <div className="mx-auto mt-3 grid max-w-sm grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => equipped[i] ? (
+            <BattleCard key={equipped[i]} id={equipped[i]} level={owned[equipped[i]]} equipped small
+              onClick={() => toggleEquip(equipped[i])} />
+          ) : (
+            <div key={i} className="grid min-h-[132px] place-items-center rounded-[20px] border-[3px] border-dashed border-white/40 bg-white/[0.06] text-center">
+              <span className="text-3xl opacity-50">🎴</span>
+              <span className="px-1 text-[11px] font-bold text-white/60">Empty slot<br />tap a card below</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* packs */}
+      <p className="font-heading mb-2 mt-6 text-center text-xl font-extrabold text-white text-outline">🎁 CARD PACKS</p>
+      <div className="grid grid-cols-3 gap-2.5">
+        {PACKS.map((p, i) => (
           <button key={p.id} onClick={() => buyPack(p)} disabled={busy}
-            className="rounded-2xl border border-amber-300/40 bg-amber-300/[0.07] p-3 text-center active:scale-95 disabled:opacity-50">
-            <span className="block text-3xl">{p.emoji}</span>
-            <span className="block text-sm font-black text-white">{p.name}</span>
-            <span className="block text-[11px] leading-snug text-white/50">{p.desc}</span>
-            <span className="mt-1 block text-base font-black text-amber-300">{p.price} {p.currency === "gems" ? "💎" : "🪙"}</span>
+            className="relative rounded-[24px] border-[3px] border-white p-3 text-center shadow-[0_7px_0_rgba(0,0,0,.35),0_16px_28px_rgba(0,0,0,.35)] transition-transform active:translate-y-1 disabled:opacity-50"
+            style={{ background: ["linear-gradient(165deg,#38bdf8,#2563eb)", "linear-gradient(165deg,#c084fc,#7c3aed)", "linear-gradient(165deg,#fbbf24,#db2777 60%,#7c3aed)"][i] }}>
+            <span className="block text-5xl drop-shadow-[0_4px_6px_rgba(0,0,0,.4)]">{p.emoji}</span>
+            <span className="font-heading mt-1 block text-sm font-extrabold leading-tight text-white text-outline-sm">{p.name}</span>
+            <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-white/85">{p.desc}</span>
+            <span className="mt-2 inline-block rounded-full border-2 border-white bg-black/30 px-3 py-1 text-sm font-black text-white">
+              {p.price.toLocaleString()} {p.currency === "gems" ? "💎" : "🪙"}
+            </span>
           </button>
         ))}
       </div>
-      {opened.length > 0 && (
-        <div className="mt-3">
-          <p className="mb-2 text-center text-sm font-black uppercase tracking-widest text-amber-300">🎉 You got:</p>
-          <div className="grid grid-cols-3 gap-2">
-            {opened.map((id, i) => <BattleCard key={i} id={id} level={owned[id]} />)}
-          </div>
-        </div>
-      )}
-      <p className="mb-2 mt-5 text-sm font-bold text-white/60">
-        Your cards — tap to equip (max 3) · duplicates upgrade level
+
+      {/* album */}
+      <p className="font-heading mb-1 mt-6 text-center text-xl font-extrabold text-white text-outline">
+        📖 CARD ALBUM <span className="text-amber-300">{ownedCount}/{CARDS.length}</span>
       </p>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <p className="mb-3 text-center text-sm font-semibold text-white/85 text-outline-sm">
+        Tap a card to equip it · duplicates level it up ⭐
+      </p>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
         {CARDS.map((c) => (
-          <div key={c.id} className={owned[c.id] ? "" : "opacity-30 grayscale"}>
-            <BattleCard id={c.id} level={owned[c.id] || 0} equipped={equipped.includes(c.id)}
-              onClick={owned[c.id] ? () => toggleEquip(c.id) : undefined} small />
-          </div>
+          <BattleCard key={c.id} id={c.id} level={owned[c.id] || 0} locked={!owned[c.id]}
+            equipped={equipped.includes(c.id)} small
+            onClick={owned[c.id] ? () => toggleEquip(c.id) : undefined} />
         ))}
       </div>
+
+      {opening && (
+        <PackOpening pack={opening.pack} ids={opening.ids} owned={owned}
+          onClose={() => setOpening(null)} />
+      )}
     </div>
   );
 }

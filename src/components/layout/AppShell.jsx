@@ -1,23 +1,25 @@
 import { useEffect } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Map as MapIcon, Settings, ShoppingBag, Swords, Trophy } from "lucide-react";
-import { Starfield } from "@/components/layout/Starfield";
+import { Home, Layers, Play, Settings, ShoppingBag, Users } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
-import { frameClass } from "@/lib/economy";
 import { cn } from "@/lib/utils";
 import { CookieConsent } from "@/components/legal/LegalPages";
 
 const NAV = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/map", label: "Map", icon: MapIcon },
-  { to: "/shop", label: "Shop", icon: ShoppingBag },
-  { to: "/tournament", label: "Tournament", icon: Swords },
-  { to: "/leaderboard", label: "Ranks", icon: Trophy },
+  { to: "/", label: "Home", icon: Home, bg: "linear-gradient(180deg,#7dd3fc,#0284c7)" },
+  { to: "/cards", label: "Cards", icon: Layers, bg: "linear-gradient(180deg,#f9a8d4,#db2777)" },
+  { to: "/friends", label: "Team", icon: Users, bg: "linear-gradient(180deg,#c4b5fd,#7c3aed)" },
+  { to: "/shop", label: "Shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#fcd34d,#d97706)" },
 ];
 
 export function AppShell({ children }) {
   const { profile } = useProfile();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const ownedCards = Object.keys(profile?.cards || {}).length;
+  const wheelReady = (() => {
+    const last = Date.parse(profile?.wheel_last_at || "");
+    return !!profile && (!Number.isFinite(last) || Date.now() - last >= 86400000);
+  })();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -27,93 +29,99 @@ export function AppShell({ children }) {
 
   return (
     <div className="relative min-h-screen">
-      <Starfield />
-
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0714]/80 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-md sm:max-w-2xl lg:max-w-4xl items-center gap-2 px-4 py-2.5">
-          <Link to="/settings" className="flex min-w-0 items-center gap-2">
-            <span
-              className={cn(
-                "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-base",
-                frameClass(profile?.equipped_frame),
-              )}
-            >
-              {profile ? profile.nickname.slice(0, 1).toUpperCase() : "?"}
+      {/* top bar */}
+      <header className="sticky top-0 z-30 px-3 pt-2.5">
+        <div className="mx-auto flex w-full max-w-md items-center gap-2 sm:max-w-2xl lg:max-w-4xl">
+          <Link to="/settings" className="flex min-w-0 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
+            <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-amber-300 to-orange-500 text-lg">
+              {profile ? "🦊" : "❓"}
+              <span className="absolute -bottom-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-emerald-500 px-0.5 text-[10px] font-black text-white">
+                {profile?.best_level || 0}
+              </span>
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-xs font-bold text-white">
-                {profile ? profile.nickname : "Set nickname"}
+              <span className="font-heading block truncate text-sm font-extrabold leading-tight text-white text-outline-sm">
+                {profile ? profile.nickname : "Guest"}
               </span>
-              <span className="block text-sm uppercase tracking-[0.18em] text-white/35">
-                {profile ? `Lvl ${profile.best_level || 0} best` : "no profile"}
+              <span className="block text-[11px] font-bold leading-tight text-amber-300">
+                {profile ? `Map ${profile.current_map || 1} · Best Lv ${profile.best_level || 0}` : "tap PLAY!"}
               </span>
             </span>
           </Link>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <Pill icon="🪙" value={profile?.coins || 0} tone="text-amber-300" />
-            <Pill icon="💎" value={profile?.gems || 0} tone="text-cyan-300" />
-            <Link
-              to="/settings"
-              className="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/5 text-white/60 transition-colors hover:text-white"
-              aria-label="Settings"
-            >
-              <Settings className="h-4 w-4" />
+            <Pill icon="🪙" value={profile?.coins || 0} />
+            <Pill icon="💎" value={profile?.gems || 0} />
+            <Link to="/settings" aria-label="Settings"
+              className="grid h-10 w-10 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
+              <Settings className="h-5 w-5" />
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md sm:max-w-2xl lg:max-w-4xl px-4 pb-28 pt-5">{children}
-        <footer className="mt-10 border-t border-white/10 pt-4 text-center text-sm leading-loose text-white/40">
+      <main className="mx-auto w-full max-w-md px-4 pb-32 pt-4 sm:max-w-2xl lg:max-w-4xl">
+        {children}
+        <footer className="mt-10 border-t-2 border-white/25 pt-4 text-center text-sm font-semibold leading-loose text-white/85 text-outline-sm">
           <div className="flex flex-wrap justify-center gap-x-3">
-            <Link to="/privacy" className="hover:text-emerald-300">Privacy</Link>
-            <Link to="/terms" className="hover:text-emerald-300">Terms</Link>
-            <Link to="/cookies" className="hover:text-emerald-300">Cookies</Link>
-            <Link to="/deletion" className="hover:text-emerald-300">Delete account</Link>
-            <Link to="/contact" className="hover:text-emerald-300">Contact</Link>
+            <Link to="/privacy" className="hover:text-amber-300">Privacy</Link>
+            <Link to="/terms" className="hover:text-amber-300">Terms</Link>
+            <Link to="/cookies" className="hover:text-amber-300">Cookies</Link>
+            <Link to="/deletion" className="hover:text-amber-300">Delete account</Link>
+            <Link to="/contact" className="hover:text-amber-300">Contact</Link>
           </div>
-          <p>IMPOSSIBLE 10 · v4.2 · skillbox@muse.ai</p>
+          <p>IMPOSSIBLE 10 · v5.0 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />
 
-      <nav
-        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md sm:max-w-2xl lg:max-w-4xl -translate-x-1/2 border-t border-white/10 bg-[#0a0714]/92 backdrop-blur-xl"
-        style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom, 0px))" }}
-      >
-        <div className="mx-auto flex w-full max-w-md sm:max-w-2xl lg:max-w-4xl items-stretch justify-between px-2 pt-1.5">
-          {NAV.map((item) => {
-            const active = pathname === item.to;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors",
-                  active ? "text-emerald-300" : "text-white/40 hover:text-white/70",
-                )}
-              >
-                <Icon className={cn("h-5 w-5", active && "drop-shadow-[0_0_8px_rgba(0,255,190,0.8)]")} />
-                <span className="text-xs font-bold uppercase tracking-[0.1em]">{item.label}</span>
-              </Link>
-            );
-          })}
+      {/* bottom nav */}
+      <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-3 sm:max-w-2xl lg:max-w-4xl"
+        style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom, 0px))" }}>
+        <div className="relative mx-auto flex items-end justify-between rounded-[26px] border-[3px] border-white bg-indigo-950/70 px-2 pb-2 pt-2 shadow-[0_8px_0_rgba(30,27,75,.6),0_20px_36px_rgba(0,0,0,.4)] backdrop-blur-xl">
+          {NAV.slice(0, 2).map((item) => <NavItem key={item.to} item={item} active={pathname === item.to}
+            badge={item.to === "/cards" && ownedCards > 0 ? ownedCards : null} />)}
+          <Link to="/" aria-label="Play"
+            className="btn-3d btn-green animate-play -mt-9 h-[74px] w-[74px] shrink-0 !rounded-full">
+            <span className="flex flex-col items-center leading-none">
+              <Play className="h-8 w-8 fill-white" />
+              <span className="text-[11px] font-black tracking-wide">PLAY</span>
+            </span>
+            {wheelReady && <span className="badge-dot">!</span>}
+          </Link>
+          {NAV.slice(2).map((item) => <NavItem key={item.to} item={item} active={pathname === item.to} />)}
         </div>
       </nav>
     </div>
   );
 }
 
-function Pill({ icon, value, tone }) {
+function NavItem({ item, active, badge }) {
+  const Icon = item.icon;
   return (
-    <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2 py-1">
-      <span className="text-sm leading-none">{icon}</span>
-      <span className={cn("text-sm font-bold tabular-nums leading-none", tone)}>
+    <Link to={item.to}
+      className={cn("relative flex flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1 transition-transform active:scale-95", active && "-translate-y-1")}>
+      <span className={cn("relative grid h-11 w-11 place-items-center rounded-2xl border-[2.5px] border-white text-white shadow-[0_4px_0_rgba(0,0,0,.3)]", active && "ring-4 ring-amber-300")}
+        style={{ background: item.bg }}>
+        <Icon className="h-6 w-6" />
+        {badge != null && <span className="badge-dot">{badge}</span>}
+      </span>
+      <span className={cn("font-heading text-xs font-extrabold text-white text-outline-sm", active && "text-amber-300")}>
+        {item.label}
+      </span>
+    </Link>
+  );
+}
+
+function Pill({ icon, value }) {
+  return (
+    <Link to="/shop" className="flex items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2 pr-1 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
+      <span className="text-base leading-none">{icon}</span>
+      <span className="font-heading text-sm font-extrabold tabular-nums leading-none text-white text-outline-sm">
         {Number(value || 0).toLocaleString("en-US")}
       </span>
-    </span>
+      <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-sm font-black leading-none text-white">+</span>
+    </Link>
   );
 }
 

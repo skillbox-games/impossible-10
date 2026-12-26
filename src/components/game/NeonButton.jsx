@@ -1,20 +1,16 @@
 import { cn } from "@/lib/utils";
 
 const VARIANTS = {
-  primary:
-    "bg-emerald-400 text-[#0a0714] hover:bg-emerald-300 shadow-[0_0_40px_-6px_rgba(0,255,190,0.85)]",
-  accent:
-    "bg-fuchsia-500 text-white hover:bg-fuchsia-400 shadow-[0_0_40px_-8px_rgba(232,64,255,0.85)]",
-  ghost:
-    "bg-white/[0.04] text-white border border-white/15 hover:bg-white/[0.09] backdrop-blur",
-  danger:
-    "bg-rose-500 text-white hover:bg-rose-400 shadow-[0_0_40px_-8px_rgba(255,59,92,0.85)]",
+  primary: "btn-3d btn-green",
+  accent: "btn-3d btn-pink",
+  ghost: "btn-3d btn-blue",
+  danger: "btn-3d btn-orange",
 };
 
 const SIZES = {
-  lg: "h-16 px-8 text-lg rounded-2xl",
-  md: "px-6 text-base rounded-xl py-3.5",
-  sm: "h-11 px-4 text-sm rounded-lg",
+  lg: "h-16 px-8 text-xl",
+  md: "px-6 text-base py-3.5",
+  sm: "h-11 px-4 text-sm",
 };
 
 export function NeonButton({

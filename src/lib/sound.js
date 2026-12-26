@@ -6,7 +6,7 @@ export function playTone(kind, enabled = true) {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === "suspended") ctx.resume();
     const notes = {
-      star: [880, 1320], pass: [660, 880, 1100], fail: [220, 160], bomb: [140, 90], win: [660, 880, 1100, 1320],
+      star: [880, 1320], pass: [660, 880, 1100], fail: [220, 160], bomb: [140, 90], win: [660, 880, 1100, 1320], tick: [1500], pop: [520, 780],
     }[kind] || [660];
     notes.forEach((freq, i) => {
       const o = ctx.createOscillator(); const g = ctx.createGain();
