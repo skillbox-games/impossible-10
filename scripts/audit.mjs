@@ -668,9 +668,10 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const shell = readSrc("components/layout/AppShell.jsx");
   check("overflow: clip + min-w-0 guards present",
     css.includes("overflow-x:clip") && css.includes(".btn-3d{min-width:0")
-    && shell.includes("min-w-0 flex-1") && shell.includes("max-[430px]:hidden")
+    && shell.includes("min-w-0 flex-1")
+    && shell.includes("grid-cols-[minmax(0,1fr)_auto]")
     && readSrc("components/game/BattleCards.jsx").includes("overflow-hidden"),
-    "body clip, top-bar + nav shrink, pack rays clipped");
+    "body clip, top-bar grid + nav shrink, pack rays clipped");
 }
 
 
@@ -714,6 +715,36 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && manifest.shortcuts.every((x) => x.url.startsWith("./#/"))
     && manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"),
     "stable id, Play/Tournament shortcuts, maskable icon kept");
+}
+
+
+// 24. Top bar RTL (he/ar screenshot): physical ml/pl/pr pushed the
+// profile off the inline-start edge, clipping the avatar and truncating
+// the map label away. Logical start/end only, currencies wrap to their
+// own row on mobile, map chip can never truncate, avatar opens a
+// selectable skin picker inside the viewport.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const shell = readSrc("components/layout/AppShell.jsx");
+  const topBar = shell.slice(shell.indexOf("{/* Top bar"), shell.indexOf("</header>"));
+  check("top bar: logical RTL layout, no physical push",
+    topBar.length > 0
+    && !/ml-auto|mr-auto|\bpl-|\bpr-|-right-|-left-/.test(topBar)
+    && topBar.includes("grid-cols-[minmax(0,1fr)_auto]")
+    && topBar.includes("col-span-2") && topBar.includes("ps-1")
+    && topBar.includes("-end-1.5"),
+    "grid + wrap row, ps/pe/-end, no ml-auto/pl/pr/-right");
+  check("top bar: map label always visible",
+    topBar.includes("shrink-0 whitespace-nowrap")
+    && topBar.includes('t2(lang, "mapN"'),
+    "map chip shrink-0 nowrap; league text truncates instead");
+  check("top bar: avatar skin picker selectable + in viewport",
+    topBar.includes("aria-expanded={skinOpen}")
+    && topBar.includes('role="dialog"')
+    && topBar.includes("SKINS.map") && topBar.includes("equip(skin)")
+    && topBar.includes("start-0") && topBar.includes("calc(100vw-20px)")
+    && topBar.includes('to="/shop"'),
+    "avatar button, owned skins equip, locked go to shop, width capped");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

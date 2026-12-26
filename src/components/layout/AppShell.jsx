@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Layers, Play, Settings, ShoppingBag, Trophy, Users } from "lucide-react";
 import { useProfile } from "@/lib/ProfileContext";
@@ -12,6 +12,17 @@ import { prefersReducedMotion, setLargeText } from "@/lib/a11y";
 import { LanguageGate } from "@/components/game/LanguagePicker";
 import { supabase } from "@/lib/supabase";
 import { APP_VERSION } from "@/lib/version";
+import { SKINS, frameClass, isOwned } from "@/lib/economy";
+
+// Avatar disc per equipped theme skin (mirrors the [data-skin] palettes).
+const SKIN_BG = {
+  neon: "linear-gradient(180deg,#a855f7,#047857)",
+  synthwave: "linear-gradient(180deg,#ec4899,#2563eb)",
+  toxic: "linear-gradient(180deg,#65a30d,#7c3aed)",
+  ice: "linear-gradient(180deg,#38bdf8,#1d4ed8)",
+  gold: "linear-gradient(180deg,#f59e0b,#ea580c)",
+  champion: "linear-gradient(180deg,#eab308,#c026d3)",
+};
 
 // Center PLAY already goes home, so the first tab is a dedicated
 // Tournaments tab instead of a duplicate Home tab.
@@ -23,8 +34,16 @@ const NAV = [
 ];
 
 export function AppShell({ children }) {
-  const { profile } = useProfile();
+  const { profile, equip } = useProfile();
   const lang = useLang();
+  const [skinOpen, setSkinOpen] = useState(false);
+  const equippedSkin = SKINS.find((s) => s.id === (profile?.equipped_skin || "neon")) || SKINS[0];
+  useEffect(() => {
+    if (!skinOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setSkinOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [skinOpen]);
   useEffect(() => { applyDir(getLang() || "en"); }, [lang]);
   // Private visit counter (owner-only stats in Supabase, never shown in game).
   useEffect(() => {
@@ -39,6 +58,7 @@ export function AppShell({ children }) {
     } catch { /* ignore */ }
   }, []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => { setSkinOpen(false); }, [pathname]);
   const ownedCards = Object.keys(profile?.cards || {}).length;
   const wheelReady = (() => {
     const last = Date.parse(profile?.wheel_last_at || "");
@@ -55,40 +75,115 @@ export function AppShell({ children }) {
   return (
     <div className="relative min-h-screen">
       <button type="button" onClick={() => document.getElementById("tt-main")?.focus()}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:font-black focus:text-indigo-950">
+        className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:font-black focus:text-indigo-950">
         {t4(lang, "a11y_skip")}
       </button>
       <LanguageGate />
   {/* Offline banner lives in __root (OfflineBanner) so /play gets it too. */}
-      {/* top bar */}
-      <header className="sticky top-0 z-30 px-3 pt-2.5">
-        <div className="mx-auto flex w-full max-w-md items-center gap-2 sm:max-w-2xl lg:max-w-4xl">
-          <Link to="/settings" className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
-            <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-amber-300 to-orange-500 text-lg">
-              {profile ? "🦊" : "❓"}
-              <span className="absolute -bottom-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-emerald-700 px-0.5 text-[10px] font-black text-white">
+      {/* Top bar — logical (start/end) layout only: physical margins/padding
+          pushed the profile off the inline-start edge in RTL (he/ar),
+          clipping the avatar and squeezing the map label to nothing.
+          Mobile: profile+settings row, currencies wrap to their own
+          full-width row; one row again from sm up. The map chip is
+          shrink-0/nowrap so "מפה 1" can never truncate away. */}
+      <header className="sticky top-0 z-30 px-2.5 pt-2.5 sm:px-3">
+        <div className="relative mx-auto grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 sm:max-w-2xl sm:grid-cols-[minmax(0,1fr)_auto_auto] lg:max-w-4xl">
+          <div className="flex min-h-12 min-w-0 items-center gap-2 rounded-full border-[3px] border-white bg-indigo-950/55 py-1 pe-3 ps-1 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur">
+            <button type="button" onClick={() => setSkinOpen((v) => !v)}
+              aria-haspopup="dialog" aria-expanded={skinOpen}
+              aria-label={`${t(lang, "shop_themes")}: ${equippedSkin.name}`}
+              className={cn("relative grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white text-lg transition-transform active:scale-95", frameClass(profile?.equipped_frame))}
+              style={{ background: SKIN_BG[equippedSkin.id] || SKIN_BG.neon }}>
+              <span aria-hidden="true">{profile ? "🦊" : "❓"}</span>
+              <span aria-hidden="true" className="absolute -bottom-1.5 -end-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-emerald-700 px-0.5 text-[10px] font-black text-white">
                 {profile?.best_level || 0}
               </span>
-            </span>
-            <span className="min-w-0">
+              <span aria-hidden="true" className="absolute -top-1.5 -end-1.5 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-pink-600 text-[10px] leading-none">🎨</span>
+            </button>
+            <Link to="/settings" className="min-w-0 flex-1">
               <span className="font-heading block truncate text-sm font-extrabold leading-tight text-white text-outline-sm">
                 {profile ? profile.nickname : t2(lang, "guest")}
               </span>
-              <span className="block truncate text-[11px] font-bold leading-tight text-amber-300">
-                {profile ? `${leagueFor(profile.trophies || 0).emoji} ${t2(lang, "league_" + leagueFor(profile.trophies || 0).id)} · ${t2(lang, "mapN", { n: profile.current_map || 1 })}` : t2(lang, "tapPlay")}
+              <span className="flex min-w-0 items-center gap-1 text-[11px] font-bold leading-tight text-amber-300">
+                <span className="min-w-0 truncate">
+                  {profile ? `${leagueFor(profile.trophies || 0).emoji} ${t2(lang, "league_" + leagueFor(profile.trophies || 0).id)}` : t2(lang, "tapPlay")}
+                </span>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-white/15 px-1.5 py-px font-black text-white">
+                  🗺️ {t2(lang, "mapN", { n: profile?.current_map || 1 })}
+                </span>
               </span>
-            </span>
-          </Link>
-
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <Pill icon="🪙" label={t2(lang, "coins")} value={profile?.coins || 0} />
-            <Pill icon="💎" label={t2(lang, "gems")} value={profile?.gems || 0} />
-            <span className="max-[430px]:hidden"><Pill icon="🏆" label="🏆" value={profile?.trophies || 0} /></span>
-            <Link to="/settings" aria-label={t(lang, "settings")}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
-              <Settings className="h-5 w-5" />
             </Link>
           </div>
+
+          <Link to="/settings" aria-label={t(lang, "settings")}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-white bg-indigo-950/55 text-white shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5 sm:col-start-3 sm:row-start-1">
+            <Settings className="h-5 w-5" />
+          </Link>
+
+          <div className="col-span-2 flex min-w-0 items-center gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <Pill icon="🪙" label={t2(lang, "coins")} value={profile?.coins || 0} />
+            <Pill icon="💎" label={t2(lang, "gems")} value={profile?.gems || 0} />
+            <Pill icon="🏆" label="🏆" value={profile?.trophies || 0} />
+          </div>
+
+          {skinOpen && (
+            <>
+              <button type="button" tabIndex={-1} aria-hidden="true"
+                onClick={() => setSkinOpen(false)}
+                className="fixed inset-0 z-30 cursor-default bg-black/35" />
+              <div role="dialog" aria-label={t(lang, "shop_themes")}
+                className="absolute start-0 top-full z-40 mt-2 w-[min(320px,calc(100vw-20px))] rounded-3xl border-[3px] border-white bg-indigo-950/95 p-3 shadow-[0_8px_0_rgba(30,27,75,.6),0_20px_36px_rgba(0,0,0,.45)] backdrop-blur-xl">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-heading min-w-0 truncate text-base font-extrabold text-white text-outline-sm">
+                    🎨 {t(lang, "shop_themes")}
+                  </p>
+                  <button type="button" onClick={() => setSkinOpen(false)}
+                    aria-label={t(lang, "closeBtn")}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-white bg-white/10 font-black text-white active:scale-95">
+                    ✕
+                  </button>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {SKINS.map((skin) => {
+                    const owned = !!profile && (skin.starter || isOwned(profile, skin));
+                    const equipped = equippedSkin.id === skin.id;
+                    const inner = (
+                      <>
+                        <span aria-hidden="true" className="relative grid h-12 w-12 place-items-center rounded-full border-2 border-white text-xl"
+                          style={{ background: SKIN_BG[skin.id] || SKIN_BG.neon }}>
+                          🦊
+                          {equipped && <span className="absolute -bottom-1 -end-1 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-emerald-600 text-[10px] font-black text-white">✓</span>}
+                          {!owned && !equipped && <span className="absolute -bottom-1 -end-1 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-indigo-900 text-[10px]">🔒</span>}
+                        </span>
+                        <span className="block w-full truncate text-[11px] font-black leading-tight text-white">{skin.name}</span>
+                        <span className="block text-[10px] font-bold leading-tight text-amber-300">
+                          {equipped ? t(lang, "shop_equippedBtn")
+                            : owned ? t(lang, "shop_equip")
+                            : skin.price != null ? `${skin.price.toLocaleString("en-US")} ${skin.currency === "gems" ? "💎" : "🪙"}`
+                            : skin.chestOnly ? "🎁" : "🏆"}
+                        </span>
+                      </>
+                    );
+                    const cls = cn("flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-center active:scale-95",
+                      equipped ? "border-emerald-300 bg-emerald-500/25" : "border-white/35 bg-white/[0.07]");
+                    return owned ? (
+                      <button key={skin.id} type="button" aria-pressed={equipped}
+                        aria-label={`${skin.name} — ${equipped ? t(lang, "shop_equippedBtn") : t(lang, "shop_equip")}`}
+                        onClick={() => { equip(skin); setSkinOpen(false); }}
+                        className={cls}>
+                        {inner}
+                      </button>
+                    ) : (
+                      <Link key={skin.id} to="/shop" onClick={() => setSkinOpen(false)}
+                        aria-label={skin.name} className={cls}>
+                        {inner}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </header>
 
@@ -149,12 +244,12 @@ function NavItem({ item, active, badge }) {
 
 function Pill({ icon, label, value }) {
   return (
-    <Link to="/shop" aria-label={`${label}: ${Number(value || 0).toLocaleString("en-US")}`} className="flex min-h-11 shrink-0 items-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pl-2.5 pr-1.5 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5">
-      <span className="text-base leading-none">{icon}</span>
-      <span className="font-heading text-sm font-extrabold tabular-nums leading-none text-white text-outline-sm">
+    <Link to="/shop" aria-label={`${label}: ${Number(value || 0).toLocaleString("en-US")}`} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full border-[3px] border-white bg-indigo-950/55 py-1.5 pe-1.5 ps-2.5 shadow-[0_4px_0_rgba(0,0,0,.3)] backdrop-blur active:translate-y-0.5 sm:flex-none">
+      <span aria-hidden="true" className="shrink-0 text-base leading-none">{icon}</span>
+      <span className="font-heading min-w-0 truncate text-sm font-extrabold tabular-nums leading-none text-white text-outline-sm">
         {Number(value || 0).toLocaleString("en-US")}
       </span>
-      <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-700 text-sm font-black leading-none text-white">+</span>
+      <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-700 text-sm font-black leading-none text-white">+</span>
     </Link>
   );
 }
