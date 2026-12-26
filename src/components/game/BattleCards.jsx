@@ -169,6 +169,11 @@ export function CardsSection() {
         ))}
       </div>
 
+      <p className="mt-2 text-center text-xs font-semibold text-white/70 text-outline-sm">
+        Pack odds per card — Common 55% · Rare 27% · Epic 12% · Legendary 4.5% · MYTHIC 1.5%.
+        Pro/Mythic packs guarantee better rarities. Virtual items only, no cash value.
+      </p>
+
       {/* album */}
       <p className="font-heading mb-1 mt-6 text-center text-xl font-extrabold text-white text-outline">
         📖 CARD ALBUM <span className="text-amber-300">{ownedCount}/{CARDS.length}</span>
