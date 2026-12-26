@@ -6,6 +6,7 @@ import { CARDS } from "./cards.js";
 export function defaultProfile(nickname, refBy = "") {
   return {
     nickname,
+    nickname_changes: 0,
     user_id: "",
     email: "",
     registered: false,
@@ -79,11 +80,11 @@ export function defaultProfile(nickname, refBy = "") {
 
 const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements","missions_claimed","invite_claimed","tourney_claimed","trophy_road_claimed","equipped_cards","team_box_claimed","pass_claimed"];
 const OBJECT_FIELDS = ["map_progress","cards"];
-const NUMBER_FIELDS = ["coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days","xp"];
+const NUMBER_FIELDS = ["nickname_changes","coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days","xp"];
 const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code","daily_run_date","daily_best_date"];
 // Sane ceilings: a corrupt/edited save (or a hostile cloud row) must not
 // mint fractional/huge balances or break rendering with Infinity.
-const NUMBER_CAPS = { coins: 100000000, gems: 1000000, trophies: 1000000, xp: 10000000,
+const NUMBER_CAPS = { nickname_changes: 100000, coins: 100000000, gems: 1000000, trophies: 1000000, xp: 10000000,
   streak_freezes: 9999, skip_tokens: 9999, extra_lives: 9999, plus5s: 9999, shields: 9999, hints: 9999,
   daily_streak: 3650, best_streak_days: 3650, ad_coins_today: 100000, rewarded_hearts_today: 100 };
 const STRING_CAPS = { user_id: 64, email: 254, group_code: 32 };
@@ -212,13 +213,49 @@ export async function updateProfile(id, patch) {
   const key = Object.keys(all).find((k) => all[k].id === id);
   if (!key) return null;
   // Nickname is bound to the account: a patch can never rename a profile
-  // into someone else (or rebind it to another auth user).
+  // into someone else (or rebind it to another auth user). The only
+  // rename path is renameProfileRecord below, driven by the Settings
+  // flow after validation, uniqueness and gem-cost checks.
   const safe = { ...patch };
   if (safe.nickname && safe.nickname.toLowerCase() !== key.toLowerCase()) delete safe.nickname;
   if (all[key].user_id && safe.user_id && safe.user_id !== all[key].user_id) delete safe.user_id;
   all[key] = normalizeProfile({ ...all[key], ...safe, nickname: key }, key);
   writeStore("profiles", all);
   return all[key];
+}
+/** Rename the local profile record: move it to the new nickname key
+ *  (profiles are keyed by nickname), preserving id and all progress,
+ *  and carry the local tournament rows over to the new name. Returns
+ *  the renamed profile, or null when another local profile already
+ *  owns the new name (case-insensitive) or the record is gone. The
+ *  caller must already have validated the name, checked server
+ *  uniqueness and deducted the gem cost in `nextProfile`. */
+export async function renameProfileRecord(id, newNickname, nextProfile) {
+  const all = profiles();
+  const key = Object.keys(all).find((k) => all[k].id === id);
+  if (!key) return null;
+  const clash = profileKey(all, newNickname);
+  if (clash && clash !== key) return null;
+  const renamed = { ...normalizeProfile({ ...all[key], ...nextProfile, nickname: newNickname }, newNickname), id };
+  if (clash !== newNickname) delete all[key];
+  all[newNickname] = renamed;
+  writeStore("profiles", all);
+  // Local tournament rows are keyed by nickname: rename mine, merging
+  // with any same-week row already under the new name (keep the best).
+  const rows = readStore("tournament", []);
+  if (rows.some((r) => r.nickname === key)) {
+    const merged = [];
+    for (const r of rows) {
+      const row = r.nickname === key ? { ...r, nickname: newNickname } : r;
+      const prev = merged.find((x) => x.nickname === row.nickname && x.week_key === row.week_key);
+      if (prev) {
+        prev.score = Math.max(prev.score || 0, row.score || 0);
+        prev.level = Math.max(prev.level || 0, row.level || 0);
+      } else merged.push({ ...row });
+    }
+    writeStore("tournament", merged);
+  }
+  return renamed;
 }
 export async function deleteProfileRecord(id) {
   const all = profiles();

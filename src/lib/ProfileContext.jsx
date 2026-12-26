@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
-import { normalizeNick, todayKey } from "@/lib/gameLogic";
+import { normalizeNick, todayKey, validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
 import { DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
@@ -14,13 +14,15 @@ import {
   updateProfile,
   restoreProfileSnapshot,
   normalizeProfile,
+  renameProfileRecord,
 } from "@/lib/profileApi";
 import { isoWeekKey } from "@/lib/week";
-import { saveRun } from "@/lib/leaderboard";
+import { saveRun, renameLeaderboardRows } from "@/lib/leaderboard";
+import { BOTS } from "@/lib/bots";
 import { REWARDED_DAILY_CAP, AD_COIN_REWARD, AD_COIN_DAILY_CAP } from "@/lib/rewardedAds";
 import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
 import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, deleteCloudSocialData, signOutCloud, loadPendingRegistration, clearPendingRegistration, nicknameTaken, claimReferral, myReferralCount, isNicknameConflict } from "@/lib/account";
-import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice } from "@/lib/social";
+import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice, loadSocial, saveSocial } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
 import { getLang, t } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
@@ -44,8 +46,9 @@ export function ProfileProvider({ children }) {
   const patch = useCallback(async (patchObj) => {
     const cur = ref.current;
     if (!cur) return null;
-    // Nickname is bound to the account (server trigger enforces this too):
-    // no patch may rename a profile into someone else.
+    // Nickname is bound to the account: no generic patch may rename a
+    // profile. The only rename path is changeNickname below (Settings),
+    // after validation, uniqueness and gem-cost checks.
     if (patchObj.nickname && cur.nickname && patchObj.nickname.toLowerCase() !== cur.nickname.toLowerCase()) {
       patchObj = { ...patchObj }; delete patchObj.nickname;
     }
@@ -209,7 +212,7 @@ export function ProfileProvider({ children }) {
           const merged = { ...cloud.progress };
           const sameLocal = local && local.nickname.toLowerCase() === String(cloud.nickname).toLowerCase();
           if (sameLocal) {
-            for (const f of ["coins","gems","best_level","best_score","games_played","trophies","invites_count"]) merged[f]=Math.min(f==="invites_count"?10:Infinity,Math.max(Number(merged[f]||0),Number(local[f]||0)));
+            for (const f of ["coins","gems","best_level","best_score","games_played","trophies","invites_count","nickname_changes"]) merged[f]=Math.min(f==="invites_count"?10:Infinity,Math.max(Number(merged[f]||0),Number(local[f]||0)));
           }
           const discountTimes = [merged.shop_discount_until, sameLocal ? local.shop_discount_until : null]
             .map((v) => Date.parse(v || "")).filter(Number.isFinite);
@@ -284,7 +287,7 @@ export function ProfileProvider({ children }) {
   useEffect(() => {
     if (!user || !profile || profile.user_id !== user.id) return;
     if (cloudLoadedFor.current !== user.id) return;
-    const save = () => upsertCloudProfile(user, profile).catch((e) => console.error("cloud sync failed", e));
+    const save = () => { const latest = ref.current; if (latest?.user_id === user.id) upsertCloudProfile(user, latest).catch((e) => console.error("cloud sync failed", e)); };
     const t = window.setTimeout(save, 800);
     const onHide = () => { if (document.visibilityState === "hidden") save(); };
     document.addEventListener("visibilitychange", onHide);
@@ -716,6 +719,7 @@ export function ProfileProvider({ children }) {
     const cur = ref.current;
     if (!cur) return;
     const fresh = defaultProfile(cur.nickname, cur.ref_by || "");
+    fresh.nickname_changes = cur.nickname_changes || 0;
     fresh.ref_bonus_claimed = Boolean(cur.ref_bonus_claimed);
     fresh.referral_claimed = Boolean(cur.referral_claimed);
     fresh.invites_count = Math.min(10, cur.invites_count || 0);
@@ -776,6 +780,95 @@ export function ProfileProvider({ children }) {
     });
     return { ok: true, merged };
   }, [patch]);
+
+  /** Settings nickname change: first change free, then 5 gems each.
+   *  Validates format/profanity/reserved names, checks uniqueness
+   *  (local profiles on this device + the server nickname_taken RPC /
+   *  unique index for registered names; guests are local + RPC), then
+   *  persists cloud-first for registered players (a taken name or a
+   *  failed cloud save deducts nothing) and locally for everyone.
+   *  Returns { ok, nickname, cost } or { ok:false, reason, cost } with
+   *  reason: no-profile | short | long | chars | profanity | reserved |
+   *  same | taken | funds | locked | cloud. */
+  const changeNickname = useCallback(async (rawName) => {
+    const cur = ref.current;
+    if (!cur) return { ok: false, reason: "no-profile", cost: 0 };
+    const cost = nicknameChangeCost(cur);
+    const check = validateNickname(rawName);
+    if (!check.ok) return { ok: false, reason: check.reason, cost };
+    const clean = check.nick;
+    if (clean === cur.nickname) return { ok: false, reason: "same", cost };
+    if (BOTS.some((b) => b.nickname.toLowerCase() === clean.toLowerCase())) {
+      return { ok: false, reason: "reserved", cost };
+    }
+    if ((cur.gems || 0) < cost) return { ok: false, reason: "funds", cost };
+    // Local uniqueness: another profile on this device owns the name.
+    const localOwner = await findProfile(clean);
+    if (localOwner && localOwner.id !== cur.id) return { ok: false, reason: "taken", cost };
+    // Server uniqueness: a registered player owns the name. The RPC
+    // excludes my own account; null = RPC unavailable/offline — for a
+    // registered player the cloud upsert below (unique index) still
+    // decides, and for a guest the local check above is the gate.
+    const taken = await nicknameTaken(clean);
+    if (taken === true) return { ok: false, reason: "taken", cost };
+    const next = {
+      ...normalizeProfile({
+        ...cur,
+        nickname: clean,
+        gems: (cur.gems || 0) - cost,
+        nickname_changes: (cur.nickname_changes || 0) + 1,
+      }, clean),
+      id: cur.id,
+    };
+    if (cur.user_id) {
+      if (!user || user.id !== cur.user_id) return { ok: false, reason: "cloud", cost };
+      try {
+        await upsertCloudProfile(user, next);
+      } catch (e) {
+        if (isNicknameConflict(e)) return { ok: false, reason: "taken", cost };
+        // Pre-v23.1 server trigger still locks nicknames: fail closed
+        // with an honest reason, gems untouched.
+        if (String(e?.message || "").includes("nickname is locked")) {
+          return { ok: false, reason: "locked", cost };
+        }
+        console.error("nickname change cloud save failed", e);
+        return { ok: false, reason: "cloud", cost };
+      }
+      // The cloud row already carries the new name: do not let the
+      // restore effect re-run for it and risk reverting the rename.
+      cloudCheckedFor.current = `${user.id}:${clean}`;
+      cloudLoadedFor.current = user.id;
+    }
+    const renamed = await renameProfileRecord(cur.id, clean, next);
+    if (!renamed) return { ok: false, reason: "taken", cost };
+    try { window.localStorage.setItem(NICK_KEY, clean); } catch { /* ignore */ }
+    rememberDeviceNickname(clean);
+    renameLeaderboardRows(cur.nickname, clean);
+    // Local social copies (group roster/owner, pending challenge) follow.
+    try {
+      const social = loadSocial();
+      const patchSocial = {};
+      if (social.group) {
+        patchSocial.group = {
+          ...social.group,
+          owner: social.group.owner === cur.nickname ? clean : social.group.owner,
+          members: (social.group.members || []).map((m) =>
+            m.nickname === cur.nickname ? { ...m, nickname: clean } : m),
+        };
+      }
+      if (social.pendingChallenge) {
+        patchSocial.pendingChallenge = {
+          ...social.pendingChallenge,
+          from: social.pendingChallenge.from === cur.nickname ? clean : social.pendingChallenge.from,
+          acceptor: social.pendingChallenge.acceptor === cur.nickname ? clean : social.pendingChallenge.acceptor,
+        };
+      }
+      if (Object.keys(patchSocial).length) saveSocial(patchSocial);
+    } catch { /* local social cache is best-effort */ }
+    ref.current = renamed;
+    setProfile(renamed);
+    return { ok: true, nickname: clean, cost };
+  }, [user]);
 
   /** Sign-out / switch-account, local half: flush the latest progress to
    *  the old account's cloud row, then wipe the local copy so the next
@@ -869,6 +962,7 @@ export function ProfileProvider({ children }) {
     profile, restoreAccount,
     ready,
     startProfile,
+    changeNickname,
     detachAccount,
     deleteProfile,
     claimRewardedRevive,

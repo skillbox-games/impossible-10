@@ -464,5 +464,72 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     `phases=${phases} noStroop=${noStroop} floors=${floors} kbd=${keyboard} intro=${introOk} desc=${descOk}`);
 }
 
+// 20. Nickname change (v23.1): first free, then 5 gems; validation +
+// profanity/reserved filtering without Scunthorpe false positives;
+// local rename moves the record (id/progress/count preserved, clash
+// refused); Settings confirm dialog shows the cost; SQL enforces the
+// same price server-side behind the unique nickname index.
+{
+  const { validateNickname, nicknameChangeCost, NICKNAME_CHANGE_COST_GEMS } =
+    await import("../src/lib/gameLogic.js");
+  const valid = ["NeonFox_7", "ClassicFox", "Scunthorpe", "Peacock", "Müller"]
+    .every((n) => validateNickname(n).ok);
+  const invalid = [["a", "short"], ["12345678901234567", "long"],
+    ["bad<name", "chars"], ["___", "chars"], ["f.u.c.k", "profanity"],
+    ["sh1t", "profanity"], ["xXfuckXx", "profanity"], ["Admin", "reserved"],
+    ["admin123", "reserved"], ["Trap Town 10", "reserved"]]
+    .every(([n, reason]) => validateNickname(n).reason === reason);
+  check("nickname validation + profanity/reserved",
+    valid && invalid, `valid=${valid} invalid=${invalid}`);
+  check("nickname change cost: first free, then 5 gems",
+    NICKNAME_CHANGE_COST_GEMS === 5
+    && nicknameChangeCost({}) === 0
+    && nicknameChangeCost({ nickname_changes: 0 }) === 0
+    && nicknameChangeCost({ nickname_changes: 1 }) === 5
+    && nicknameChangeCost({ nickname_changes: 9 }) === 5
+    && nicknameChangeCost({ nickname_changes: "x" }) === 0
+    && nicknameChangeCost(null) === 0);
+  // Local rename against a stubbed localStorage.
+  const store = new Map();
+  globalThis.window = { localStorage: {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  } };
+  const { createProfile, findProfile, renameProfileRecord, normalizeProfile } =
+    await import("../src/lib/profileApi.js");
+  const mine = await createProfile("OldFox", "");
+  await createProfile("TakenFox", "");
+  const renamed = await renameProfileRecord(mine.id, "NewFox",
+    { ...mine, nickname: "NewFox", nickname_changes: 1, gems: 7 });
+  const clash = await renameProfileRecord(mine.id, "takenfox",
+    { ...renamed, nickname: "takenfox", nickname_changes: 2, gems: 2 });
+  const oldGone = await findProfile("OldFox");
+  const newFound = await findProfile("newfox");
+  check("local nickname rename moves record, clash refused",
+    renamed?.nickname === "NewFox" && renamed.id === mine.id
+    && renamed.nickname_changes === 1 && renamed.gems === 7
+    && clash === null && oldGone === null
+    && newFound?.id === mine.id
+    && normalizeProfile({ nickname: "Xy", nickname_changes: -3 }).nickname_changes === 0
+    && normalizeProfile({ nickname: "Xy", nickname_changes: 2.9 }).nickname_changes === 2,
+    `renamed=${renamed?.nickname} clash=${clash}`);
+  delete globalThis.window;
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const settings = readSrc("routes/_app/settings.jsx");
+  const ctx = readSrc("lib/ProfileContext.jsx");
+  const sql = readFileSync(new URL("../supabase-nickname-change-v23.sql", import.meta.url), "utf8");
+  check("nickname change wired: settings dialog + cloud-first + SQL price",
+    settings.includes("changeNickname") && settings.includes('role="alertdialog"')
+    && settings.includes("nickc_costGemsLine") && settings.includes("nickc_costFreeLine")
+    && ctx.includes("nicknameTaken(clean)") && ctx.includes("upsertCloudProfile(user, next)")
+    && ctx.includes("renameProfileRecord(cur.id, clean, next)")
+    && ctx.includes("fresh.nickname_changes = cur.nickname_changes")
+    && sql.includes("profiles_nickname_lower_unique")
+    && sql.includes("nickname_taken") && sql.includes("nickname change cost not paid")
+    && sql.includes("old_changes >= 1 then 5 else 0"),
+    "dialog cost lines; RPC+index uniqueness; trigger enforces 0/5 gems");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

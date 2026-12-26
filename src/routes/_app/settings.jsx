@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { VerifiedBadge } from "@/components/game/VerifiedNick";
+import { validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({ meta: [{ title: "Settings — TRAP TOWN 10" }] }),
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/_app/settings")({
 });
 
 function SettingsPage() {
-  const { profile, setPref, resetProfile, deleteProfile, detachAccount } = useProfile();
+  const { profile, setPref, resetProfile, deleteProfile, detachAccount, changeNickname } = useProfile();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -33,6 +34,11 @@ function SettingsPage() {
   const signedIn = registered || !!user;
   const accountEmail = profile?.email || user?.email || "";
   const [confirmSignOut, setConfirmSignOut] = useState(null); // null | "out" | "switch"
+  const [nickInput, setNickInput] = useState("");
+  const [nickError, setNickError] = useState("");
+  const [pendingNick, setPendingNick] = useState(null); // validated name awaiting cost confirmation
+  const [busyNick, setBusyNick] = useState(false);
+  const nickCost = nicknameChangeCost(profile);
   const [syncFailed, setSyncFailed] = useState(false);
   const [busySignOut, setBusySignOut] = useState(false);
 
@@ -52,6 +58,47 @@ function SettingsPage() {
       toast.success(t4(lang, "acct_signedOut"));
       if (target === "switch") navigate({ to: "/register", search: { mode: "login" } });
     } finally { setBusySignOut(false); }
+  };
+
+
+  // Nickname change: validate instantly, then a confirm dialog that
+  // shows the exact cost (first change free, then 5 gems) before any
+  // gems move. changeNickname re-checks everything server-side.
+  const nickErrorText = (reason) => t4(lang, {
+    short: "nickc_errShort", long: "nickc_errLong", chars: "nickc_errChars",
+    profanity: "nickc_errProfanity", reserved: "nickc_errReserved",
+    same: "nickc_errSame", taken: "nickc_errTaken", locked: "nickc_errLocked",
+  }[reason] || "nickc_errCloud", { n: nickCost });
+  const submitNick = (e) => {
+    e.preventDefault();
+    if (!profile || busyNick) return;
+    const check = validateNickname(nickInput);
+    if (!check.ok) { setNickError(nickErrorText(check.reason)); return; }
+    if (check.nick === profile.nickname) { setNickError(nickErrorText("same")); return; }
+    if ((profile.gems || 0) < nickCost) {
+      setNickError(t4(lang, "nickc_errFunds", { n: nickCost }));
+      return;
+    }
+    setNickError("");
+    setPendingNick(check.nick);
+  };
+  const doChangeNick = async () => {
+    if (!pendingNick || busyNick) return;
+    setBusyNick(true);
+    try {
+      const res = await changeNickname(pendingNick);
+      if (res.ok) {
+        toast.success(t4(lang, "nickc_success", { name: res.nickname }));
+        setNickInput("");
+        setPendingNick(null);
+        setNickError("");
+      } else {
+        setPendingNick(null);
+        setNickError(res.reason === "funds"
+          ? t4(lang, "nickc_errFunds", { n: res.cost })
+          : nickErrorText(res.reason));
+      }
+    } finally { setBusyNick(false); }
   };
 
   const toggle = async (key) => {
@@ -121,6 +168,81 @@ function SettingsPage() {
           <Mini label={t2(lang, "gems")} value={profile?.gems || 0} />
           <Mini label={t(lang, "bestLevel")} value={profile?.best_level || 0} />
         </div>
+      </div>
+
+      <div className="panel-dark mt-4 p-4">
+        <p className="font-heading text-lg font-extrabold text-white text-outline-sm">{t4(lang, "nickc_title")}</p>
+        <p className="mt-1 text-sm text-white/70">
+          {nickCost === 0
+            ? t4(lang, "nickc_descFree")
+            : t4(lang, "nickc_descCost", { n: nickCost })}
+        </p>
+        <form onSubmit={submitNick} className="mt-3">
+          <label htmlFor="settings-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/75">
+            {t(lang, "nickname")}
+          </label>
+          <input
+            id="settings-nick"
+            value={nickInput}
+            onChange={(e) => { setNickInput(e.target.value); setNickError(""); }}
+            placeholder={profile?.nickname || t(lang, "home_nickPlaceholder")}
+            autoComplete="nickname"
+            aria-invalid={Boolean(nickError)}
+            aria-describedby={nickError ? "settings-nick-error" : undefined}
+            disabled={!profile || busyNick}
+            className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/60 focus:border-emerald-400/60 focus:outline-none disabled:opacity-50"
+          />
+          {nickError && (
+            <p id="settings-nick-error" role="alert" className="mt-2 text-sm font-bold text-rose-300">
+              {nickError}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={!profile || busyNick || !nickInput.trim()}
+            className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-emerald-400 text-sm font-bold uppercase tracking-wider text-[#04121a] active:scale-95 disabled:opacity-50"
+          >
+            {nickCost === 0
+              ? t4(lang, "nickc_buttonFree")
+              : t4(lang, "nickc_buttonCost", { n: nickCost })}
+          </button>
+        </form>
+        {pendingNick && (
+          <div role="alertdialog" aria-label={t4(lang, "nickc_confirmTitle")} className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/[0.08] p-3">
+            <p className="text-sm font-extrabold text-amber-100">{t4(lang, "nickc_confirmTitle")}</p>
+            <p className="mt-1 break-words text-sm font-bold text-white">
+              {t4(lang, "nickc_confirmBody", { old: profile?.nickname || "", new: pendingNick })}
+            </p>
+            <p className="mt-1 text-sm font-bold text-amber-100">
+              {nickCost === 0
+                ? t4(lang, "nickc_costFreeLine")
+                : t4(lang, "nickc_costGemsLine", {
+                  n: nickCost,
+                  balance: profile?.gems || 0,
+                  after: (profile?.gems || 0) - nickCost,
+                })}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                onClick={doChangeNick}
+                disabled={busyNick}
+                autoFocus
+                className="flex h-11 items-center justify-center rounded-xl bg-emerald-400 text-sm font-bold uppercase tracking-wider text-[#04121a] active:scale-95 disabled:opacity-50"
+              >
+                {nickCost === 0
+                  ? t4(lang, "nickc_confirmFree")
+                  : t4(lang, "nickc_confirmCost", { n: nickCost })}
+              </button>
+              <button
+                onClick={() => setPendingNick(null)}
+                disabled={busyNick}
+                className="h-11 rounded-xl border border-white/20 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95 disabled:opacity-50"
+              >
+                {t4(lang, "acct_cancel")}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-3">

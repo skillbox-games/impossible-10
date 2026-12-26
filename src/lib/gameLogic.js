@@ -86,3 +86,88 @@ export function randomGuestNick(rand = Math.random) {
   const name = GUEST_NAMES[Math.floor(rand() * GUEST_NAMES.length) % GUEST_NAMES.length];
   return `${name}${100 + Math.floor(rand() * 9900)}`;
 }
+
+// ---- Nickname change (Settings): first change free, then 5 gems each.
+// The count lives on the profile (nickname_changes) so it persists in
+// localStorage for guests and in the cloud progress JSON for registered
+// players; the DB trigger in supabase-nickname-change-v23.sql enforces
+// the same rule server-side. ----
+export const NICKNAME_CHANGE_COST_GEMS = 5;
+export function nicknameChangeCost(profile) {
+  const changes = Math.floor(Number(profile?.nickname_changes));
+  return Number.isFinite(changes) && changes >= 1 ? NICKNAME_CHANGE_COST_GEMS : 0;
+}
+
+// Staff/impersonation names nobody may rename into (exact token or the
+// whole squashed name, optionally followed by digits: "admin123").
+const RESERVED_NICKS = ["admin", "administrator", "support", "moderator",
+  "mod", "system", "official", "staff", "owner", "root", "superuser",
+  "helpdesk", "verified", "anonymous", "bot", "traptown", "traptown10",
+  "skillbox"];
+// Basic multilingual profanity filter (the game's 10 languages). Token
+// matching avoids Scunthorpe-style false positives ("ClassicFox",
+// "Peacock"); a short list of strong words is also matched squashed so
+// "f.u.c.k" / "xXfuckXx" cannot slip through. Not exhaustive — it is a
+// first line, backed by the unique-name index and reporting.
+const PROFANE_TOKENS = new Set([
+  "fuck", "fucking", "fucker", "shit", "bitch", "cunt", "dick", "cock",
+  "pussy", "whore", "slut", "nigger", "nigga", "faggot", "retard",
+  "porn", "sex", "anal", "rape", "rapist", "pedo", "nazi", "hitler",
+  "זין", "כוס", "חרא", "מניאק", "מנייאק", "שרמוטה", "זונה", "הומו", "מפגר",
+  "كس", "زب", "شرموطة", "قحبة", "منيوك", "خرا",
+  "хуй", "пизда", "блять", "сука", "ебать", "мудак", "говно",
+  "puta", "puto", "mierda", "cono", "joder", "cabron", "maricon",
+  "merda", "caralho", "foda", "viado", "buceta",
+  "pute", "merde", "connard", "salope", "encule",
+  "scheisse", "scheiße", "hurensohn", "fotze", "wichser", "arschloch",
+  "madarchod", "bhenchod", "chutiya", "gandu", "randi", "lund",
+  "चूतिया", "गांडू", "रंडी",
+  "amk", "orospu", "sik", "yarrak",
+]);
+const PROFANE_SQUASHED = ["fuck", "shit", "bitch", "whore", "slut",
+  "pussy", "nigger", "nigga", "faggot", "retard", "porn",
+  "שרמוטה", "מניאק", "בןזונה"];
+
+// Fold case, accents and common leetspeak so "F.U.C.K", "sh1t" and
+// "pütä" compare equal to their plain forms.
+function foldNick(s) {
+  return s.toLowerCase().normalize("NFKD")
+    .replace(/[\u0300-\u036f\u064b-\u0652]/g, "")
+    .replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e")
+    .replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t")
+    .replace(/@/g, "a").replace(/\$/g, "s").replace(/!/g, "i");
+}
+
+/** Validate a proposed nickname for the Settings rename flow.
+ *  Returns { ok, nick, reason } with reason one of
+ *  short | long | chars | reserved | profanity. Uniqueness and the
+ *  gem cost are checked by the caller (local store + server RPC). */
+export function validateNickname(raw) {
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
+  const nick = normalizeNick(trimmed);
+  if ([...trimmed].length > 16) return { ok: false, reason: "long", nick };
+  if ([...nick].length < 2) return { ok: false, reason: "short", nick };
+  // Anything normalizeNick had to strip (angle brackets, quotes,
+  // control/bidi characters) is rejected, not silently cleaned.
+  if (nick !== trimmed.replace(/\s+/g, " ")) return { ok: false, reason: "chars", nick };
+  if (!/^[\p{L}\p{N} _.\-\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+$/u.test(nick)
+      || !/[\p{L}\p{N}]/u.test(nick)) {
+    return { ok: false, reason: "chars", nick };
+  }
+  const folded = foldNick(nick);
+  const tokens = folded.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const squashed = tokens.join("");
+  // Reserved check runs on the unfolded name too: leetspeak folding
+  // would turn "admin123" into "admini2e" and hide the digit suffix.
+  const rawTokens = nick.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const rawSquashed = rawTokens.join("");
+  const reserved = RESERVED_NICKS.some((r) => squashed === r || rawSquashed === r
+    || [...tokens, ...rawTokens].some((tok) => tok === r
+      || new RegExp(`^${r}\\d+$`).test(tok)));
+  if (reserved) return { ok: false, reason: "reserved", nick };
+  if (tokens.some((tok) => PROFANE_TOKENS.has(tok))
+      || PROFANE_SQUASHED.some((w) => squashed.includes(w))) {
+    return { ok: false, reason: "profanity", nick };
+  }
+  return { ok: true, nick };
+}

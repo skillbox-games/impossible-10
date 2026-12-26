@@ -17,6 +17,9 @@ Only 1% beat Level 10.
   Premium packs and rewarded ads are labelled "coming soon" / in-app
   promo until a real payment/ad network is connected; no revenue is claimed.
 - Empty tournament slots fill with clearly labeled BOT opponents.
+- Nickname change in Settings: first change free, then 5 gems each,
+  with validation/profanity filtering and uniqueness checks (server
+  index/RPC for registered names, local store for guests).
 
 ## Tech
 React + Vite + TanStack Router (hash routing), Tailwind, Supabase
@@ -25,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 37 static checks: version sync, odds vs rolls,
+npm run audit   # 41 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks
 npm run lint
 npm run build   # -> dist/, pushed to the gh-pages branch
@@ -37,6 +40,9 @@ SQL setup files: `supabase-setup.sql`, `supabase-social.sql`,
 `supabase-tournaments.sql`, `supabase-security-v16.sql`,
 `supabase-no-duplicate-signup.sql`, `supabase-stats.sql`,
 then `supabase-security-v21.sql` (owner-run; closes challenge/group
-enumeration and tournament score forgery). Do not re-run
+enumeration and tournament score forgery), then
+`supabase-nickname-change-v23.sql` (owner-run; enables Settings
+nickname change for registered players — first change free, then
+5 gems, enforced by the profiles guard trigger). Do not re-run
 `supabase-grants-fix.sql` / `supabase-security-v15.sql` after v16/v21.
 Security notes: `SECURITY.md`.
