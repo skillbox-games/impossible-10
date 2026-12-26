@@ -10,6 +10,13 @@ import { t2 } from "@/lib/i18n2";
 // based, so displayed time always matches real elapsed time), expiry is
 // checked in rAF + a setTimeout backup, and TimerBar paints itself by direct
 // DOM writes (transform scaleX = GPU, no layout, no React re-render).
+// Tap-anywhere intros + fast retries mean a stray second tap can land
+// on the freshly mounted level. Lethal-tap levels ignore input for the
+// first 350ms so that tap can never kill a run the player just started.
+export const MOUNT_GRACE_MS = 350;
+export const inMountGrace = (startRef) =>
+  performance.now() - startRef.current < MOUNT_GRACE_MS;
+
 export function useCountdown(totalMs, onExpire, running = true, resetKey = 0, boost = 0) {
   const cbRef = useRef(onExpire);
   cbRef.current = onExpire;

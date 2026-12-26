@@ -1126,5 +1126,18 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "he-IL->he, unsupported->picker; flags on gate; chase chip x10");
 }
 
+
+// v30: mount grace so a stray intro double-tap cannot kill a fresh level.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const shared = readSrc("components/levels/shared.jsx");
+  const guarded = ["Level2Stroop", "Level5StarCatch", "Level6GreenLight",
+    "Level7OddEmoji", "Level8SecretNumber", "Level10Boss"]
+    .filter((n) => readSrc(`components/levels/${n}.jsx`).includes("inMountGrace(startRef)"));
+  check("v30: mount grace on lethal-tap levels",
+    shared.includes("MOUNT_GRACE_MS = 350") && guarded.length === 6,
+    `350ms grace in ${guarded.join(",")}`);
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

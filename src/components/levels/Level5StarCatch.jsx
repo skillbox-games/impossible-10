@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, inMountGrace, useCountdown } from "./shared";
 import { playTone } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -59,7 +59,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
   }, [caught]);
 
   const tap = (cell) => {
-    if (doneRef.current) return;
+    if (doneRef.current || inMountGrace(startRef)) return;
     const tile = tiles[cell];
     if (!tile) return;
     if (tile.kind === "bomb") {

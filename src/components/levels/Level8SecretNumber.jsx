@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, inMountGrace } from "./shared";
 import { makeSecretRounds, SECRET_ROUNDS } from "@/lib/secretNumber";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -55,7 +55,7 @@ export default function Level8SecretNumber({ rng, onDone, boost, hint, map = 1 }
   }, [hint]); // applyHint reads refs/rounds only, stable for the level
 
   const pick = (value) => {
-    if (doneRef.current || lockRef.current) return;
+    if (doneRef.current || lockRef.current || inMountGrace(startRef)) return;
     if (eliminated?.round === roundIdx && eliminated.value === value) return;
     lockRef.current = true;
     const ok = value === round.secret;

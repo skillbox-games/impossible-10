@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 93 static checks: version sync, odds vs rolls,
+npm run audit   # 94 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,12 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v30 — 2026-12-26
+- Mount grace: lethal-tap levels (2/5/6/7/8 + boss timing) ignore
+  input for the first 350ms, so a stray second tap from the
+  tap-anywhere intro can never kill a run that just started.
+  Audit: 94 checks.
 
 ### v29 — 2026-12-26
 - Language auto-detects from the device on first start (picker only

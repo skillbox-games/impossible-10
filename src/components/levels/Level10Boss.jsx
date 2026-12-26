@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LevelFrame } from "./shared";
+import { LevelFrame, inMountGrace } from "./shared";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -278,7 +278,7 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1 }) {
   }, [s.phase, s.step, s.mode, s.event]);
 
   const tapTiming = (pos) => {
-    if (doneRef.current || s.mode !== "timing") return;
+    if (doneRef.current || s.mode !== "timing" || inMountGrace(startRef)) return;
     if (expired()) return failTime(1);
     const target = plan.timing[s.step];
     if (Math.abs(pos - target.center) > target.width / 2) return fail("bossFailTiming", 1);

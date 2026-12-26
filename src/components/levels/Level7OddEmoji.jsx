@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, inMountGrace } from "./shared";
 import { EMOJI_PAIRS } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -46,7 +46,7 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
   );
 
   const tap = (index) => {
-    if (doneRef.current) return;
+    if (doneRef.current || inMountGrace(startRef)) return;
     if (index !== board.oddIndex) {
       return finish(
         false,

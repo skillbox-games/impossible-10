@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, inMountGrace } from "./shared";
 import { STROOP_COLORS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
@@ -49,6 +49,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1, firstRun = f
   );
 
   const pick = (color) => {
+    if (inMountGrace(startRef)) return;
     if (doneRef.current) return;
     if (color.name === q.ink.name) {
       const next = streak + 1;

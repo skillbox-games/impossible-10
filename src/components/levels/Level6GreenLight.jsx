@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { LevelFrame, TimerBar, inMountGrace, useCountdown } from "./shared";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
@@ -46,7 +46,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
 
   const timer = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green", greenKey);
   const tap = () => {
-    if (doneRef.current) return;
+    if (doneRef.current || inMountGrace(startRef)) return;
     if (phase !== "green") {
       setPhase("early");
       finish(
