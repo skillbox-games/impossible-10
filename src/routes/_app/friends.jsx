@@ -38,6 +38,9 @@ function FriendsPage() {
 
   const enterQueue = async () => {
     if (!profile || queueBusy) return;
+    const lastQ = Number(loadSocial().lastQueueAt || 0);
+    if (Date.now() - lastQ < 30000) { toast.error("Slow down — queue cooldown ⏳"); return; }
+    saveSocial({ lastQueueAt: Date.now() });
     setQueueBusy(true);
     const ok = await spend({ coins: stake });
     if (!ok) { setQueueBusy(false); toast.error("Not enough coins 🪙"); return; }
