@@ -222,6 +222,9 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   };
 
   const handleDone = (success, elapsedMs = 0, failReason = "") => {
+    // Ignore late level callbacks (e.g. Level 1/8 result timeouts) after
+    // the player quit or the run already ended.
+    if (phase !== "play" || savedRef.current) return;
     if (success) {
       playTone(level === 10 ? "win" : "pass", soundOn);
       const newStreak = streak + 1;
