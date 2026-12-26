@@ -89,7 +89,7 @@ export function WelcomeGate() {
 
         {step === "form" && (
           <ul className="mt-4 space-y-2 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] font-medium text-white/85">
-            <li className="flex items-center gap-2.5"><Trophy className="h-4 w-4 shrink-0 text-amber-300" /> Weekly tournament — top 3 win prizes</li>
+            <li className="flex items-center gap-2.5"><Trophy className="h-4 w-4 shrink-0 text-amber-300" /> Tournaments + 1v1 vs real players — win trophies</li>
             <li className="flex items-center gap-2.5"><Percent className="h-4 w-4 shrink-0 text-emerald-300" /> <span><b className="text-emerald-300">10% OFF</b> the shop for 48 hours</span></li>
             <li className="flex items-center gap-2.5"><Save className="h-4 w-4 shrink-0 text-cyan-300" /> Progress saved in the cloud - any device</li>
             <li className="flex items-center gap-2.5"><KeyRound className="h-4 w-4 shrink-0 text-violet-300" /> Sign in with an email link — no password</li>
