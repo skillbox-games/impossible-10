@@ -302,6 +302,17 @@ function HomePage() {
             <Stat emoji="🎮" label={t(lang, "runs")} value={profile.games_played || 0} />
           </div>
 
+          <Link to="/achievements" className="panel-dark mx-auto mt-4 block max-w-md p-3">
+            <span className="flex items-center justify-between text-sm font-black text-white">
+              <span>{t4(lang, "pass_title")}</span>
+              <span className="text-cyan-200">⭐ {t4(lang, "pass_xp", { n: profile.xp || 0 })}</span>
+            </span>
+            <span className="mt-2 block h-3 overflow-hidden rounded-full border border-white/30 bg-black/40">
+              <span className="block h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500 transition-all"
+                style={{ width: Math.min(100, ((profile.xp || 0) / 2000) * 100) + "%" }} />
+            </span>
+          </Link>
+
           <div className="mx-auto mt-4 max-w-md">
             <DailyChallengeCard profile={profile}
               onPlay={() => goPlay({ daily: today?.key || todayKey() })} />
