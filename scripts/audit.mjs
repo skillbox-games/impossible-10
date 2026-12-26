@@ -12,6 +12,7 @@ import {
 import { WHEEL_PRIZES, INVITE_TIERS, MAPS } from "../src/lib/maps.js";
 import { RARITIES, CARDS, PACKS } from "../src/lib/cards.js";
 import { levelPoints, makeRng } from "../src/lib/gameLogic.js";
+import { LEGAL_UI, LEGAL_TRANSLATIONS } from "../src/components/legal/legalTranslations.js";
 
 let failures = 0;
 const check = (name, ok, detail = "") => {
@@ -65,6 +66,16 @@ for (const file of ["i18n.js", "i18n2.js", "i18n3.js", "i18n4.js"]) {
     }
     byLang[s.l] = { map, dup };
   });
+  // i18n.js appends most keys via Object.assign(D.<lang>, {...}) lines —
+  // merge those too, or 356 keys per language escape the parity check.
+  for (const lang of langs) {
+    const line = src.split("\n").find((x) => x.startsWith(`Object.assign(D.${lang},`));
+    if (!line) continue;
+    for (const m of line.matchAll(/(?:^|[\s{,])"?([a-zA-Z][a-zA-Z0-9_]*)"?:\s*"((?:[^"\\]|\\.)*)"/gm)) {
+      if (byLang[lang].map.has(m[1])) byLang[lang].dup.push(m[1]);
+      byLang[lang].map.set(m[1], m[2]);
+    }
+  }
   const en = byLang.en.map;
   const problems = [];
   if (byLang.en.dup.length) problems.push(`en dup=${byLang.en.dup}`);
@@ -125,6 +136,28 @@ const r1 = makeRng("daily-2026-12-26-L5"); const r2 = makeRng("daily-2026-12-26-
 let rngOk = true;
 for (let i = 0; i < 1000; i++) { const v = r1(); if (v !== r2() || v < 0 || v >= 1) rngOk = false; }
 check("seeded rng deterministic", rngOk);
+
+// 6. LEVEL_HOW: exactly 10 how-to lines per language; legal summaries
+// present for every language/page with identical key sets.
+{
+  const src = readFileSync(new URL("../src/lib/i18n.js", import.meta.url), "utf8");
+  const lh = src.slice(src.indexOf("LEVEL_HOW"));
+  const bad = langs.filter((l) => {
+    const m = lh.match(new RegExp(`${l}:\\s*\\[([\\s\\S]*?)\\]`));
+    return !m || (m[1].match(/"/g) || []).length / 2 !== 10;
+  });
+  check("LEVEL_HOW 10 per lang", bad.length === 0, bad.join(",") || "10 langs");
+}
+{
+  const uiKeys = Object.keys(LEGAL_UI.en).sort().join(",");
+  const uiOk = langs.every((l) => LEGAL_UI[l]
+    && Object.keys(LEGAL_UI[l]).sort().join(",") === uiKeys
+    && Object.values(LEGAL_UI[l]).every((v) => typeof v === "string" && v.length > 0));
+  const pages = ["privacy", "terms", "cookies", "deletion", "contact"];
+  const trOk = langs.slice(2).every((l) => LEGAL_TRANSLATIONS[l]
+    && pages.every((p) => LEGAL_TRANSLATIONS[l][p]));
+  check("legal translations parity", uiOk && trOk, "LEGAL_UI x10, summaries x8");
+}
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
