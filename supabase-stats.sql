@@ -6,6 +6,7 @@ create table if not exists public.page_views (
   created_at timestamptz not null default now()
 );
 alter table public.page_views enable row level security;
+grant insert on public.page_views to anon, authenticated;
 drop policy if exists "anyone can record a visit" on public.page_views;
 create policy "anyone can record a visit" on public.page_views
   for insert to anon, authenticated with check (true);
@@ -14,7 +15,7 @@ create policy "anyone can record a visit" on public.page_views
 create or replace function public.get_game_stats()
 returns table (registered_players bigint, total_visits bigint)
 language sql security definer set search_path = public as $$
-  select (select count(*) from public.profiles),
+  select (select count(*) from auth.users),
          (select count(*) from public.page_views);
 $$;
 revoke all on function public.get_game_stats() from public, anon, authenticated;

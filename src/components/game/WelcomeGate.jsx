@@ -65,7 +65,7 @@ export function WelcomeGate() {
         const full = { ...(base || {}), nickname: cleanNick, email: cleanEmail, user_id: r.user.id, registered: true, marketing_opt_in: optIn,
           shop_discount_until: base?.shop_discount_until || new Date(Date.now() + DISCOUNT_MS).toISOString() };
         await restoreAccount(full);
-        upsertCloudProfile(r.user, full).catch(() => {});
+        upsertCloudProfile(r.user, full).catch((e) => console.error("cloud profile create failed", e));
         toast.success(t(lang, "wg_youreIn"));
       }
       close();

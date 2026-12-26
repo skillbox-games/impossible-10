@@ -25,8 +25,12 @@ export function AppShell({ children }) {
   useEffect(() => {
     try {
       if (window.sessionStorage.getItem("tt10_visit")) return;
-      window.sessionStorage.setItem("tt10_visit", "1");
-      supabase.from("page_views").insert({}).then(() => {}, () => {});
+      // Only mark counted on success — supabase-js resolves with {error}
+      // instead of rejecting, so a failed insert must not block retry.
+      supabase.from("page_views").insert({}).then(({ error }) => {
+        if (error) { console.error("visit count failed", error); return; }
+        try { window.sessionStorage.setItem("tt10_visit", "1"); } catch { /* ignore */ }
+      }, (e) => console.error("visit count failed", e));
     } catch { /* ignore */ }
   }, []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -101,7 +105,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">{t2(lang, "deleteAccount")}</Link>
             <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
           </div>
-          <p>TRAP TOWN 10 · v14.0 · skillbox@muse.ai</p>
+          <p>TRAP TOWN 10 · v14.1 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />

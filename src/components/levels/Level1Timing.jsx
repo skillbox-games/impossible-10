@@ -13,15 +13,33 @@ export default function Level1Timing({ onDone, map = 1 }) {
   const TOLERANCE = Math.max(50, 150 - (map - 1) * 12);
   const [phase, setPhase] = useState("idle");
   const [result, setResult] = useState(null); // {el, diff, pass}
+  const [timerVisible, setTimerVisible] = useState(true);
   const startRef = useRef(0);
   const doneRef = useRef(false);
   const timeoutRef = useRef(0);
-  useEffect(() => () => window.clearTimeout(timeoutRef.current), []);
+  const hideTimeoutRef = useRef(0);
+  const rafRef = useRef(0);
+  const timerRef = useRef(null);
+  useEffect(() => () => {
+    window.clearTimeout(timeoutRef.current);
+    window.clearTimeout(hideTimeoutRef.current);
+    cancelAnimationFrame(rafRef.current);
+  }, []);
 
-  // v14: NO visible timer at all — player must feel the seconds.
+  // v14.1: timer is visible for the first 2 seconds (painted via rAF direct
+  // DOM writes, no setState per frame), then hides to ? ? ? — the player
+  // feels the remaining seconds to the target.
   const begin = () => {
     setPhase("running");
+    setTimerVisible(true);
     startRef.current = performance.now();
+    const paint = () => {
+      const el = performance.now() - startRef.current;
+      if (timerRef.current) timerRef.current.textContent = (Math.min(el, 2000) / 1000).toFixed(2);
+      if (el < 2000 && !doneRef.current) rafRef.current = requestAnimationFrame(paint);
+    };
+    rafRef.current = requestAnimationFrame(paint);
+    hideTimeoutRef.current = window.setTimeout(() => setTimerVisible(false), 2000);
     timeoutRef.current = window.setTimeout(() => { if (!doneRef.current) tapRef.current?.(true); }, TARGET + 1500);
   };
   const tapRef = useRef(null);
@@ -31,6 +49,8 @@ export default function Level1Timing({ onDone, map = 1 }) {
     if (phase !== "running" || doneRef.current) return;
     doneRef.current = true;
     window.clearTimeout(timeoutRef.current);
+    window.clearTimeout(hideTimeoutRef.current);
+    cancelAnimationFrame(rafRef.current);
     const el = performance.now() - startRef.current;
     const diff = el - TARGET;
     const pass = Math.abs(diff) <= TOLERANCE;
@@ -65,7 +85,10 @@ export default function Level1Timing({ onDone, map = 1 }) {
               {(TARGET / 1000).toFixed(2)}
             </p>
           )}
-          {phase === "running" && (
+          {phase === "running" && timerVisible && (
+            <p ref={timerRef} className="font-mono text-[clamp(2.6rem,9dvh,3.6rem)] leading-none text-white tabular-nums" aria-hidden="true">0.00</p>
+          )}
+          {phase === "running" && !timerVisible && (
             <p className="animate-pulse font-mono text-[clamp(2.6rem,9dvh,3.6rem)] leading-none text-white/30" aria-hidden="true">? ? ?</p>
           )}
           {phase === "result" && result && (

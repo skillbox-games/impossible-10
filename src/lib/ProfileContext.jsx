@@ -130,7 +130,13 @@ export function ProfileProvider({ children }) {
           upsertCloudProfile(user, restored).catch(()=>{});
           return;
         }
-      } catch (e) { console.error("cloud profile load failed", e); cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
+      } catch (e) {
+        console.error("cloud profile load failed", e);
+        // A fetch failure must not block first-time profile creation
+        // forever (that left registered players with no profile row):
+        // with a pending registration, fall through and try the upsert.
+        if (!loadPendingRegistration()) { cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
+      }
       const pending = loadPendingRegistration();
       let cur = ref.current;
       if (!cur && pending?.nickname) {
