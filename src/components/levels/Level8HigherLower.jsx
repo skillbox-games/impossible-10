@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 // Every guess tells you HIGHER or LOWER, so halving the range always wins.
 export default function Level8HigherLower({ rng, onDone, map = 1 }) {
   const MAX = 50 + map * 25; // map1: 1-75 … map10: 1-300
-  const GUESSES = Math.max(6, 9 - Math.floor(map / 3)); // 9 → 6
+  const GUESSES = Math.ceil(Math.log2(MAX)) + (map >= 7 ? 0 : 1); // always winnable with middle guesses
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [secret] = useState(() => 1 + Math.floor(rng() * MAX));
