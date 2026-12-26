@@ -4,9 +4,14 @@
 // and missing translation keys in any of the 10 languages.
 import { readFileSync } from "node:fs";
 import { APP_VERSION } from "../src/lib/version.js";
-import { CHEST_ODDS, rollChest } from "../src/lib/economy.js";
-import { WHEEL_PRIZES } from "../src/lib/maps.js";
-import { RARITIES } from "../src/lib/cards.js";
+import {
+  CHEST_ODDS, rollChest, MISSIONS, ACHIEVEMENTS, POWER_UPS, SKINS, FRAMES,
+  EFFECTS, MAX_HEART_UPGRADES, PREMIUM_PACKS, STREAK_MILESTONES, dailyQuests,
+  DAILY_REWARDS,
+} from "../src/lib/economy.js";
+import { WHEEL_PRIZES, INVITE_TIERS, MAPS } from "../src/lib/maps.js";
+import { RARITIES, CARDS, PACKS } from "../src/lib/cards.js";
+import { levelPoints, makeRng } from "../src/lib/gameLogic.js";
 
 let failures = 0;
 const check = (name, ok, detail = "") => {
@@ -42,23 +47,84 @@ check("chest roll ≈ displayed",
   Math.abs(pct("cosmetic") - cosmeticShown) < 1.5,
   `coins ${pct("coins").toFixed(1)} powerup ${pct("powerup").toFixed(1)} gems ${pct("gems").toFixed(1)} cosmetic ${pct("cosmetic").toFixed(1)}`);
 
-// 4. i18n4 key parity across all 10 languages
-const src = readFileSync(new URL("../src/lib/i18n4.js", import.meta.url), "utf8");
+// 4. i18n key + {placeholder} parity across all 10 languages, all files.
+// A missing key silently falls back to English; a dropped {n} silently
+// eats a number — both must fail the audit, not ship.
 const langs = ["en", "he", "ar", "ru", "es", "pt", "fr", "de", "hi", "tr"];
-const keysByLang = {};
-for (const lang of langs) {
-  const start = src.indexOf(`  ${lang}: {`);
-  const end = src.indexOf("\n  },", start);
-  const block = src.slice(start, end);
-  keysByLang[lang] = new Set([...block.matchAll(/(?:^|[\s{,])([a-z][a-zA-Z0-9_]*):\s*"/gm)].map((m) => m[1]));
+for (const file of ["i18n.js", "i18n2.js", "i18n3.js", "i18n4.js"]) {
+  const src = readFileSync(new URL(`../src/lib/${file}`, import.meta.url), "utf8");
+  const starts = langs.map((l) => ({ l, i: src.search(new RegExp(`(^|\\n)\\s*${l}:\\s*\\{`)) }));
+  const byLang = {};
+  starts.forEach((s, idx) => {
+    let end = idx + 1 < starts.length ? starts[idx + 1].i : src.length;
+    if (idx === starts.length - 1) { const c = src.indexOf("\n};", s.i); if (c > 0) end = c; }
+    const map = new Map(); const dup = [];
+    for (const m of src.slice(s.i, end).matchAll(/(?:^|[\s{,])"?([a-zA-Z][a-zA-Z0-9_]*)"?:\s*"((?:[^"\\]|\\.)*)"/gm)) {
+      if (map.has(m[1])) dup.push(m[1]);
+      map.set(m[1], m[2]);
+    }
+    byLang[s.l] = { map, dup };
+  });
+  const en = byLang.en.map;
+  const problems = [];
+  if (byLang.en.dup.length) problems.push(`en dup=${byLang.en.dup}`);
+  for (const lang of langs.slice(1)) {
+    const { map, dup } = byLang[lang];
+    const missing = [...en.keys()].filter((k) => !map.has(k));
+    const extra = [...map.keys()].filter((k) => !en.has(k));
+    const ph = (v) => [...v.matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort().join(",");
+    const phBad = [...en].filter(([k, v]) => map.has(k) && ph(v) !== ph(map.get(k))).map(([k]) => k);
+    if (missing.length) problems.push(`${lang} missing=${missing.slice(0, 5)}`);
+    if (extra.length) problems.push(`${lang} extra=${extra.slice(0, 5)}`);
+    if (dup.length) problems.push(`${lang} dup=${dup.slice(0, 5)}`);
+    if (phBad.length) problems.push(`${lang} placeholders=${phBad.slice(0, 5)}`);
+  }
+  check(`${file} parity`, problems.length === 0,
+    problems.length ? problems.join("; ") : `${en.size} keys x 10 langs`);
 }
-const enKeys = keysByLang.en;
-for (const lang of langs.slice(1)) {
-  const missing = [...enKeys].filter((k) => !keysByLang[lang].has(k));
-  const extra = [...keysByLang[lang]].filter((k) => !enKeys.has(k));
-  check(`i18n4 ${lang} parity`, missing.length === 0 && extra.length === 0,
-    missing.length || extra.length ? `missing=${missing} extra=${extra}` : `${enKeys.size} keys`);
+
+// 5. Catalogue integrity: unique ids, sane rewards, displayed = actual.
+const dupIds = (xs) => xs.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
+const catalogues = {
+  missions: MISSIONS, achievements: ACHIEVEMENTS, cards: CARDS, packs: PACKS,
+  shop: [...POWER_UPS, ...SKINS, ...FRAMES, ...EFFECTS, ...MAX_HEART_UPGRADES],
+};
+for (const [name, xs] of Object.entries(catalogues)) {
+  check(`${name} ids unique`, dupIds(xs).length === 0, `${xs.length} entries`);
 }
+check("maps 1..10", MAPS.length === 10 && MAPS.every((m, i) => m.n === i + 1));
+check("daily rewards 7 days", DAILY_REWARDS.length === 7
+  && DAILY_REWARDS.every((r, i) => r.day === i + 1 && r.coins > 0));
+check("streak milestones ascending",
+  STREAK_MILESTONES.every((m, i) => i === 0 || m.at > STREAK_MILESTONES[i - 1].at));
+check("invite tiers 10 ascending", INVITE_TIERS.length === 10
+  && INVITE_TIERS.every((v, i) => i === 0 || v > INVITE_TIERS[i - 1]));
+// Premium perks text must match the coins/gems fields it sells.
+check("premium perks match fields", PREMIUM_PACKS.every((p) =>
+  (!p.coins || p.perks.some((x) => x.includes(p.coins.toLocaleString("en-US"))))
+  && (!p.gems || p.perks.some((x) => x.includes(String(p.gems))))));
+// Daily quests: deterministic per date, always 3 distinct quests.
+let questsOk = true;
+for (let d = 1; d <= 28; d++) {
+  const key = `2027-02-${String(d).padStart(2, "0")}`;
+  const a = dailyQuests(key); const b = dailyQuests(key);
+  if (a.length !== 3 || new Set(a.map((q) => q.id)).size !== 3
+    || a.some((q, i) => q.id !== b[i].id)) questsOk = false;
+}
+check("daily quests deterministic x3", questsOk);
+// Scoring bounds: a perfect 10-level run stays under the 20,000 cap used
+// for challenges/leaderboards; slower never scores more.
+let maxRun = 0;
+for (let l = 1; l <= 10; l++) maxRun += levelPoints(l, 0, l);
+check("max run score < 20000", maxRun < 20000, `max=${maxRun}`);
+check("levelPoints monotonic in speed",
+  levelPoints(5, 0, 1) >= levelPoints(5, 6000, 1)
+  && levelPoints(5, 6000, 1) >= levelPoints(5, 999999, 1));
+// Seeded RNG (daily challenge fairness): same seed, same stream, in [0,1).
+const r1 = makeRng("daily-2026-12-26-L5"); const r2 = makeRng("daily-2026-12-26-L5");
+let rngOk = true;
+for (let i = 0; i < 1000; i++) { const v = r1(); if (v !== r2() || v < 0 || v >= 1) rngOk = false; }
+check("seeded rng deterministic", rngOk);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

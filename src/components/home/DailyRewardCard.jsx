@@ -10,13 +10,15 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
   const streak = profile?.daily_streak || 0;
   const today = todayKey();
   const claimedToday = last === today;
-  const yesterday = todayKey(new Date(Date.now() - 86400000));
-  const twoDaysAgo = todayKey(new Date(Date.now() - 2 * 86400000));
-  // A streak freeze saves a streak missed by exactly one day — the card
-  // must promise the same day claimDaily will actually pay.
-  const freezeSaves = !claimedToday && last === twoDaysAgo && streak > 0
-    && (profile?.streak_freezes || 0) > 0;
-  const alive = last === today || last === yesterday || freezeSaves;
+  // Calendar-day gap (not 24h arithmetic, which skips/repeats a date
+  // around DST transitions). One freeze per missed day saves the streak
+  // — the card must promise the same day claimDaily will actually pay.
+  const gap = last
+    ? Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86400000)
+    : Infinity;
+  const freezeSaves = !claimedToday && gap > 1 && streak > 0
+    && (profile?.streak_freezes || 0) >= gap - 1;
+  const alive = gap === 0 || gap === 1 || freezeSaves;
   const shownStreak = alive ? streak : 0;
   const day = claimedToday
     ? ((streak - 1) % 7) + 1

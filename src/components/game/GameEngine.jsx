@@ -422,6 +422,12 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
     savedRef.current = false;
     rewardedRef.current = false;
+    // Per-run card effects (shields / phoenix revive / free skip) must be
+    // restored for the new run — they were only seeded once on mount, so
+    // PLAY AGAIN used to silently strip them.
+    cardShields.current = fx.shields;
+    cardRevives.current = fx.revive;
+    freeSkips.current = fx.freeSkips;
     setLevel(1);
     setLives(maxHearts);
     setScore(0);

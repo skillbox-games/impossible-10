@@ -380,9 +380,18 @@ export function ProfileProvider({ children }) {
   );
 
   const equip = useCallback(
-    (item) => {
+    (rawItem) => {
       const cur = ref.current;
-      if (!cur) return;
+      if (!cur) return null;
+      // Canonicalize like buyItem and require ownership (or starter):
+      // never equip a cosmetic the player does not own.
+      const item = SHOP_INDEX[rawItem?.id];
+      if (!item) return null;
+      const owned = item.starter
+        || (item.kind === "skin" && (cur.owned_skins || []).includes(item.id))
+        || (item.kind === "frame" && (cur.owned_frames || []).includes(item.id))
+        || (item.kind === "effect" && (cur.owned_effects || []).includes(item.id));
+      if (!owned) return null;
       if (item.kind === "skin") return patch({ equipped_skin: item.id });
       if (item.kind === "frame") return patch({ equipped_frame: item.id });
       if (item.kind === "effect") return patch({ equipped_effect: item.id });
@@ -423,15 +432,23 @@ export function ProfileProvider({ children }) {
     if (cur.last_daily_claim === today) return { ok: false, reason: "claimed" };
 
     const gap = daysBetween(cur.last_daily_claim, today);
+    // Last claim in the future (clock moved backwards): refuse, so the
+    // daily reward cannot be re-claimed by toggling the device date.
+    if (cur.last_daily_claim && gap < 0) return { ok: false, reason: "claimed" };
     const freezes = cur.streak_freezes || 0;
     const hadStreak = (cur.daily_streak || 0) > 0;
     let streak = 1;
     let usedFreeze = false;
+    let freezesUsed = 0;
 
     if (gap === 1) streak = (cur.daily_streak || 0) + 1;
-    else if (gap === 2 && hadStreak && freezes > 0) {
+    else if (gap > 1 && hadStreak && freezes >= gap - 1) {
+      // One freeze per missed day: a player holding 3 freezes who missed
+      // 3 days keeps the streak (previously only exactly 1 missed day
+      // was saved and the extra freezes were wasted).
       streak = (cur.daily_streak || 0) + 1;
       usedFreeze = true;
+      freezesUsed = gap - 1;
     }
 
     const day = ((streak - 1) % 7) + 1;
@@ -450,7 +467,7 @@ export function ProfileProvider({ children }) {
       patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gems;
     }
     if (reward.freeze) patchObj.streak_freezes = freezes + reward.freeze;
-    if (usedFreeze) patchObj.streak_freezes = Math.max(0, (patchObj.streak_freezes ?? freezes) - 1);
+    if (usedFreeze) patchObj.streak_freezes = Math.max(0, (patchObj.streak_freezes ?? freezes) - freezesUsed);
     const merged = await patch(patchObj);
     await syncAchievementsNow(merged);
     return { ok: true, reward, day, usedFreeze, streak, milestone };
@@ -530,8 +547,10 @@ export function ProfileProvider({ children }) {
       }
 
       let dailyBonus = 0;
-      if (run.mode === "daily" && !alreadyRewarded) {
-        patchObj.daily_runs_total = (cur.daily_runs_total || 0) + 1;
+      if (run.mode === "daily") {
+        // Today's best must also reflect a revived segment's final score
+        // (alreadyRewarded) — only the +100 bonus and run count are gated.
+        if (!alreadyRewarded) patchObj.daily_runs_total = (cur.daily_runs_total || 0) + 1;
         const prevBest = cur.daily_best_date === todayKey() ? cur.daily_best_score || 0 : 0;
         if ((run.score || 0) >= prevBest) {
           patchObj.daily_best_date = todayKey();
@@ -539,7 +558,7 @@ export function ProfileProvider({ children }) {
           patchObj.daily_best_level = run.level || 0;
           patchObj.daily_best_won = Boolean(run.won);
         }
-        if (cur.daily_run_date !== todayKey()) {
+        if (!alreadyRewarded && cur.daily_run_date !== todayKey()) {
           patchObj.daily_run_date = todayKey();
           dailyBonus = 100;
           patchObj.coins = (patchObj.coins || cur.coins || 0) + dailyBonus;
