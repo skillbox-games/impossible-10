@@ -19,7 +19,8 @@ import { RaffleBanner } from "@/components/home/RaffleBanner";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
-import { todayKey } from "@/lib/gameLogic";
+import { resetCountdown, todayKey } from "@/lib/gameLogic";
+import { safeLocalGet } from "@/lib/storage";
 import { useBeginRun } from "@/lib/useBeginRun";
 import { isRegistered } from "@/lib/discount";
 import { TROPHY_ROAD, fetchQueue, leagueFor, tournamentDefs } from "@/lib/tournaments";
@@ -56,6 +57,7 @@ function HomePage() {
   // catch + toast + guest fallback live in useBeginRun).
   const { begin, beginDaily, ensureProfile, busy } = useBeginRun({ nick, setNick });
   const [today, setToday] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
   const [wheel, setWheel] = useState(false);
   const [invite, setInvite] = useState(false);
   const [ad, setAd] = useState(false);
@@ -68,8 +70,15 @@ function HomePage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    setNick(window.localStorage.getItem(NICK_KEY) || "");
+    setNick(safeLocalGet(NICK_KEY));
     setToday({ key: todayKey() });
+    // Keep the tomorrow/reset countdown (and the date itself) honest
+    // while home stays open across midnight.
+    const id = window.setInterval(() => {
+      setNow(Date.now());
+      setToday((prev) => (prev?.key === todayKey() ? prev : { key: todayKey() }));
+    }, 30000);
+    return () => window.clearInterval(id);
   }, []);
 
   const goPlay = (search) => navigate({ to: "/play", search });
@@ -344,15 +353,14 @@ function HomePage() {
       </div>
 
       {profile && today && (profile.last_daily_claim === today.key || !dailyReady) && (() => {
-        const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
-        const hoursLeft = Math.max(1, Math.ceil((midnight.getTime() - Date.now()) / 3600000));
+        const { h: hoursLeft, m: minsLeft } = resetCountdown(now);
         const nextReward = DAILY_REWARDS[(profile.daily_streak || 0) % 7];
         return (
           <section className="mx-auto mt-3 max-w-md rounded-3xl border-2 border-amber-300/70 bg-indigo-950/70 px-4 py-3 text-center" aria-label={t4(lang, "home_tomorrowTitle")}>
             <p className="font-heading text-base font-extrabold text-amber-300">{t4(lang, "home_tomorrowTitle")}</p>
             <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-sm font-black text-white">
               {profile.last_daily_claim === today.key && <span>{t4(lang, "home_tomorrowReward", { n: nextReward.coins })}</span>}
-              <span>{t4(lang, "home_tomorrowDaily", { h: hoursLeft })}</span>
+              <span>{t4(lang, "home_tomorrowDaily", { h: hoursLeft, m: minsLeft })}</span>
               {(profile.daily_streak || 0) > 0 && <span>{t4(lang, "home_streakRisk", { n: profile.daily_streak })}</span>}
             </p>
           </section>

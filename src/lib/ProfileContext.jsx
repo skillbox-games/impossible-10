@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
-import { normalizeNick, todayKey, validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
+import { normalizeNick, resetCountdown, todayKey, validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
 import { BOT_BONUS, BOT_BONUS_DAILY_CAP, BOSS_GEMS_FIRST, BOSS_GEMS_REPEAT, DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, retentionStrip, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
@@ -663,11 +663,10 @@ export function ProfileProvider({ children }) {
       if (claimRes?.ok) {
         dailyClaim = claimRes;
         newAch = [...newAch, ...(claimRes.unlocked || [])];
-        const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
-        const hoursLeft = Math.max(1, Math.ceil((midnight.getTime() - Date.now()) / 3600000));
+        const { h, m } = resetCountdown();
         toast.success(t4(getLang() || "en", "streak_claimedTomorrow", {
           n: claimRes.streak, coins: claimRes.coins,
-          tomorrow: claimRes.tomorrow?.coins || 0, h: hoursLeft,
+          tomorrow: claimRes.tomorrow?.coins || 0, h, m,
         }));
       }
       // Claim strip: newly-claimable quest/mission/pass tier from this

@@ -48,7 +48,7 @@ export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
         <button onClick={native} disabled={busy} className="btn-3d btn-green mt-4 h-14 w-full text-2xl">📤 {s[1]}</button>
         <div className="mt-3 grid grid-cols-3 gap-2" dir="ltr">
           {shareLinks(text, url).map((l) => (
-            <a key={l.id} href={l.href} target="_blank" rel="noreferrer"
+            <a key={l.id} href={l.href} target="_blank" rel="noopener noreferrer"
               className="flex flex-col items-center gap-1 rounded-2xl border-[3px] border-indigo-100 bg-white py-3 text-sm font-extrabold text-indigo-950 active:scale-95">
               <span className="text-2xl">{l.emoji}</span>{l.label}
             </a>

@@ -40,6 +40,16 @@ export function todayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+/** Time until local midnight as {h, m}, rounded UP to the next minute
+ *  so "5 minutes left" never displays as 0h 0m / a bare "1h". Local
+ *  setHours keeps it correct across DST transitions. */
+export function resetCountdown(now = Date.now()) {
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const totalMinutes = Math.max(1, Math.ceil((midnight.getTime() - now) / 60000));
+  return { h: Math.floor(totalMinutes / 60), m: totalMinutes % 60, totalMinutes };
+}
+
 export function prettyDate(date = new Date()) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }

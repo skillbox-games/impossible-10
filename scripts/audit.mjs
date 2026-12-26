@@ -11,7 +11,7 @@ import {
 } from "../src/lib/economy.js";
 import { WHEEL_PRIZES, INVITE_TIERS, MAPS } from "../src/lib/maps.js";
 import { RARITIES, CARDS, PACKS } from "../src/lib/cards.js";
-import { levelPoints, makeRng, normalizeNick, randomGuestNick } from "../src/lib/gameLogic.js";
+import { levelPoints, makeRng, normalizeNick, randomGuestNick, resetCountdown } from "../src/lib/gameLogic.js";
 import { LEGAL_UI, LEGAL_TRANSLATIONS } from "../src/components/legal/legalTranslations.js";
 import { isoWeekKey, nextMondayReset } from "../src/lib/week.js";
 import {
@@ -1368,6 +1368,47 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && pwa.includes("imp10_pwa_eligible") && pwa.includes("!eligible && !flagged")
     && home.includes("<InstallPrompt eligible=") && home.includes("beat_banner"),
     "recordRun auto-claims, EndScreen strip/verdict/tomorrow, install gated");
+}
+
+// v41: truthful beat banner, strict daily dates, minute-precise live
+// countdowns, storage-safe renders, keyboard one-more-run.
+{
+  const { validDateKey, parseBeatTarget: parseBeat41 } =
+    await import("../src/lib/share.js");
+  check("v41 strict daily date (no Feb-31 rollover)",
+    validDateKey("2026-12-26") === "2026-12-26"
+    && validDateKey("2024-02-29") === "2024-02-29"
+    && validDateKey("2026-02-29") === "" && validDateKey("2026-02-31") === ""
+    && validDateKey("2026-13-01") === "" && validDateKey("1999-01-01") === ""
+    && parseBeat41("?beat=100&lvl=3&daily=2026-02-31", "").daily === "",
+    "leap day ok, impossible dates rejected");
+  const at = (h, m, sec = 0) => new Date(2026, 11, 26, h, m, sec).getTime();
+  const c1 = resetCountdown(at(23, 55, 30));
+  const c2 = resetCountdown(at(0, 0, 0));
+  const c3 = resetCountdown(at(12, 0, 0));
+  check("v41 reset countdown minute precision",
+    c1.h === 0 && c1.m === 5 && c2.totalMinutes === 1440
+    && c3.h === 12 && c3.m === 0,
+    `23:55:30 -> ${c1.h}h ${c1.m}m, noon -> ${c3.h}h ${c3.m}m`);
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const i18n4 = readSrc("lib/i18n4.js");
+  const banners = [...i18n4.matchAll(/beat_banner: "([^"]*)"/g)].map((x) => x[1]);
+  check("v41 beat banner makes no false 250-coin promise",
+    banners.length === 10 && banners.every((b) => !b.includes("250"))
+    && (i18n4.match(/end_retryKey:/g) || []).length === 10,
+    "250 is the invite gift, not a duel prize; retry hint x10");
+  const end = readSrc("components/game/EndScreen.jsx");
+  const home = readSrc("routes/_app/index.jsx");
+  const play = readSrc("routes/play.jsx");
+  const sheet = readSrc("components/game/ShareSheet.jsx");
+  check("v41 storage-safe + keyboard retry + noopener",
+    !end.includes("sessionStorage.getItem") && end.includes("safeSessionGet")
+    && !home.includes("window.localStorage.getItem")
+    && !play.includes("window.localStorage.getItem")
+    && end.includes('e.key === "r"') && end.includes("sheet || cardOpen || videoOpen")
+    && end.includes("resetCountdown(now)") && home.includes("resetCountdown(now)")
+    && sheet.includes('rel="noopener noreferrer"'),
+    "blocked storage cannot crash result/home/play; R retries, modals guard");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

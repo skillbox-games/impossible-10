@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Crown,
@@ -17,7 +17,8 @@ import { RewardedHeartModal } from "@/components/game/RewardedHeartModal";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
 import { Mascot } from "@/components/game/Mascot";
 import { RANKS, rankFor } from "@/lib/gameData";
-import { todayKey } from "@/lib/gameLogic";
+import { resetCountdown, todayKey } from "@/lib/gameLogic";
+import { safeSessionGet } from "@/lib/storage";
 import { rewardedRemaining } from "@/lib/rewardedAds";
 import { emojiGrid, formatDuration, inviteUrl, resultShareText } from "@/lib/share";
 import { ShareSheet } from "@/components/game/ShareSheet";
@@ -99,9 +100,34 @@ export function EndScreen({
     if (score === beatTarget.score && level >= beatTarget.level) return { won: false, text: t4(lang, "end_beatTie", { name }) };
     return { won: false, text: t4(lang, "end_beatLost", { name, n: (beatTarget.score - score + 1).toLocaleString("en-US") }) };
   })() : null;
-  const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
-  const hoursLeft = Math.max(1, Math.ceil((midnight.getTime() - Date.now()) / 3600000));
+  // Live reset countdown (minute precision, ticks while the player
+  // lingers on the result screen instead of freezing at render time).
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+  const { h: hoursLeft, m: minsLeft } = resetCountdown(now);
   const tomorrowReward = DAILY_REWARDS[(profile?.daily_streak || 0) % 7];
+  const competitive = safeSessionGet("imp10_competitive") === "1";
+  // One-more-run from the keyboard: R / Enter retries instantly, unless
+  // a sheet/modal is open or the player is typing / using a shortcut.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (busy || sheet || cardOpen || videoOpen) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT"
+        || e.target?.isContentEditable) return;
+      if (e.key === "Enter" && (tag === "BUTTON" || tag === "A")) return;
+      if (e.key === "r" || e.key === "R" || e.key === "Enter") {
+        e.preventDefault();
+        onPlayAgain?.();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy, sheet, cardOpen, videoOpen, onPlayAgain]);
 
   return (
     <div
@@ -161,7 +187,7 @@ export function EndScreen({
 
           {!newBest && prevBestScore > 0 && score > 0 && (
             <div className="mt-3">
-              <div className="h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.min(100, Math.round((score / prevBestScore) * 100))} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={t2(lang, "pctOfBest", { n: Math.round((score / prevBestScore) * 100) })} aria-valuenow={Math.min(100, Math.round((score / prevBestScore) * 100))} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400" style={{ width: `${Math.min(100, (score / prevBestScore) * 100)}%` }} />
               </div>
               <p className="mt-1 text-center text-xs font-bold text-white/75">{t2(lang, "pctOfBest", { n: Math.round((score / prevBestScore) * 100) })}</p>
@@ -194,7 +220,7 @@ export function EndScreen({
           </p>
         )}
 
-        {!won && !(typeof sessionStorage!=="undefined" && sessionStorage.getItem("imp10_competitive")==="1") && (
+        {!won && !competitive && (
           <div className="mt-3">
             <ResultStats
               level={level}
@@ -262,7 +288,7 @@ export function EndScreen({
                       ? t4(lang, "strip_oneRun", { name: stripName, coins: strip.coins })
                       : t4(lang, "strip_near", { name: stripName, progress: Math.min(strip.progress, strip.target).toLocaleString("en-US"), target: strip.target.toLocaleString("en-US"), coins: strip.coins }) + (strip.gems ? ` +${strip.gems} 💎` : "")}
                   </p>
-                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar"
+                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={stripName}
                     aria-valuenow={Math.min(100, Math.round((strip.progress / strip.target) * 100))} aria-valuemin={0} aria-valuemax={100}>
                     <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
                       style={{ width: `${Math.min(100, (strip.progress / strip.target) * 100)}%` }} />
@@ -276,7 +302,7 @@ export function EndScreen({
             {won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult")}
           </NeonButton>
 
-          {!won && !(typeof sessionStorage!=="undefined" && sessionStorage.getItem("imp10_competitive")==="1") && (
+          {!won && !competitive && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left">
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/70">
                 {t3(lang, "optionalRevives")}
@@ -330,9 +356,9 @@ export function EndScreen({
 
         <p className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/[0.08] px-3 py-2.5 text-sm font-black text-amber-200">
           {rewards?.dailyClaim
-            ? t4(lang, "streak_claimedTomorrow", { n: rewards.dailyClaim.streak, coins: rewards.dailyClaim.coins, tomorrow: rewards.dailyClaim.tomorrow?.coins || tomorrowReward.coins, h: hoursLeft })
+            ? t4(lang, "streak_claimedTomorrow", { n: rewards.dailyClaim.streak, coins: rewards.dailyClaim.coins, tomorrow: rewards.dailyClaim.tomorrow?.coins || tomorrowReward.coins, h: hoursLeft, m: minsLeft })
             : profile?.last_daily_claim === todayKey() && (profile?.daily_streak || 0) > 0
-              ? t4(lang, "streak_tomorrowOnly", { n: profile.daily_streak, tomorrow: tomorrowReward.coins, h: hoursLeft })
+              ? t4(lang, "streak_tomorrowOnly", { n: profile.daily_streak, tomorrow: tomorrowReward.coins, h: hoursLeft, m: minsLeft })
               : (profile?.daily_streak || 0) > 0
                 ? t4(lang, "end_keepStreak", { n: profile.daily_streak })
                 : t4(lang, "end_tomorrow")}
@@ -366,6 +392,9 @@ export function EndScreen({
             <Share2 className="h-6 w-6" />
           </button>
         </div>
+        <p className="mt-1.5 hidden text-center text-[11px] font-bold text-white/60 [@media(hover:hover)_and_(pointer:fine)]:block">
+          {t4(lang, "end_retryKey")}
+        </p>
       </div>
       <ShareSheet open={sheet} onClose={() => setSheet(false)} text={shareText} url={inviteUrl(profile?.nickname || "", { score, level, daily: isDaily ? dateKey : "" })} />
       <ShareCard

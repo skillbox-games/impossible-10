@@ -89,8 +89,17 @@ export async function shareResult(text, title = GAME_TITLE) {
   return { ok: copied, method: copied ? "copy" : "failed" };
 }
 const clampInt = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.floor(Number(v) || 0)));
-const validDateKey = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "")
-  && Number.isFinite(Date.parse(`${v}T00:00:00Z`)) ? v : "");
+// Strict calendar date: Date.parse alone rolls 2026-02-31 over to Mar 3,
+// which would seed a Daily Challenge that never existed.
+export function validDateKey(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+  if (!m) return "";
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (y < 2020 || y > 2100) return "";
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1
+    && dt.getUTCDate() === d ? v : "";
+}
 
 /** Invite link, optionally carrying a display-only beat-me target:
  *  ?ref=<nick>&beat=<score>&lvl=<level>[&daily=<date>]. */

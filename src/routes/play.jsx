@@ -8,6 +8,7 @@ import { normalizeNick, todayKey } from "@/lib/gameLogic";
 import { getLang, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { useProfile } from "@/lib/ProfileContext";
+import { safeLocalGet } from "@/lib/storage";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (search) => ({
@@ -31,7 +32,7 @@ function PlayPage() {
   const [storedNick, setStoredNick] = useState("");
 
   useEffect(() => {
-    setStoredNick(window.localStorage.getItem(NICK_KEY) || "");
+    setStoredNick(safeLocalGet(NICK_KEY));
   }, []);
 
   const name = profile?.nickname || normalizeNick(nick) || normalizeNick(storedNick) || t3(lang, "anonymous");

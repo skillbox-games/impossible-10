@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { todayKey } from "@/lib/gameLogic";
+import { resetCountdown, todayKey } from "@/lib/gameLogic";
 import { useLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
 import { dailyShareText, shareResult } from "@/lib/share";
@@ -20,11 +20,7 @@ export function DailyChallengeCard({ profile, onPlay }) {
   const today = todayKey();
   const claimed = profile?.daily_run_date === today;
   const hasBest = profile?.daily_best_date === today && (profile?.daily_best_score || 0) > 0;
-  const midnight = new Date(now);
-  midnight.setHours(24, 0, 0, 0);
-  const leftMs = Math.max(0, midnight.getTime() - now);
-  const h = Math.floor(leftMs / 3600000);
-  const m = Math.floor((leftMs % 3600000) / 60000);
+  const { h, m } = resetCountdown(now);
 
   return (
     <section

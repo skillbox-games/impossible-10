@@ -1,5 +1,14 @@
 // Local on-device storage (no server). All game data lives in localStorage.
 const PREFIX = "imp10_db_";
+// Accessing Web Storage itself throws in blocked-storage / sandboxed
+// contexts; a render or effect must never crash the result screen or
+// home page over a nickname lookup.
+export function safeLocalGet(key) {
+  try { return window.localStorage.getItem(key) || ""; } catch { return ""; }
+}
+export function safeSessionGet(key) {
+  try { return window.sessionStorage.getItem(key) || ""; } catch { return ""; }
+}
 export function readStore(key, fallback) {
   try { const raw = window.localStorage.getItem(PREFIX + key); if (!raw) return fallback; const v = JSON.parse(raw);
     if (Array.isArray(fallback)) return Array.isArray(v) ? v : fallback;

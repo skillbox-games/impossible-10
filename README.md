@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 113 static checks: version sync, odds vs rolls,
+npm run audit   # 117 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,24 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v41 — 2026-12-26
+- Truth fix: the beat-me banner no longer promises "win 250🪙" in any
+  language — 250 is the new-player invite gift, not a duel prize, and
+  existing players were promised coins beating a target never pays.
+- Strict daily dates: `daily=2026-02-31` no longer rolls over to Mar 3
+  and seeds a Daily Challenge that never existed (leap days still pass).
+- Minute-precise, live reset countdowns everywhere ("0h 5m", never a
+  bare "1h" at 23:55): EndScreen and home tick every 30s, home also
+  rolls its date across midnight; shared `resetCountdown` (DST-safe).
+  Countdown strings gain {m} in all 10 languages.
+- Keyboard one-more-run: R / Enter on the result screen retries
+  instantly (guarded against open sheets/modals, typing, shortcuts and
+  focused buttons), with a fine-pointer-only hint in 10 languages.
+- Blocked-storage safety: result/home/play no longer touch
+  localStorage/sessionStorage unguarded in render/effects (throws in
+  sandboxed contexts); share links get explicit `noopener`.
+  Audit: 117 checks.
 
 ### v40 — 2026-12-26
 - Retention 1: every result/daily share link is now a personal beat-me
