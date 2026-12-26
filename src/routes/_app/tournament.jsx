@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
+import { playTone } from "@/lib/sound";
 import { useProfile } from "@/lib/ProfileContext";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
 import { isRegistered } from "@/lib/discount";
@@ -81,7 +82,8 @@ function TournamentPage() {
       if (!ok) return;
       await syncAchievementsNow(merged);
       if (standing.state === "champion") {
-        confetti({ particleCount: 220, spread: 110, origin: { y: 0.35 } });
+        playTone("win", profile?.sound_on !== false);
+        if (profile?.animations_on !== false) confetti({ particleCount: 220, spread: 110, origin: { y: 0.35 } });
         toast.success(t2(lang, "championToast", { a: prize.coins, b: prize.gems, c: prize.trophies }));
       } else {
         toast(t2(lang, "tourneyOver", { n: standing.placement, a: prize.coins, b: prize.trophies }));

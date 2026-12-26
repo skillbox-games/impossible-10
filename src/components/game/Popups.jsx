@@ -60,11 +60,11 @@ export function WheelPopup({ open, onClose }) {
     setDeg(target);
     // tick sounds that slow down with the wheel
     let delay = 55;
-    const tick = () => { playTone("tick"); delay *= 1.16; if (delay < 620) setTimeout(tick, delay); };
+    const tick = () => { playTone("tick", profile?.sound_on !== false); delay *= 1.16; if (delay < 620) setTimeout(tick, delay); };
     setTimeout(tick, 60);
     setTimeout(() => {
-      setResult(res.prize); setBusy(false); playTone("win");
-      confetti({ particleCount: 160, spread: 110, origin: { y: 0.4 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+      setResult(res.prize); setBusy(false); playTone("coin", profile?.sound_on !== false);
+      if (profile?.animations_on !== false) confetti({ particleCount: 160, spread: 110, origin: { y: 0.4 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
     }, 5400);
   };
   return (
@@ -165,7 +165,7 @@ export function InvitePopup({ open, onClose }) {
           const unlocked = count >= tier;
           return (
             <button key={tier} disabled={!unlocked || claimed}
-              onClick={async () => { const r = await claimInviteTier(tier); if (r?.ok) toast.success(t(lang, "pop_coinsToast").replace("{n}", r.reward.toLocaleString())); }}
+              onClick={async () => { const r = await claimInviteTier(tier); if (r?.ok) { playTone("coin", profile?.sound_on !== false); toast.success(t(lang, "pop_coinsToast").replace("{n}", r.reward.toLocaleString())); } }}
               className={cn("rounded-xl border-[3px] px-3 py-3 text-left shadow-[0_4px_0_rgba(30,27,75,.25)]", claimed ? "border-emerald-600 bg-emerald-100 text-emerald-900" : unlocked ? "border-amber-500 bg-amber-200 text-amber-950" : "border-indigo-200 bg-indigo-50 text-indigo-950")}>
               <span className="block text-sm font-bold">{t(lang, tier > 1 ? "pop_friends" : "pop_friend").replace("{n}", tier)}</span>
               <span className="block text-base font-bold">🪙 {reward.toLocaleString()} {claimed ? "✓" : unlocked ? "· " + t(lang, "claimBtn").toUpperCase() : "🔒"}</span>

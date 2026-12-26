@@ -20,7 +20,7 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
                 "h-4 w-4 transition-all duration-300",
                 i < lives
                   ? "fill-rose-500 text-rose-500 drop-shadow-[0_0_8px_rgba(255,59,92,0.7)]"
-                  : "scale-90 text-white/15",
+                  : "scale-90 text-white/40",
               )}
             />
           ))}
@@ -28,35 +28,35 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
 
         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em]">
           {daily && (
-            <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-fuchsia-300">
+            <span className="rounded-full bg-fuchsia-600 px-2 py-0.5 text-white">
               {t3(lang, "daily")}
             </span>
           )}
           {streak > 1 && (
-            <span className="animate-tick-in rounded-full bg-amber-400/20 px-2 py-0.5 text-amber-300">
+            <span className="animate-tick-in rounded-full bg-amber-400 px-2 py-0.5 text-amber-950">
               ×{streak}
             </span>
           )}
-          <span className="text-white/70">{t3(lang, "lvl")} {level}/10</span>
+          <span className="rounded-full bg-black/25 px-2 py-0.5 text-white">{t3(lang, "lvl")} {level}/10</span>
         </div>
 
         <div className="text-right">
           <p className="font-heading text-lg leading-none text-emerald-300 tabular-nums">
             <CountUp value={score} />
           </p>
-          <p className="text-sm uppercase tracking-[0.2em] text-white/70">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/90">
             {runCoins > 0 ? `+${runCoins} 🪙` : t3(lang, "score")}
           </p>
         </div>
       </div>
 
-      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-black/35 ring-1 ring-white/30">
         <div
           className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-500"
           style={{ width: `${(level / 10) * 100}%` }}
         />
       </div>
-      <p className="hud-name mt-1 truncate text-center text-[11px] font-bold uppercase leading-tight tracking-[0.24em] text-white/70">
+      <p className="hud-name mt-1 truncate text-center text-xs font-black uppercase leading-tight tracking-[0.24em] text-white text-outline-sm">
         {meta ? t3(lang, `levelName${meta.n}`) : ""}
       </p>
     </div>

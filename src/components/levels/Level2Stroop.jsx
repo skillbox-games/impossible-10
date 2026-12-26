@@ -21,7 +21,7 @@ function nextQuestion(rng) {
 
 export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
   const lang = useLang();
-  const TOTAL = Math.max(5500, 9000 - (map - 1) * 450);
+  const TOTAL = Math.max(6500, 9000 - (map - 1) * 350); // >=~590ms/answer on Map 10 (wrong tap resets the streak)
   const NEEDED = Math.min(11, 7 + Math.floor((map - 1) / 2));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);

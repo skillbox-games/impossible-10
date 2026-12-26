@@ -14,7 +14,7 @@ const ROUNDS = [
 
 export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
   const lang = useLang();
-  const ROUNDS2 = ROUNDS.map((r)=>({size: Math.min(9, r.size + Math.floor((map-1)/3)), ms: Math.max(1500, r.ms - (map-1)*220)}));
+  const ROUNDS2 = ROUNDS.map((r)=>({size: Math.min(9, r.size + Math.floor((map-1)/3)), ms: Math.max(1800, r.ms - (map-1)*140)})); // 1800ms floor: 9x9 scan must be skill, not a guess
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [round, setRound] = useState(0);

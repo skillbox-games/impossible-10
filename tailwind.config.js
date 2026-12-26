@@ -3,7 +3,11 @@ import animate from "tailwindcss-animate";
 /** @type {import('tailwindcss').Config} */
 export default {
     darkMode: ["class"],
-    content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
+    // Explicit globs: the unused ui/ kit (only sonner is imported) must not
+    // be scanned, or its classes bloat the CSS bundle by ~40kB.
+    content: ["./index.html", "./src/*.{js,jsx}", "./src/components/*.{js,jsx}",
+      "./src/components/{game,home,layout,legal,levels,map,shop}/**/*.{js,jsx}",
+      "./src/components/ui/sonner.jsx", "./src/routes/**/*.{js,jsx}", "./src/lib/*.js"],
   theme: {
   	extend: {
   		opacity: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [i, `${i / 100}`])),

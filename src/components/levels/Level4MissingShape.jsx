@@ -10,8 +10,8 @@ import { t3 } from "@/lib/i18n3";
 
 export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }) {
   const lang = useLang();
-  const TOTAL = Math.max(2200, 4500 - (map - 1) * 320);
-  const SHOW = Math.max(450, 1200 - (map - 1) * 100);
+  const TOTAL = Math.max(2600, 4500 - (map - 1) * 260);
+  const SHOW = Math.max(700, 1200 - (map - 1) * 70); // 6 shapes must actually be seeable
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [phase, setPhase] = useState("show");
@@ -58,7 +58,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
             <span
               key={s.id}
               className="animate-pop-in flex h-[clamp(3rem,9dvh,3.5rem)] w-[clamp(3rem,13vw,3.5rem)] items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-400/10 text-2xl text-cyan-300"
-              style={{ animationDelay: `${i * 90}ms` }}
+              style={{ animationDelay: `${i * 45}ms` }} // last shape in by 225ms, well inside SHOW
             >
               {s.glyph}
             </span>

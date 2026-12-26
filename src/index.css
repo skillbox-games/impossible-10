@@ -414,19 +414,19 @@ body { line-height: 1.55; }
 .text-outline{text-shadow:0 3px 0 rgba(76,29,149,.9),0 6px 14px rgba(0,0,0,.35),-2px 0 0 rgba(76,29,149,.55),2px 0 0 rgba(76,29,149,.55)}
 .text-outline-sm{text-shadow:0 2px 0 rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.35)}
 .btn-3d{text-shadow:0 2px 0 rgba(0,0,0,.38);position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;font-family:var(--font-heading);font-weight:800;color:#fff;border:3px solid rgba(255,255,255,.85);box-shadow:0 7px 0 var(--btn-edge,#15803d),0 14px 24px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.65),inset 0 -6px 0 rgba(0,0,0,.14);background:linear-gradient(180deg,var(--btn-top,#4ade80),var(--btn-bot,#22c55e));transition:transform .08s,box-shadow .08s,filter .15s}
-.btn-3d::after{content:"";position:absolute;inset:4px 10px auto;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.btn-3d::after{content:"";position:absolute;inset:4px 10px auto;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0));pointer-events:none}
 .btn-3d:hover{filter:brightness(1.07)}
 .btn-3d:active{transform:translateY(5px);box-shadow:0 2px 0 var(--btn-edge,#15803d),0 6px 12px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.6)}
 .btn-3d:disabled{opacity:.55;filter:grayscale(.4)}
-.btn-green{--btn-top:#4ade80;--btn-bot:#16a34a;--btn-edge:#15803d}
-.btn-orange{--btn-top:#fb923c;--btn-bot:#ea580c;--btn-edge:#c2410c}
-.btn-pink{--btn-top:#f472b6;--btn-bot:#db2777;--btn-edge:#be185d}
-.btn-blue{--btn-top:#38bdf8;--btn-bot:#0369a1;--btn-edge:#075985}
-.btn-purple{--btn-top:#c084fc;--btn-bot:#7e22ce;--btn-edge:#6b21a8}
+.btn-green{--btn-top:#16a34a;--btn-bot:#15803d;--btn-edge:#14532d}
+.btn-orange{--btn-top:#ea580c;--btn-bot:#c2410c;--btn-edge:#9a3412}
+.btn-pink{--btn-top:#db2777;--btn-bot:#be185d;--btn-edge:#9d174d}
+.btn-blue{--btn-top:#0284c7;--btn-bot:#075985;--btn-edge:#0c4a6e}
+.btn-purple{--btn-top:#9333ea;--btn-bot:#7e22ce;--btn-edge:#581c87}
 .btn-gold{--btn-top:#fcd34d;--btn-bot:#d97706;--btn-edge:#b45309;color:#451a03;text-shadow:0 1px 0 rgba(255,255,255,.55)}
 .panel-cartoon{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(237,233,255,.96));border:3px solid #fff;border-radius:28px;box-shadow:0 8px 0 rgba(76,29,149,.45),0 20px 36px rgba(0,0,0,.35);color:#312e81}
 .panel-dark{background:linear-gradient(180deg,rgba(76,29,149,.82),rgba(30,27,75,.9));border:3px solid rgba(255,255,255,.75);border-radius:28px;box-shadow:0 8px 0 rgba(30,27,75,.65),0 20px 36px rgba(0,0,0,.35)}
-.ribbon{position:relative;display:inline-block;padding:.35rem 1.6rem;font-family:var(--font-heading);font-weight:800;color:#fff;background:linear-gradient(180deg,#f472b6,#db2777);border:3px solid #fff;border-radius:999px;box-shadow:0 5px 0 #9d174d,0 12px 20px rgba(0,0,0,.3);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.ribbon{position:relative;display:inline-block;padding:.35rem 1.6rem;font-family:var(--font-heading);font-weight:800;color:#fff;background:linear-gradient(180deg,#db2777,#be185d);border:3px solid #fff;border-radius:999px;box-shadow:0 5px 0 #9d174d,0 12px 20px rgba(0,0,0,.3);text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .badge-dot{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;border-radius:999px;background:#ef4444;border:2.5px solid #fff;color:#fff;font-size:11px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.35);animation:badge-bounce 1.4s ease-in-out infinite}
 @keyframes badge-bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 @keyframes wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
@@ -535,3 +535,9 @@ body{
 @media (max-height:520px){
   .play-topbar{display:none}
 }
+
+/* v22.1 juice + perf: floating +points, cheaper background on touch */
+@keyframes gain-float{0%{opacity:0;transform:translate(-50%,14px) scale(.7)}18%{opacity:1;transform:translate(-50%,0) scale(1.08)}32%{transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-52px) scale(1)}}
+.animate-gain-float{animation:gain-float 1.15s cubic-bezier(.22,1,.36,1) both}
+.orb{will-change:transform}
+@media (hover:none){body{background-attachment:scroll}}

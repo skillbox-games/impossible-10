@@ -72,11 +72,12 @@ export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) 
 
 function PackOpening({ pack, ids, owned, onClose }) {
   const lang = useLang();
+  const { profile } = useProfile();
   const [stage, setStage] = useState("shake");
   const open = () => {
     setStage("reveal");
-    playTone("win");
-    confetti({ particleCount: 130, spread: 100, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+    playTone("win", profile?.sound_on !== false);
+    if (profile?.animations_on !== false) confetti({ particleCount: 130, spread: 100, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1e1b4b]/92 px-4 backdrop-blur">
@@ -146,7 +147,7 @@ export function CardsSection() {
     let next;
     if (equipped.includes(id)) next = equipped.filter((x) => x !== id);
     else if (equipped.length >= 3) { toast.error(t(lang, "cards_max3")); return; }
-    else { next = [...equipped, id]; playTone("pop"); }
+    else { next = [...equipped, id]; playTone("pop", profile?.sound_on !== false); }
     await setPref("equipped_cards", next);
   };
 

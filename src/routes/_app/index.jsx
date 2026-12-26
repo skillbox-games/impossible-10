@@ -22,6 +22,8 @@ import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
 import { MISSIONS, activeEvent, dailyQuests, missionProgress, nextPassTier } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { t, useLang } from "@/lib/i18n";
+import confetti from "canvas-confetti";
+import { playTone } from "@/lib/sound";
 
 export const Route = createFileRoute("/_app/")({
   head: () => ({
@@ -70,8 +72,21 @@ function HomePage() {
 
   const goPlay = (search) => navigate({ to: "/play", search });
 
+  const openWheel = async () => {
+    playTone("click", profile?.sound_on !== false);
+    if (profile) return setWheel(true);
+    // Guest: silently create the same guest profile PLAY would, so the
+    // wheel prize has somewhere to land (before: spin failed as "recharging").
+    if (!ready || busy) return;
+    let clean = normalizeNick(nick);
+    if (clean.length < 2) { clean = randomGuestNick(); setNick(clean); }
+    setBusy(true);
+    try { if (await startProfile(clean)) setWheel(true); } finally { setBusy(false); }
+  };
+
   const begin = async () => {
     if (!ready) return;
+    playTone("click", profile?.sound_on !== false);
     if (profile) return goPlay({ nick: profile.nickname, map: profile.current_map || 1 });
     // First-run quick play: an empty/short nickname never blocks PLAY —
     // auto-pick a fun guest name (registration can claim a real one later).
@@ -86,9 +101,16 @@ function HomePage() {
     }
   };
 
+  const claimFx = () => {
+    playTone("coin", profile?.sound_on !== false);
+    if (profile?.animations_on !== false) {
+      confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
+    }
+  };
   const onClaimDaily = async () => {
     const res = await claimDaily();
     if (res?.ok) {
+      claimFx();
       toast.success(t(lang, "home_dayClaimed").replace("{n}", res.day), {
         description: `+${res.reward.coins || 0} ${t(lang, "cur_coins")}${res.reward.gems ? ` · +${res.reward.gems} ${t(lang, "cur_gems")}` : ""}${res.reward.freeze ? ` · +${res.reward.freeze} 🧊` : ""}${res.usedFreeze ? ` · ${t(lang, "home_freezeUsed")}` : ""}`,
       });
@@ -107,6 +129,7 @@ function HomePage() {
   const onClaimMission = async (mission) => {
     const res = await claimMission(mission);
     if (res?.ok) {
+      claimFx();
       const mt = t(lang, "mission_" + mission.id);
       toast.success(t(lang, "home_missionComplete").replace("{name}", mt === "mission_" + mission.id ? mission.title : mt), { description: t(lang, "home_rewardAdded") });
     } else if (res?.reason === "progress") toast.error(t(lang, "home_notFinished"));
@@ -246,32 +269,32 @@ function HomePage() {
 
       {/* free stuff: wheel / invite / ad coins (guests: cards / shop) */}
       <div className="mx-auto mt-3 grid max-w-md grid-cols-3 gap-2.5">
-        <button onClick={() => setWheel(true)} className={`${chipCls} btn-purple`}>
+        <button onClick={openWheel} disabled={busy} className={`${chipCls} btn-purple`}>
           <span>🎡 {t(lang, "wheel")}</span>
-          <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">{wheelReady ? t(lang, "freeBadge") : ""}</span>
+          <span className="block h-[14px] text-[11px] font-black leading-[14px]">{wheelReady ? t(lang, "freeBadge") : ""}</span>
           {wheelReady && <span className="badge-dot">!</span>}
         </button>
         {profile ? (
           <button onClick={() => setInvite(true)} className={`${chipCls} btn-pink`}>
             <span>👥 {t(lang, "invite")}</span>
-            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">10,000 🪙</span>
+            <span className="block h-[14px] text-[11px] font-black leading-[14px]">10,000 🪙</span>
           </button>
         ) : (
           <Link to="/cards" className={`${chipCls} btn-pink`}>
             <span>🎴 {t(lang, "cards")}</span>
-            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">{t(lang, "newBadge")}</span>
+            <span className="block h-[14px] text-[11px] font-black leading-[14px]">{t(lang, "newBadge")}</span>
           </Link>
         )}
         {profile ? (
           <button onClick={() => setAd(true)} disabled={adLeft <= 0} className={`${chipCls} btn-gold`}>
             <span>📺 +{AD_COIN_REWARD} 🪙</span>
-            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90">{t(lang, "freeBadge")}</span>
+            <span className="block h-[14px] text-[11px] font-black leading-[14px]">{t(lang, "freeBadge")}</span>
             {adLeft > 0 && <span className="badge-dot">{adLeft}</span>}
           </button>
         ) : (
           <Link to="/shop" className={`${chipCls} btn-gold`}>
             <span>🛍️ {t(lang, "shop")}</span>
-            <span className="block h-[14px] text-[11px] font-bold leading-[14px] opacity-90" />
+            <span className="block h-[14px] text-[11px] font-black leading-[14px]" />
           </Link>
         )}
       </div>
@@ -291,24 +314,24 @@ function HomePage() {
           style={{ background: "linear-gradient(165deg,#f59e0b,#db2777)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">🏆</span>
           <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "tournament")}</span>
-          <span className="relative z-10 block text-[11px] font-bold text-white/90">{t(lang, "winPrizes")}</span>
+          <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{t(lang, "winPrizes")}</span>
         </Link>
         <Link to="/friends" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#ef4444,#7c3aed)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">⚔️</span>
           <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "live")}</span>
-          <span className="relative z-10 block text-[11px] font-bold text-white/90">{queueCount > 0 ? t(lang, "home_waitingNow").replace("{n}", queueCount) : t(lang, "vsReal")}</span>
+          <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{queueCount > 0 ? t(lang, "home_waitingNow").replace("{n}", queueCount) : t(lang, "vsReal")}</span>
         </Link>
         <Link to="/leaderboard" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#0ea5e9,#059669)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">{leagueFor(profile?.trophies || 0).emoji}</span>
           <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{(() => { const lg = leagueFor(profile?.trophies || 0); const s = t(lang, "league_" + lg.id); return (s === "league_" + lg.id ? lg.name : s).toUpperCase(); })()}</span>
-          <span className="relative z-10 block text-[11px] font-bold text-white/90">{t(lang, "home_trophiesLeague").replace("{n}", profile?.trophies || 0)}</span>
+          <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{t(lang, "home_trophiesLeague").replace("{n}", profile?.trophies || 0)}</span>
         </Link>
       </section>
 
       {rival && (
-        <Link to="/leaderboard" className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/40 bg-black/25 p-3.5">
+        <Link to="/leaderboard" className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/50 bg-black/35 p-3.5">
           <span className="text-3xl">{rival === "top" ? "👑" : "🎯"}</span>
           <span className="min-w-0 flex-1 text-sm font-black leading-snug text-white">
             {rival === "top"
@@ -323,11 +346,11 @@ function HomePage() {
         const next = TROPHY_ROAD.find((r) => (profile.trophies || 0) < r.at);
         if (!next) return null;
         return (
-          <Link to="/tournament" className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/40 bg-black/25 p-3.5">
+          <Link to="/tournament" className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/50 bg-black/35 p-3.5">
             <span className="text-3xl">🏆</span>
             <span className="min-w-0 flex-1">
               <span className="font-heading block font-extrabold text-white text-outline-sm">{t(lang, "home_nextTrophy").replace("{label}", next.label)}</span>
-              <span className="block text-sm font-bold text-white/70">{t(lang, "home_trophiesToGo").replace("{n}", next.at - (profile.trophies || 0))}</span>
+              <span className="block text-sm font-bold text-white/90">{t(lang, "home_trophiesToGo").replace("{n}", next.at - (profile.trophies || 0))}</span>
             </span>
             <span className="text-2xl">›</span>
           </Link>
@@ -368,7 +391,7 @@ function HomePage() {
           </div>
 
           <Collapsible title={t4(lang, "home_rewardsTitle")} badge={claimable > 0 ? claimable : null}>
-          <Link to="/achievements" className="block rounded-3xl border-2 border-white/40 bg-black/25 p-3">
+          <Link to="/achievements" className="block rounded-3xl border-2 border-white/50 bg-black/35 p-3">
             <span className="flex items-center justify-between text-sm font-black text-white">
               <span>{t4(lang, "pass_title")}</span>
               <span className="text-cyan-200">⭐ {t4(lang, "pass_xp", { n: profile.xp || 0 })}
@@ -403,7 +426,7 @@ function HomePage() {
             <MissionsCard profile={profile} onClaim={onClaimMission} compact />
           </div>
 
-          <section className="mt-3 rounded-3xl border-2 border-white/40 bg-black/25 p-4" aria-label={t(lang, "quests")}>
+          <section className="mt-3 rounded-3xl border-2 border-white/50 bg-black/35 p-4" aria-label={t(lang, "quests")}>
             <p className="font-heading text-lg font-extrabold text-white text-outline-sm">📜 {t(lang, "quests")}</p>
             <div className="mt-2 space-y-2">
               {dailyQuests(today?.key || "").map((q) => {
@@ -416,10 +439,10 @@ function HomePage() {
                     <span className="text-xl">{claimed ? "✅" : done ? "🎁" : "🎯"}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-black text-white">{(() => { const s = t(lang, "quest_" + q.id); return s === "quest_" + q.id ? q.title : s; })()}</span>
-                      <span className="block text-xs font-bold text-white/65">{Math.min(val, q.target)}/{q.target} · +{q.coins} 🪙{q.gems ? ` +${q.gems} 💎` : ""}</span>
+                      <span className="block text-xs font-bold text-white/90">{Math.min(val, q.target)}/{q.target} · +{q.coins} 🪙{q.gems ? ` +${q.gems} 💎` : ""}</span>
                     </span>
                     <button disabled={!done || claimed}
-                      onClick={async () => { const r = await claimDailyQuest(q); if (r?.ok) toast.success(t(lang, "home_questDone").replace("{n}", q.coins)); }}
+                      onClick={async () => { const r = await claimDailyQuest(q); if (r?.ok) { claimFx(); toast.success(t(lang, "home_questDone").replace("{n}", q.coins)); } }}
                       className="btn-3d btn-gold shrink-0 px-3 py-1.5 text-sm disabled:opacity-45">
                       {claimed ? t(lang, "doneBtn") : t(lang, "claimBtn").toUpperCase()}
                     </button>

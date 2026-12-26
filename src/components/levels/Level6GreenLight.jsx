@@ -9,7 +9,7 @@ const FAKE_COLORS = ["#ff3b5c", "#38bdf8", "#ffd23b", "#a855f7", "#fb923c", "#f4
 
 export default function Level6GreenLight({ rng, onDone, map = 1 }) {
   const lang = useLang();
-  const LIMIT = Math.max(240, 600 - (map - 1) * 45); // generous early, tightens per map
+  const LIMIT = Math.max(300, 600 - (map - 1) * 38); // 300ms floor: median tap reaction + display lag
   const startRef = useRef(performance.now());
   const greenAt = useRef(0);
   const doneRef = useRef(false);

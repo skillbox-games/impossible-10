@@ -196,11 +196,16 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const l6 = read("Level6GreenLight.jsx");
   const l1 = read("Level1Timing.jsx");
   const l9 = read("Level9Backwards.jsx");
+  const l2 = read("Level2Stroop.jsx");
+  const l4 = read("Level4MissingShape.jsx");
+  const l7 = read("Level7OddEmoji.jsx");
   check("level difficulty floors",
     l5.includes("Math.min(20, 11 + map)") && l5.includes("Math.max(10000,")
-    && l6.includes("Math.max(240,") && l1.includes("Math.max(50,")
+    && l6.includes("Math.max(300,") && l1.includes("Math.max(70,")
+    && l2.includes("Math.max(6500,") && l4.includes("Math.max(700,")
+    && l7.includes("Math.max(1800,")
     && l9.includes("backwardsWordsForMap(map)"),
-    "L5 need/time, L6 reaction, L1 tolerance, L9 word tiers");
+    "L5 need/time, L6 reaction>=300ms, L1 tolerance>=70ms, L2/L4/L7 floors, L9 word tiers");
 }
 
 // 10. Every pure lib module imports cleanly in Node (top-level errors,
@@ -332,6 +337,20 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && boundary.includes("WITHOUT deleting") && boundary.includes("Manual last resort"),
     "otp-cooldown / queue-stake / error-boundary");
   check("chunk guard ignores generic fetch errors", !guard.includes("Failed to fetch"));
+}
+
+// 16. Juice respects settings everywhere (not just GameEngine), and
+// Tailwind must not scan the unused ui/ kit into the CSS bundle.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const gated = ["components/game/Popups.jsx", "components/game/BattleCards.jsx",
+    "routes/_app/tournament.jsx", "components/shop/ChestModal.jsx"]
+    .every((f) => readSrc(f).includes("animations_on"));
+  const sound = readSrc("lib/sound.js");
+  const tw = readFileSync(new URL("../tailwind.config.js", import.meta.url), "utf8");
+  check("juice gated by settings + css scan scoped",
+    gated && sound.includes("coin:") && tw.includes("./src/components/ui/sonner.jsx") && !tw.includes("./src/**/*"),
+    "confetti/sound honour toggles; ui kit excluded from CSS");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

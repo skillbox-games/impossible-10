@@ -10,7 +10,7 @@ import { t3 } from "@/lib/i18n3";
 export default function Level1Timing({ onDone, map = 1 }) {
   const lang = useLang();
   const TARGET = 5000 + (map - 1) * 600;
-  const TOLERANCE = Math.max(50, 150 - (map - 1) * 12);
+  const TOLERANCE = Math.max(70, 150 - (map - 1) * 10); // 70ms floor: below that it is luck, not timing
   const [phase, setPhase] = useState("idle");
   const [result, setResult] = useState(null); // {el, diff, pass}
   const [timerVisible, setTimerVisible] = useState(true);

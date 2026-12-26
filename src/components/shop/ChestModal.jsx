@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { CHEST_ODDS, CHEST_PRICE } from "@/lib/economy";
 import { cn } from "@/lib/utils";
+import confetti from "canvas-confetti";
+import { playTone } from "@/lib/sound";
+import { useProfile } from "@/lib/ProfileContext";
 import { t, useLang } from "@/lib/i18n";
 
 export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRICE }) {
   const lang = useLang();
+  const { profile } = useProfile();
   const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
   const [phase, setPhase] = useState("idle");
   const [result, setResult] = useState(null);
@@ -15,9 +19,12 @@ export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRI
     if (!canAfford || phase === "opening") return;
     setPhase("opening");
     const reward = await onRoll();
+    playTone("pop", profile?.sound_on !== false);
     window.setTimeout(() => {
       setResult(reward);
       setPhase("done");
+      playTone("coin", profile?.sound_on !== false);
+      if (profile?.animations_on !== false) confetti({ particleCount: 110, spread: 90, origin: { y: 0.45 }, colors: ["#f59e0b", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"] });
     }, 1100);
   };
 
@@ -57,7 +64,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRI
                   ? t(lang, "shop_openPrice").replace("{price}", price)
                   : t(lang, "shop_notEnoughCoins")}
             </button>
-            <button onClick={close} disabled={phase === "opening"} className="mt-3 text-xs text-white/70 underline-offset-4 hover:underline disabled:opacity-30">
+            <button onClick={close} disabled={phase === "opening"} className="mt-3 min-h-10 px-3 text-sm font-bold text-white/90 underline-offset-4 hover:underline disabled:opacity-30">
               {t(lang, "closeBtn")}
             </button>
           </>
@@ -68,7 +75,7 @@ export function ChestModal({ open, onClose, onRoll, canAfford, price = CHEST_PRI
             </p>
             <div className="animate-pop-in my-4 text-6xl">{result?.icon || "🎉"}</div>
             <p className="font-heading text-2xl text-white">{result?.title}</p>
-            <p className="mt-1 text-sm text-white/75">{result?.sub}</p>
+            <p className="mt-1 text-sm font-semibold text-white/90">{result?.sub}</p>
             <button
               onClick={close}
               className="mt-6 h-12 w-full rounded-xl bg-emerald-400 text-sm font-bold uppercase tracking-wider text-[#0a0714] transition-all active:scale-95"

@@ -82,6 +82,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const [busy, setBusy] = useState(false);
   const [breather, setBreather] = useState(false);
   const [flash, setFlash] = useState(false);
+  const [gainFx, setGainFx] = useState(null); // floating +points chip
   const runSeed = useRef(Math.floor(Math.random() * 1e9));
   const savedRef = useRef(false);
   const actionRef = useRef(false); // synchronous double-click guard for item actions
@@ -229,8 +230,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     // the player quit or the run already ended.
     if (phase !== "play" || savedRef.current) return;
     if (success) {
-      playTone(level === 10 ? "win" : "pass", soundOn);
       const newStreak = streak + 1;
+      playTone(level === 10 ? "win" : "pass", soundOn, newStreak - 1);
       const gained = levelPoints(level, elapsedMs, newStreak);
       const newScore = score + gained;
       const newBest = Math.max(bestStreak, newStreak);
@@ -242,11 +243,15 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       setLevelsPassed(passed);
       setRunCoins(coins);
       // Level 5 bonus: one extra heart for this run only.
-      if (level === 5) setLives((l) => Math.min(maxHearts, l + 1));
+      if (level === 5 && lives < maxHearts) { setLives((l) => Math.min(maxHearts, l + 1)); playTone("heart", soundOn); }
+      if (animationsOn) {
+        setGainFx({ key: Date.now(), pts: gained, streak: newStreak });
+        window.setTimeout(() => setGainFx(null), 1150);
+      }
       if (level === 10) {
         finishRun({ won: true, levelReached: 10, finalScore: newScore, finalStreak: newBest, passed, coins });
       } else {
-        fireConfetti(true);
+        fireConfetti(newStreak < 3); // streak 3+ earns the big burst
         setBreather(BREATHER_AFTER.has(level));
         setHint(0); setBoost(0); // +5s is for ONE level, not the rest of the run
         setLevel(level + 1);
@@ -267,6 +272,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       cardShields.current -= 1;
       setShielded(true);
       setPhase("fail");
+      playTone("shield", soundOn);
       toast.success(t3(lang, "shieldCardToast"));
       return;
     }
@@ -275,6 +281,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       consumeItem("shields").finally(() => setBusy(false));
       setShielded(true);
       setPhase("fail");
+      playTone("shield", soundOn);
       toast.success(t3(lang, "shieldToast"));
       return;
     }
@@ -288,6 +295,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       setLives(1);
       setShielded(true);
       setPhase("fail");
+      playTone("heart", soundOn);
       toast.success(t3(lang, "phoenixToast"));
       return;
     }
@@ -344,6 +352,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       const ok = await consumeItem("extra_lives");
       if (!ok) return;
       resumeRun(1);
+      playTone("heart", soundOn);
       toast.success(t3(lang, "revivedHeart"));
     } finally { setBusy(false); actionRef.current = false; }
   };
@@ -367,6 +376,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       freeSkips.current -= 1;
       setSkipsUsed((s) => s + 1); setStreak(0); setShielded(false); setBreather(false); setHint(0); setBoost(0);
       setAttempt(0); setPhase("intro"); setLevel((l) => l + 1);
+      playTone("pop", soundOn);
       toast(t3(lang, "skipperCard"));
       return;
     }
@@ -390,6 +400,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setAttempt(0);
     setPhase("intro");
     setLevel((l) => l + 1);
+    playTone("pop", soundOn);
     toast(t3(lang, "levelSkipped"), { description: t3(lang, "skippedDesc") });
   };
 
@@ -404,6 +415,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       const ok = await consumeItem("plus5s");
       if (ok) {
         setBoost((b) => b + 1);
+        playTone("pop", soundOn);
         toast.success(t3(lang, "plus5sec"));
       }
     } finally { actionRef.current = false; }
@@ -420,6 +432,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       const ok = await consumeItem("hints");
       if (ok) {
         setHint((h) => h + 1);
+        playTone("pop", soundOn);
         toast.success(t3(lang, "hintRevealed"));
       }
     } finally { actionRef.current = false; }
@@ -497,15 +510,15 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   return (
     <div className={`relative flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b ${theme.grad}`}>
       <Starfield />
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-4 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-1.5 sm:max-w-xl lg:max-w-2xl">
+      <div className={`${flash && animationsOn ? "animate-shake " : ""}mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-4 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-1.5 sm:max-w-xl lg:max-w-2xl`}>
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={exitRun}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/75 active:scale-95"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/30 bg-black/30 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white active:scale-95"
           >
             <X className="h-3 w-3" /> {t3(lang, "exit")}
           </button>
-          <span className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.16em] text-white/70">
+          <span className="min-w-0 truncate rounded-lg bg-black/25 px-2 py-1 text-xs font-bold uppercase tracking-[0.16em] text-white/90">
             {theme.icon} {t3(lang, "mapN").replace("{n}", map)} · {t3(lang, `mapName${map}`)} · {nick}{botTarget ? ` ${t3(lang, "vs")} ${botTarget.nickname}` : daily ? ` · ${t3(lang, "daily")}` : ""}
           </span>
         </div>
@@ -541,8 +554,14 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         )}
       </div>
 
-      {flash && (
+      {flash && animationsOn && (
         <div className="pointer-events-none fixed inset-0 z-50 animate-fail-flash bg-rose-600/30" />
+      )}
+      {gainFx && (
+        <div key={gainFx.key} aria-live="polite"
+          className="animate-gain-float pointer-events-none fixed left-1/2 top-[22%] z-50 -translate-x-1/2 rounded-full border-[3px] border-white bg-emerald-600 px-4 py-1.5 font-heading text-2xl font-extrabold text-white shadow-[0_6px_0_rgba(6,78,59,.8),0_16px_30px_rgba(0,0,0,.4)]">
+          +{gainFx.pts.toLocaleString("en-US")} ⭐{gainFx.streak >= 3 ? ` 🔥×${gainFx.streak}` : ""}
+        </div>
       )}
 
       {phase === "intro" && (
