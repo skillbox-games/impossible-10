@@ -546,7 +546,7 @@ export function ProfileProvider({ children }) {
     // pages - the email record can be erased on request to the contact.)
     try { if (cur.user_id) await deleteCloudProfile(cur.user_id); } catch (e) { console.error("cloud delete failed", e); }
     await signOutCloud();
-    try{ window.localStorage.removeItem("imp10_account"); window.localStorage.removeItem("imp10_marketing_opt_in"); }catch{ /* ignore */ }
+    try{ ["imp10_account","imp10_marketing_opt_in","imp10_registered_email","imp10_pending_reg"].forEach(k=>window.localStorage.removeItem(k)); }catch{ /* ignore */ }
     ref.current = null;
     setProfile(null);
     return true;
