@@ -21,7 +21,8 @@ export function longThankYou(nickname){
   `From today, that challenge is yours — and we are honoured to have you in the arena.\n\n`+
   `Play here, free and unlimited: ${GAME_URL}\n\n`+
   `WHAT YOUR FREE ACCOUNT UNLOCKS\n`+
-  `🏆 The Weekly Tournament — registered players only, top 3 win in-game prizes every week.\n`+
+  `🏆 Tournaments — Daily Mini Cup and Weekly Grand Cup vs real players, prizes for the top placements.\n`+
+  `🔥 A new Daily Challenge every day (same traps for everyone) and a free 20-tier TRAP PASS.\n`+
   `🏷️ 10% OFF the whole shop for 48 hours, starting now.\n`+
   `💾 Your progress saved to your account — coins, gems, skins, streak and best level, restored when you sign in with this email.\n`+
   `👑 A shot at the crown: beat the Final Boss and wear the champion frame.\n\n`+
