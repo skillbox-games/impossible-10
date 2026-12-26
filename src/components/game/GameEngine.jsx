@@ -195,7 +195,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         }
       }
     } catch { /* ignore */ }
-    if (botBeaten) toast.success(t3(lang, "youBeatBot").replace("{name}", () => botTarget.nickname), { description: t3(lang, "plusCoins").replace("{n}", 200) });
+    if (botBeaten) toast.success(t3(lang, "youBeatBot").replace("{name}", () => botTarget.nickname), { description: t3(lang, "plusCoins").replace("{n}", 60) });
     const res = await recordRun({
       level: levelReached,
       score: finalScore,

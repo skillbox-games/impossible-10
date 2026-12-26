@@ -1,4 +1,5 @@
-import { DAILY_REWARDS } from "@/lib/economy";
+import { DAILY_REWARDS, nextStreakMilestone } from "@/lib/economy";
+import { t4 } from "@/lib/i18n4";
 import { todayKey } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
@@ -10,10 +11,17 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
   const today = todayKey();
   const claimedToday = last === today;
   const yesterday = todayKey(new Date(Date.now() - 86400000));
-  const alive = last === today || last === yesterday;
+  const twoDaysAgo = todayKey(new Date(Date.now() - 2 * 86400000));
+  // A streak freeze saves a streak missed by exactly one day — the card
+  // must promise the same day claimDaily will actually pay.
+  const freezeSaves = !claimedToday && last === twoDaysAgo && streak > 0
+    && (profile?.streak_freezes || 0) > 0;
+  const alive = last === today || last === yesterday || freezeSaves;
+  const shownStreak = alive ? streak : 0;
   const day = claimedToday
     ? ((streak - 1) % 7) + 1
     : ((alive ? streak : 0) % 7) + 1;
+  const nextMilestone = nextStreakMilestone(shownStreak);
 
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
@@ -27,7 +35,7 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
           </p>
         </div>
         <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
-          {t(lang, "daily_streak").replace("{n}", streak)}
+          {t(lang, "daily_streak").replace("{n}", shownStreak)}
         </span>
       </div>
 
@@ -59,6 +67,16 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
           );
         })}
       </div>
+
+      {nextMilestone && (
+        <p className="mt-2.5 text-center text-xs font-bold text-orange-200">
+          {t4(lang, "streak_next", {
+            n: nextMilestone.at,
+            coins: nextMilestone.coins,
+            gems: nextMilestone.gems ? ` +${nextMilestone.gems} 💎` : "",
+          })}
+        </p>
+      )}
 
       <button
         onClick={onClaim}

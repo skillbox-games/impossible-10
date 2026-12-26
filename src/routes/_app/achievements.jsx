@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useProfile } from "@/lib/ProfileContext";
-import { ACHIEVEMENTS, MISSIONS, missionProgress } from "@/lib/economy";
+import { ACHIEVEMENTS, MISSIONS, metricValue, missionProgress } from "@/lib/economy";
+import { t4 } from "@/lib/i18n4";
 import { LEVEL_META } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -16,6 +17,11 @@ function AchievementsPage() {
   const lang = useLang();
   const { profile, claimMission } = useProfile();
   const unlocked = profile?.achievements || [];
+  const pctDone = Math.round((unlocked.length / ACHIEVEMENTS.length) * 100);
+  const closest = ACHIEVEMENTS
+    .filter((a) => !unlocked.includes(a.id))
+    .map((a) => ({ a, ratio: Math.min(1, metricValue(profile, a.metric) / a.target) }))
+    .sort((x, y) => y.ratio - x.ratio)[0];
 
   const onClaim = async (mission) => {
     const res = await claimMission(mission);
@@ -30,7 +36,23 @@ function AchievementsPage() {
         <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">{t2(lang, "badges")}</h1>
         <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
           {t2(lang, "unlockedOf", { a: unlocked.length, b: ACHIEVEMENTS.length })}
+          {" · "}{t4(lang, "ach_pct", { n: pctDone })}
         </p>
+        <div className="relative mx-auto mt-3 h-4 max-w-sm overflow-hidden rounded-full border-2 border-white/70 bg-black/40">
+          <div className="h-full bg-gradient-to-r from-amber-300 to-pink-500 transition-all duration-700"
+            style={{ width: pctDone + "%" }} />
+        </div>
+        {closest ? (
+          <p className="relative mt-2 text-sm font-black text-amber-200 text-outline-sm">
+            {t4(lang, "ach_nextUp")}: {t2(lang, "ach_" + closest.a.id + "_title")}
+            {" "}({t4(lang, "ach_progress", {
+              a: Math.min(metricValue(profile, closest.a.metric), closest.a.target),
+              b: closest.a.target,
+            })})
+          </p>
+        ) : (
+          <p className="relative mt-2 text-sm font-black text-amber-200 text-outline-sm">{t4(lang, "ach_allDone")}</p>
+        )}
       </header>
 
       <section className="panel-dark mt-4 p-4" aria-label={t2(lang, "stickerAlbum")}>
@@ -73,6 +95,22 @@ function AchievementsPage() {
                 {a.gems ? `+${a.gems}💎` : ""}
                 {!a.coins && !a.gems ? t2(lang, "badgeWord") : ""}
               </p>
+              {(() => {
+                const val = Math.min(metricValue(profile, a.metric), a.target);
+                const pct = Math.round((val / a.target) * 100);
+                return (
+                  <div className="mt-2 flex items-center gap-1.5">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                      <div className={cn("h-full rounded-full transition-all duration-500",
+                        has ? "bg-amber-300" : "bg-cyan-400")}
+                        style={{ width: pct + "%" }} />
+                    </div>
+                    <span className="text-[11px] font-bold tabular-nums text-white/45">
+                      {t4(lang, "ach_progress", { a: val.toLocaleString("en-US"), b: a.target.toLocaleString("en-US") })}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
           );
         })}

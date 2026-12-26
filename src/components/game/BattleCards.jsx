@@ -6,6 +6,7 @@ import { useProfile } from "@/lib/ProfileContext";
 import { playTone } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
+import { discountedPrice, isDiscountActive } from "@/lib/discount";
 
 // Original booster-style card: rarity frame, art window, power stars, count badge.
 export function BattleCard({ id, level = 0, equipped, onClick, small, locked }) {
@@ -104,7 +105,7 @@ function PackOpening({ pack, ids, owned, onClose }) {
 export function CardsSection() {
   const lang = useLang();
   const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
-  const { profile, spend, setPref, addCurrency } = useProfile();
+  const { profile, spend, setPref, addCurrency, syncAchievementsNow } = useProfile();
   const [opening, setOpening] = useState(null);
   const [busy, setBusy] = useState(false);
   const owned = profile?.cards || {};
@@ -114,9 +115,10 @@ export function CardsSection() {
   const buyPack = async (pack) => {
     if (!profile || busy) return;
     setBusy(true);
-    const ok = await spend(pack.currency === "gems" ? { gems: pack.price } : { coins: pack.price });
-    setBusy(false);
-    if (!ok) { toast.error(pack.currency === "gems" ? t(lang, "cards_notEnoughGems") : t(lang, "shop_notEnoughCoins") + " 🪙"); return; }
+    // Registration discount covers the whole shop, card packs included.
+    const price = discountedPrice(pack.price, profile);
+    const ok = await spend(pack.currency === "gems" ? { gems: price } : { coins: price });
+    if (!ok) { setBusy(false); toast.error(pack.currency === "gems" ? t(lang, "cards_notEnoughGems") : t(lang, "shop_notEnoughCoins") + " 🪙"); return; }
     const ids = rollPack(pack);
     const cards = { ...owned };
     let refund = 0;
@@ -124,8 +126,10 @@ export function CardsSection() {
       if ((cards[id] || 0) >= 5) refund += { common: 40, rare: 90, epic: 200, legendary: 450, mythic: 1000 }[CARD_INDEX[id]?.rarity] || 40;
       else cards[id] = (cards[id] || 0) + 1;
     });
-    await setPref("cards", cards);
+    const merged = await setPref("cards", cards);
     if (refund) { await addCurrency({ coins: refund }); toast(t(lang, "cards_maxDup").replace("{n}", refund)); }
+    await syncAchievementsNow(merged);
+    setBusy(false);
     setOpening({ pack, ids });
   };
 
@@ -169,7 +173,10 @@ export function CardsSection() {
             <span className="font-heading mt-1 block text-sm font-extrabold leading-tight text-white text-outline-sm">{tr("pack_" + p.id, p.name)}</span>
             <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-white/85">{tr("packDesc_" + p.id, p.desc)}</span>
             <span className="mt-2 inline-block rounded-full border-2 border-white bg-black/30 px-3 py-1 text-sm font-black text-white">
-              {p.price.toLocaleString()} {p.currency === "gems" ? "💎" : "🪙"}
+              {isDiscountActive(profile) && (
+                <span className="mr-1 text-white/55 line-through">{p.price.toLocaleString()}</span>
+              )}
+              {discountedPrice(p.price, profile).toLocaleString()} {p.currency === "gems" ? "💎" : "🪙"}
             </span>
           </button>
         ))}

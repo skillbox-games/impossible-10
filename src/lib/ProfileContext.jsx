@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey } from "@/lib/gameLogic";
-import { DAILY_REWARDS, RUN_BONUS, activeEvent, dailyQuests, syncAchievements } from "@/lib/economy";
+import { DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, activeEvent, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
   createProfile,
@@ -58,6 +58,16 @@ export function ProfileProvider({ children }) {
     }
     return next;
   }, []);
+
+  // Unlock achievements right away (streak/rich/card badges used to wait
+  // until the next run finished) and toast each new badge.
+  const syncAchievementsNow = useCallback(async (merged) => {
+    const sync = syncAchievements(merged || ref.current);
+    if (!sync) return merged || ref.current;
+    const next = await patch(sync.patch);
+    sync.unlocked.forEach((a) => toast.success(t2(getLang() || "en", "achievementToast", { title: t2(getLang() || "en", "ach_" + a.id + "_title") }), { description: t2(getLang() || "en", "ach_" + a.id + "_desc") }));
+    return next;
+  }, [patch]);
 
   const load = useCallback(async (name, refBy) => {
     const clean = normalizeNick(name);
@@ -329,9 +339,12 @@ export function ProfileProvider({ children }) {
   );
 
   const buyItem = useCallback(
-    async (item) => {
+    async (rawItem) => {
       const cur = ref.current;
       if (!cur) return { ok: false, reason: "no-profile" };
+      // Never trust a price/kind handed in by the UI: re-resolve canonically.
+      const item = SHOP_INDEX[rawItem?.id] || MAX_HEART_UPGRADES.find((u) => u.id === rawItem?.id);
+      if (!item) return { ok: false, reason: "unknown" };
       if (item.tournamentOnly) return { ok: false, reason: "tournament" };
       if (item.bossOnly) return { ok: false, reason: "boss" };
       if (item.chestOnly) return { ok: false, reason: "chest" };
@@ -423,25 +436,32 @@ export function ProfileProvider({ children }) {
 
     const day = ((streak - 1) % 7) + 1;
     const reward = DAILY_REWARDS[day - 1];
+    const milestone = streakMilestone(streak);
+    const coins = (reward.coins || 0) + (milestone?.coins || 0);
+    const gems = (reward.gems || 0) + (milestone?.gems || 0);
     const patchObj = {
       last_daily_claim: today,
       daily_streak: streak,
-      coins: (cur.coins || 0) + (reward.coins || 0),
+      best_streak_days: Math.max(cur.best_streak_days || 0, streak),
+      coins: (cur.coins || 0) + coins,
     };
-    if (reward.gems) {
-      patchObj.gems = (cur.gems || 0) + reward.gems;
-      patchObj.gems_earned_total = (cur.gems_earned_total || 0) + reward.gems;
+    if (gems) {
+      patchObj.gems = (cur.gems || 0) + gems;
+      patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gems;
     }
     if (reward.freeze) patchObj.streak_freezes = freezes + reward.freeze;
     if (usedFreeze) patchObj.streak_freezes = Math.max(0, (patchObj.streak_freezes ?? freezes) - 1);
-    await patch(patchObj);
-    return { ok: true, reward, day, usedFreeze, streak };
-  }, [patch]);
+    const merged = await patch(patchObj);
+    await syncAchievementsNow(merged);
+    return { ok: true, reward, day, usedFreeze, streak, milestone };
+  }, [patch, syncAchievementsNow]);
 
   const claimMission = useCallback(
-    async (mission) => {
+    async (rawMission) => {
       const cur = ref.current;
       if (!cur) return { ok: false };
+      const mission = MISSIONS.find((m) => m.id === rawMission?.id);
+      if (!mission) return { ok: false, reason: "unknown" };
       if ((cur.missions_claimed || []).includes(mission.id)) return { ok: false, reason: "claimed" };
       const value = mission.metric === "skins" ? (cur.owned_skins || []).length : cur[mission.metric] || 0;
       if (value < mission.target) return { ok: false, reason: "progress" };
@@ -453,10 +473,11 @@ export function ProfileProvider({ children }) {
         patchObj.gems = (cur.gems || 0) + mission.gems;
         patchObj.gems_earned_total = (cur.gems_earned_total || 0) + mission.gems;
       }
-      await patch(patchObj);
+      const merged = await patch(patchObj);
+      await syncAchievementsNow(merged);
       return { ok: true };
     },
-    [patch],
+    [patch, syncAchievementsNow],
   );
 
   const recordRun = useCallback(
@@ -508,23 +529,32 @@ export function ProfileProvider({ children }) {
         patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gemsGained;
       }
 
-      if (run.mode === "daily" && !alreadyRewarded && cur.daily_run_date !== todayKey()) {
-        patchObj.daily_run_date = todayKey();
-        patchObj.coins = (patchObj.coins || cur.coins || 0) + 100;
-        toast.success(t2(getLang() || "en", "dailyBonus"));
+      let dailyBonus = 0;
+      if (run.mode === "daily" && !alreadyRewarded) {
+        patchObj.daily_runs_total = (cur.daily_runs_total || 0) + 1;
+        const prevBest = cur.daily_best_date === todayKey() ? cur.daily_best_score || 0 : 0;
+        if ((run.score || 0) >= prevBest) {
+          patchObj.daily_best_date = todayKey();
+          patchObj.daily_best_score = run.score || 0;
+          patchObj.daily_best_level = run.level || 0;
+        }
+        if (cur.daily_run_date !== todayKey()) {
+          patchObj.daily_run_date = todayKey();
+          dailyBonus = 100;
+          patchObj.coins = (patchObj.coins || cur.coins || 0) + dailyBonus;
+          toast.success(t2(getLang() || "en", "dailyBonus"));
+        }
       }
       const dq = cur.daily_quests?.date === todayKey() ? cur.daily_quests
         : { date: todayKey(), runs: 0, levels: 0, bestScore: 0, bestLevel: 0, claimed: [] };
       patchObj.daily_quests = {
-        ...dq, runs: dq.runs + 1, levels: dq.levels + (run.levelsPassed || 0),
+        ...dq, runs: dq.runs + (alreadyRewarded ? 0 : 1), levels: dq.levels + (run.levelsPassed || 0),
         bestScore: Math.max(dq.bestScore, run.score || 0), bestLevel: Math.max(dq.bestLevel, run.level || 0),
       };
       let merged = await patch(patchObj);
-      const sync = syncAchievements(merged);
-      if (sync) {
-        merged = await patch(sync.patch);
-        sync.unlocked.forEach((a) => toast.success(t2(getLang() || "en", "achievementToast", { title: t2(getLang() || "en", "ach_" + a.id + "_title") }), { description: t2(getLang() || "en", "ach_" + a.id + "_desc") }));
-      }
+      const beforeAch = (merged?.achievements || []).length;
+      merged = await syncAchievementsNow(merged);
+      const newAch = (merged?.achievements || []).slice(beforeAch);
 
       // Tournaments are for registered players only. A revived run already
       // submitted its first score; never submit twice.
@@ -549,9 +579,9 @@ export function ProfileProvider({ children }) {
         console.error("leaderboard save failed", e);
       }
 
-      return { coins: coinsGained, gems: gemsGained, unlocked: sync?.unlocked || [] };
+      return { coins: coinsGained + dailyBonus, gems: gemsGained, unlocked: newAch };
     },
-    [patch],
+    [patch, syncAchievementsNow],
   );
 
   const spinWheel = useCallback(async (viaAd = false) => {
@@ -572,9 +602,10 @@ export function ProfileProvider({ children }) {
       if (pool.length) patchObj.owned_skins = [...(cur.owned_skins || []), pool[0]];
       else patchObj.coins = (cur.coins || 0) + 500;
     }
-    await patch(patchObj);
+    const merged = await patch(patchObj);
+    await syncAchievementsNow(merged);
     return { ok: true, prize, idx };
-  }, [patch]);
+  }, [patch, syncAchievementsNow]);
 
   const claimInviteTier = useCallback(async (tier) => {
     const cur = ref.current; if (!cur) return { ok: false };
@@ -595,18 +626,22 @@ export function ProfileProvider({ children }) {
     return { ok: true, reward: AD_COIN_REWARD, remaining: AD_COIN_DAILY_CAP - used - 1 };
   }, [patch]);
 
-  const claimDailyQuest = useCallback(async (quest) => {
+  const claimDailyQuest = useCallback(async (rawQuest) => {
     const cur = ref.current; if (!cur) return { ok: false };
+    const quest = dailyQuests(todayKey()).find((q) => q.id === rawQuest?.id);
+    if (!quest) return { ok: false, reason: "unknown" };
     const dq = cur.daily_quests;
     if (!dq || dq.date !== todayKey() || (dq.claimed || []).includes(quest.id)) return { ok: false };
     if ((dq[quest.metric] || 0) < quest.target) return { ok: false, reason: "progress" };
-    await patch({
+    const merged = await patch({
       daily_quests: { ...dq, claimed: [...(dq.claimed || []), quest.id] },
       coins: (cur.coins || 0) + (quest.coins || 0),
       gems: (cur.gems || 0) + (quest.gems || 0),
+      gems_earned_total: (cur.gems_earned_total || 0) + (quest.gems || 0),
     });
+    await syncAchievementsNow(merged);
     return { ok: true };
-  }, [patch]);
+  }, [patch, syncAchievementsNow]);
 
   const setCurrentMap = useCallback((m) => {
     const cur = ref.current; if (!cur) return;
@@ -684,7 +719,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest,
+    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, syncAchievementsNow,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

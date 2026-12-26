@@ -31,6 +31,7 @@ function FriendsPage() {
   const [myQueue, setMyQueue] = useState(() => loadSocial().myQueue || null);
   const [queueBusy, setQueueBusy] = useState(false);
   const [challengeBusy, setChallengeBusy] = useState(false);
+  const [groupBusy, setGroupBusy] = useState(false);
   const [chatText, setChatText] = useState("");
   const [chatMsgs, setChatMsgs] = useState(() => loadSocial().groupChat || []);
 
@@ -203,21 +204,36 @@ function FriendsPage() {
   };
 
   const donate = async (amount) => {
-    if (!profile || !social.group) return;
-    const ok = await spend({ coins: amount });
-    if (!ok) { toast.error(t2(lang, "notEnoughCoins")); return; }
-    const group = { ...social.group, bank: (social.group.bank || 0) + amount,
-      members: social.group.members.map((m) => m.nickname === profile.nickname ? { ...m, donated: (m.donated || 0) + amount } : m) };
-    setSocial(saveSocial({ group }));
-    toast.success(t2(lang, "donatedToast", { n: amount }));
+    if (!profile || !social.group || groupBusy) return;
+    setGroupBusy(true);
+    try {
+      const ok = await spend({ coins: amount });
+      if (!ok) { toast.error(t2(lang, "notEnoughCoins")); return; }
+      const week = isoWeekKey(new Date());
+      const donatedBefore = (social.group.members || [])
+        .reduce((sum, m) => sum + (m.donated || 0), 0);
+      // Team Box progress counts THIS week's donations only: anchor the
+      // lifetime total the first time someone donates in a new week.
+      const teamBox = social.group.teamBox?.week === week
+        ? social.group.teamBox
+        : { week, base: donatedBefore };
+      const group = { ...social.group, bank: (social.group.bank || 0) + amount, teamBox,
+        members: social.group.members.map((m) => m.nickname === profile.nickname ? { ...m, donated: (m.donated || 0) + amount } : m) };
+      setSocial(saveSocial({ group }));
+      toast.success(t2(lang, "donatedToast", { n: amount }));
+    } finally { setGroupBusy(false); }
   };
 
   const claimBank = async () => {
     const bank = social.group?.bank || 0;
-    if (!bank) { toast(t2(lang, "bankEmpty")); return; }
-    await addCurrency({ coins: bank });
-    setSocial(saveSocial({ group: { ...social.group, bank: 0 } }));
-    toast.success(t2(lang, "bankClaimed", { n: bank }));
+    if (!bank || groupBusy) { if (!bank) toast(t2(lang, "bankEmpty")); return; }
+    setGroupBusy(true);
+    try {
+      // Zero the bank first so a double-tap can never pay it out twice.
+      setSocial(saveSocial({ group: { ...social.group, bank: 0 } }));
+      await addCurrency({ coins: bank });
+      toast.success(t2(lang, "bankClaimed", { n: bank }));
+    } finally { setGroupBusy(false); }
   };
 
   const group = social.group;
@@ -352,8 +368,11 @@ function FriendsPage() {
               </div>
             </div>
             {(() => {
-              const donated = members.reduce((sum, m) => sum + (m.donated || 0), 0);
+              const lifetime = members.reduce((sum, m) => sum + (m.donated || 0), 0);
               const week = isoWeekKey(new Date());
+              // Only donations made this week fill the box (see donate()).
+              const donated = group.teamBox?.week === week
+                ? Math.max(0, lifetime - (group.teamBox.base || 0)) : 0;
               const claimed = (profile?.team_box_claimed || []).includes(week);
               const pct = Math.min(100, Math.round(donated / 10));
               return (
@@ -362,11 +381,14 @@ function FriendsPage() {
                   <div className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-white/60 bg-black/40">
                     <div className="h-full bg-gradient-to-r from-amber-300 to-pink-500 transition-all" style={{ width: pct + "%" }} />
                   </div>
-                  <button disabled={donated < 1000 || claimed}
+                  <button disabled={donated < 1000 || claimed || groupBusy}
                     onClick={async () => {
-                      await addCurrency({ coins: 300, gems: 3 });
-                      await setPref("team_box_claimed", [...(profile?.team_box_claimed || []), week]);
-                      toast.success(t2(lang, "teamBoxOpened"));
+                      setGroupBusy(true);
+                      try {
+                        await setPref("team_box_claimed", [...(profile?.team_box_claimed || []), week]);
+                        await addCurrency({ coins: 300, gems: 3 });
+                        toast.success(t2(lang, "teamBoxOpened"));
+                      } finally { setGroupBusy(false); }
                     }}
                     className="btn-3d btn-gold mt-2 w-full py-2.5 disabled:opacity-50">
                     {claimed ? t2(lang, "claimedWeek") : donated >= 1000 ? t2(lang, "openTeamBox") : t2(lang, "donateTogether")}

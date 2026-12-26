@@ -54,7 +54,28 @@ export const ACHIEVEMENTS = [
   { id: "collector", title: "Collector", desc: "Own 3 skins", metric: "skins", target: 3, coins: 100 },
   { id: "cup_winner", title: "Cup Hunter", desc: "Earn 30 trophies", metric: "trophies", target: 30, coins: 150 },
   { id: "diamond", title: "Diamond League", desc: "Reach 1,800 trophies", metric: "trophies", target: 1800, gems: 25 },
+  { id: "daily_5", title: "Daily Devotee", desc: "Finish the Daily Challenge 5 times", metric: "daily_runs_total", target: 5, coins: 200, gems: 2 },
+  { id: "streak_14", title: "Two-Week Flame", desc: "14-day login streak", metric: "daily_streak", target: 14, coins: 400, gems: 6 },
+  { id: "runs_100", title: "Century Runner", desc: "Play 100 runs", metric: "games_played", target: 100, coins: 500, gems: 5 },
+  { id: "card_collector", title: "Card Collector", desc: "Own 10 different battle cards", metric: "cards_owned", target: 10, coins: 300, gems: 3 },
+  { id: "map_5", title: "Halfway to Hell", desc: "Unlock Map 5", metric: "unlocked_map", target: 5, coins: 350, gems: 4 },
 ];
+
+// Streak milestone bonuses, paid once when the streak first reaches them.
+export const STREAK_MILESTONES = [
+  { at: 3, coins: 100 },
+  { at: 7, coins: 250, gems: 2 },
+  { at: 14, coins: 500, gems: 5 },
+  { at: 30, coins: 1500, gems: 15 },
+  { at: 60, coins: 4000, gems: 40 },
+  { at: 100, coins: 10000, gems: 100 },
+];
+export function streakMilestone(streak) {
+  return STREAK_MILESTONES.find((m) => m.at === streak) || null;
+}
+export function nextStreakMilestone(streak) {
+  return STREAK_MILESTONES.find((m) => m.at > streak) || null;
+}
 
 export const POWER_UPS = [
   { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 1800, currency: "coins", icon: "⏭", rarity: "rare" },
@@ -117,8 +138,8 @@ export const EFFECTS = [
 ];
 
 export const PREMIUM_PACKS = [
-  { id: "starter", name: "Starter Pack", price: "$0.99", coins: 166, gems: 1, perks: ["500 coins", "5 gems"], accent: "from-emerald-400/20 to-cyan-400/10" },
-  { id: "pro", name: "Pro Pack", price: "$2.99", coins: 2000, gems: 15, perks: ["2,000 coins", "25 gems", "2 skip tokens"], accent: "from-fuchsia-500/20 to-purple-500/10" },
+  { id: "starter", name: "Starter Pack", price: "$0.99", coins: 500, gems: 5, perks: ["500 coins", "5 gems"], accent: "from-emerald-400/20 to-cyan-400/10" },
+  { id: "pro", name: "Pro Pack", price: "$2.99", coins: 2000, gems: 25, perks: ["2,000 coins", "25 gems", "2 skip tokens"], accent: "from-fuchsia-500/20 to-purple-500/10" },
   { id: "whale", name: "Whale Pack", price: "$4.99", coins: 6000, gems: 80, perks: ["6,000 coins", "80 gems", "VIP frame"], accent: "from-amber-400/20 to-rose-500/10" },
   { id: "vip", name: "VIP Pass", price: "$9.99", coins: 0, gems: 0, perks: ["Monthly gems", "Exclusive frame", "Priority tournaments"], accent: "from-cyan-400/20 to-emerald-400/10" },
 ];
@@ -150,9 +171,10 @@ export function effectColors(id) {
   return ["#00e58a", "#e840ff", "#3b82ff", "#ffd23b", "#ffffff"];
 }
 
-function metricValue(profile, metric) {
+export function metricValue(profile, metric) {
   if (!profile) return 0;
   if (metric === "skins") return (profile.owned_skins || []).length;
+  if (metric === "cards_owned") return Object.keys(profile.cards || {}).length;
   return profile[metric] || 0;
 }
 
@@ -162,16 +184,32 @@ export function missionProgress(profile, mission) {
 
 export function syncAchievements(profile) {
   if (!profile) return null;
+  // Loop until stable: a reward can itself cross the next threshold
+  // (e.g. badge coins pushing the balance over the "Rich" 1,000 line),
+  // and that badge must unlock in the same sync, not on the next run.
   const unlocked = [];
   let coins = 0;
   let gems = 0;
-  for (const a of ACHIEVEMENTS) {
-    if ((profile.achievements || []).includes(a.id)) continue;
-    if (metricValue(profile, a.metric) >= a.target) {
-      unlocked.push(a);
-      coins += a.coins || 0;
-      gems += a.gems || 0;
+  const owned = new Set(profile.achievements || []);
+  for (let pass = 0; pass < ACHIEVEMENTS.length; pass++) {
+    const view = {
+      ...profile,
+      coins: (profile.coins || 0) + coins,
+      gems: (profile.gems || 0) + gems,
+      gems_earned_total: (profile.gems_earned_total || 0) + gems,
+    };
+    let grew = false;
+    for (const a of ACHIEVEMENTS) {
+      if (owned.has(a.id)) continue;
+      if (metricValue(view, a.metric) >= a.target) {
+        owned.add(a.id);
+        unlocked.push(a);
+        coins += a.coins || 0;
+        gems += a.gems || 0;
+        grew = true;
+      }
     }
+    if (!grew) break;
   }
   if (!unlocked.length) return null;
   return {

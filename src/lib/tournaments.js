@@ -151,7 +151,7 @@ export function buildBracket(def, entries, { started = false } = {}) {
   const players = [...real];
   if (started) {
     let i = 0;
-    while (players.length < 8) {
+    while (players.length < 8 && i < BOTS.length * 3) {
       const b = BOTS[i % BOTS.length]; i++;
       if (players.some((p) => p.nickname === b.nickname)) continue;
       players.push({ nickname: b.nickname, emoji: b.emoji, isBot: true, botId: b.id, scores: {} });

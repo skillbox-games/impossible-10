@@ -10,6 +10,8 @@ import { BattleCard } from "@/components/game/BattleCards";
 import { RewardedHeartModal } from "@/components/game/RewardedHeartModal";
 import { AD_COIN_DAILY_CAP, AD_COIN_REWARD } from "@/lib/rewardedAds";
 import { DailyRewardCard } from "@/components/home/DailyRewardCard";
+import { DailyChallengeCard } from "@/components/home/DailyChallengeCard";
+import { t4 } from "@/lib/i18n4";
 import { MissionsCard } from "@/components/home/MissionsCard";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
@@ -91,6 +93,12 @@ function HomePage() {
       toast.success(t(lang, "home_dayClaimed").replace("{n}", res.day), {
         description: `+${res.reward.coins || 0} ${t(lang, "cur_coins")}${res.reward.gems ? ` · +${res.reward.gems} ${t(lang, "cur_gems")}` : ""}${res.reward.freeze ? ` · +${res.reward.freeze} 🧊` : ""}${res.usedFreeze ? ` · ${t(lang, "home_freezeUsed")}` : ""}`,
       });
+      if (res.milestone) {
+        toast.success(t4(lang, "streak_milestone", {
+          n: res.streak, coins: res.milestone.coins,
+          gems: res.milestone.gems ? ` +${res.milestone.gems} 💎` : "",
+        }));
+      }
     }
   };
 
@@ -292,6 +300,10 @@ function HomePage() {
             <Stat emoji="🎮" label={t(lang, "runs")} value={profile.games_played || 0} />
           </div>
 
+          <div className="mx-auto mt-4 max-w-md">
+            <DailyChallengeCard profile={profile}
+              onPlay={() => goPlay({ daily: today?.key || todayKey() })} />
+          </div>
           <div className="panel-dark mx-auto mt-4 max-w-md p-3">
             <DailyRewardCard profile={profile} onClaim={onClaimDaily} busy={busy} />
           </div>
