@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useProfile } from "@/lib/ProfileContext";
 import { ACHIEVEMENTS, MISSIONS, missionProgress } from "@/lib/economy";
+import { LEVEL_META } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/achievements")({
@@ -21,13 +22,34 @@ function AchievementsPage() {
 
   return (
     <div>
-      <header className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">Progress</p>
-        <h1 className="font-heading mt-1 text-3xl text-white">BADGES</h1>
-        <p className="mt-1.5 text-xs text-white/45">
+      <header className="arena-banner px-4 py-5 text-center">
+        <div className="animate-bounce-soft relative text-5xl">🏅</div>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">BADGES</h1>
+        <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
           {unlocked.length} of {ACHIEVEMENTS.length} unlocked
         </p>
       </header>
+
+      <section className="panel-dark mt-4 p-4" aria-label="Trap sticker album">
+        <h2 className="font-heading text-lg font-extrabold text-white text-outline-sm">📒 TRAP STICKER ALBUM</h2>
+        <p className="text-sm font-semibold text-white/70">Reach a level to earn its sticker. Collect all 10!</p>
+        <div className="mt-3 grid grid-cols-5 gap-2">
+          {LEVEL_META.map((l) => {
+            const has = (profile?.best_level || 0) >= l.n;
+            return (
+              <div key={l.n} title={l.name}
+                className={"grid aspect-square place-items-center rounded-2xl border-[2.5px] text-center " +
+                  (has ? "border-amber-200 bg-gradient-to-b from-amber-300 to-pink-500 shadow-[0_4px_0_rgba(0,0,0,.35)]"
+                       : "border-dashed border-white/35 bg-black/25 opacity-55")}>
+                <span>
+                  <span className="block text-2xl leading-none">{has ? l.icon : "❓"}</span>
+                  <span className="mt-0.5 block text-[10px] font-black text-white text-outline-sm">LV {l.n}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         {ACHIEVEMENTS.map((a) => {
