@@ -22,9 +22,15 @@ const markSeen = (k) => { try { localStorage.setItem(k, todayKey()); } catch { /
 
 function Shell({ title, onClose, children }) {
   const lang = useLang();
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur">
-      <div className="panel-cartoon relative max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:max-w-lg sm:p-7">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e)=>e.stopPropagation()} className="panel-cartoon relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain p-5 sm:max-w-lg sm:p-7">
         <div className="flex items-start justify-between gap-2">
           <h2 className="ribbon text-xl sm:text-2xl">{title}</h2>
           <button onClick={onClose} aria-label={t(lang, "closeBtn")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-white bg-rose-600 font-black text-white shadow-[0_4px_0_#9f1239] active:translate-y-0.5"><X className="h-5 w-5" /></button>

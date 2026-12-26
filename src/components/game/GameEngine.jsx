@@ -186,7 +186,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setPhase("end");
     if (won) fireConfetti();
     try {
-      const tourney = loadSocial().pendingTourney;
+      const tourney = loadSocial().pendingTourney; try{sessionStorage.setItem("imp10_competitive", (tourney||loadSocial().pendingChallenge)?"1":"0");}catch{ /* ignore */ }
       const tourneyMine = tourney && profile?.nickname
         && (!tourney.nickname || tourney.nickname.toLowerCase() === profile.nickname.toLowerCase());
       if (tourneyMine) {

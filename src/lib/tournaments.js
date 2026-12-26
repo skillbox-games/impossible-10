@@ -369,3 +369,8 @@ export async function leaveTournament(key, nickname) {
   } catch { /* local removed */ }
   return removed;
 }
+
+export async function fetchChallengeStatus(code){
+ try{ const {data,error}=await supabase.from("challenges").select("code,status,winner,stake,from_nick,accepted_by_nick").eq("code",code).maybeSingle();
+  return error?null:data; }catch{ return null; }
+}

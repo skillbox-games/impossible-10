@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
 import { challengeLink, cloudInsert, fetchGroupMessages, groupLink, lookupGroup, loadSocial, makeCode, saveSocial, hasPlayedChallenge, markChallengePlayed } from "@/lib/social";
-import { acceptQueue, claimChallenge, fetchQueue, joinQueue, leaveQueue, verifyChallenge } from "@/lib/tournaments";
+import { acceptQueue, claimChallenge, fetchQueue, joinQueue, leaveQueue, verifyChallenge, fetchChallengeStatus } from "@/lib/tournaments";
 import { VerifiedBadge, useVerifiedNicks } from "@/components/game/VerifiedNick";
 import { isoWeekKey } from "@/lib/week";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ function FriendsPage() {
   useEffect(() => {
     setSocial(loadSocial());
     const q = new URLSearchParams(window.location.hash.split("?")[1] || "");
-    if (q.get("ch")) setIncoming({ code: q.get("ch"), from: q.get("from") || t2(lang, "aFriend"), stake: Math.min(500, Math.max(50, Math.floor(Number(q.get("stake")) || 100))), target: Number(q.get("target")) || 500 });
+    if (q.get("ch")) { const code=q.get("ch"); verifyChallenge(code).then(v=>{ if(v?.ok && v.ch) setIncoming(v.ch); else if(v?.ch) setIncoming({...v.ch, dead:true}); }); }
     if (q.get("group")) setJoinCode(q.get("group"));
   }, []);
 
@@ -70,6 +70,26 @@ function FriendsPage() {
     return () => window.clearInterval(t);
   }, [profile?.nickname]);
 
+  useEffect(() => { // creator payout claim + stuck queue recovery
+    if (!profile?.nickname) return;
+    (async () => {
+      const soc = loadSocial(); const claimed = soc.creatorClaimed || [];
+      const mine = [...(soc.myChallenges||[]), ...(soc.myQueue?[soc.myQueue]:[])];
+      for (const ch of mine) {
+        if (!ch?.code || claimed.includes(ch.code)) continue;
+        const st = await fetchChallengeStatus(ch.code);
+        if (!st) continue;
+        if (st.status === "played" && (st.winner||"").toLowerCase() === profile.nickname.toLowerCase()) {
+          const pot = Math.min(500, Math.max(0, Math.floor(Number(st.stake)||ch.stake||0))) * 2;
+          if (pot > 0) { await addCurrency({ coins: pot }); toast.success(`🏆 +${pot} 🪙`); }
+          saveSocial({ creatorClaimed: [...claimed, ch.code].slice(-100) });
+        }
+        if (soc.myQueue?.code === ch.code && ["matched","claimed","played"].includes(st.status)) {
+          if (st.status === "played") { setMyQueue(null); saveSocial({ myQueue: null }); }
+        }
+      }
+    })().catch(()=>{});
+  }, [profile?.nickname]);
   const enterQueue = async () => {
     if (!profile || queueBusy || busyRef.current || myQueue) return;
     busyRef.current = true;
@@ -194,8 +214,7 @@ function FriendsPage() {
         // (already claimed/played by anyone) refunds the stake.
         const claimed = await claimChallenge(ch.code, profile.nickname, profile.user_id);
         if (!claimed) {
-          await addCurrency({ coins: ch.stake });
-          markChallengePlayed(ch.code);
+          await addCurrency({ coins: ch.stake }); // not burned: may be network/auth, retry allowed
           toast.error(t2(lang, "challengePlayed"));
           return;
         }

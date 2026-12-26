@@ -795,9 +795,9 @@ export function ProfileProvider({ children }) {
   const claimTournamentPrize = useCallback(async (key, prize) => {
     const cur = ref.current;
     if (!cur || !key || !prize || (cur.tourney_claimed || []).includes(key)) return { ok: false };
-    const coins = Math.max(0, Math.floor(Number(prize.coins) || 0));
-    const gems = Math.max(0, Math.floor(Number(prize.gems) || 0));
-    const trophies = Math.max(0, Math.floor(Number(prize.trophies) || 0));
+    const coins = Math.min(1000, Math.max(0, Math.floor(Number(prize.coins) || 0)));
+    const gems = Math.min(25, Math.max(0, Math.floor(Number(prize.gems) || 0)));
+    const trophies = Math.min(80, Math.max(0, Math.floor(Number(prize.trophies) || 0)));
     const merged = await patch({
       tourney_claimed: [...(cur.tourney_claimed || []), key],
       trophies: (cur.trophies || 0) + trophies,

@@ -92,7 +92,7 @@ export function WelcomeGate() {
   // top (no email wall before the fun); registration is the save-your-
   // progress option below it. Returning (login) players keep the link
   // form first, with guest play underneath.
-  const guestFirst = mode === "register" && step === "form";
+  const guestFirst = step === "form";
   const guestBlock = (
     <>
       <button type="button" onClick={quickPlay} disabled={busy}
@@ -107,7 +107,7 @@ export function WelcomeGate() {
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/80 focus:border-emerald-400/60 focus:outline-none";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-3xl border-2 border-emerald-400/40 bg-[#120b24] p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" className="relative my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border-2 border-emerald-400/40 bg-[#120b24] p-6 shadow-2xl"><button type="button" onClick={close} aria-label={t(lang,"closeBtn")} className="absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-xl text-white">✕</button>
         <p className="text-center text-4xl">🎮</p>
         <h2 className="font-heading mt-2 text-center text-[26px] leading-tight text-white">
           {step === "sent" ? <>{t(lang, "wg_checkYour")}<br /><span className="text-emerald-400">{t(lang, "wg_emailWord")}</span></> :
@@ -122,7 +122,7 @@ export function WelcomeGate() {
 
         {guestFirst && guestBlock}
 
-        {step === "form" && (
+        {step === "form" && mode === "register" && (
           <ul className="mt-4 space-y-2 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] font-medium text-white/85">
             <li className="flex items-center gap-2.5"><Trophy className="h-4 w-4 shrink-0 text-amber-300" /> {t(lang, "wg_benefitTourney")}</li>
             <li className="flex items-center gap-2.5"><Percent className="h-4 w-4 shrink-0 text-emerald-300" /> <span><b className="text-emerald-300">10% {t(lang, "wg_offWord")}</b> {t(lang, "wg_benefitDiscountRest")}</span></li>

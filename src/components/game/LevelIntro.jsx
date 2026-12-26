@@ -80,7 +80,7 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRu
         </div>
       )}
       {celebrateFirstWin && (
-        <div role="status" className="animate-result-pop relative mt-2.5 w-full max-w-sm shrink-0 rounded-3xl border-4 border-white bg-gradient-to-b from-emerald-400 to-emerald-600 px-4 py-2.5 text-center shadow-[0_8px_0_rgba(6,78,59,.55)]">
+        <div role="status" className="animate-result-pop relative mt-2.5 w-full max-w-sm shrink-0 rounded-3xl border-4 border-white bg-gradient-to-b from-emerald-600 to-emerald-800 px-4 py-2.5 text-center shadow-[0_8px_0_rgba(6,78,59,.55)]">
           <p className="font-heading text-[clamp(1.25rem,4.5dvh,1.7rem)] font-extrabold leading-tight text-white">{fr(lang, "firstWin")}</p>
           <p className="mt-0.5 text-[clamp(0.85rem,2.8dvh,1rem)] font-bold leading-snug text-emerald-50">{fr(lang, "firstWinSub", { n: level })}</p>
         </div>

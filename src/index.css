@@ -427,7 +427,7 @@ body { line-height: 1.55; }
 .panel-cartoon{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(237,233,255,.96));border:3px solid #fff;border-radius:28px;box-shadow:0 8px 0 rgba(76,29,149,.45),0 20px 36px rgba(0,0,0,.35);color:#312e81}
 .panel-dark{background:linear-gradient(180deg,rgba(76,29,149,.82),rgba(30,27,75,.9));border:3px solid rgba(255,255,255,.75);border-radius:28px;box-shadow:0 8px 0 rgba(30,27,75,.65),0 20px 36px rgba(0,0,0,.35)}
 .ribbon{position:relative;display:inline-block;padding:.35rem 1.6rem;font-family:var(--font-heading);font-weight:800;color:#fff;background:linear-gradient(180deg,#db2777,#be185d);border:3px solid #fff;border-radius:999px;box-shadow:0 5px 0 #9d174d,0 12px 20px rgba(0,0,0,.3);text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.badge-dot{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;border-radius:999px;background:#ef4444;border:2.5px solid #fff;color:#fff;font-size:11px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.35);animation:badge-bounce 1.4s ease-in-out infinite}
+.badge-dot{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;border-radius:999px;background:#be123c;border:2.5px solid #fff;color:#fff;font-size:11px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.35);animation:badge-bounce 1.4s ease-in-out infinite}
 @keyframes badge-bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 @keyframes wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 .animate-wiggle{animation:wiggle 1.6s ease-in-out infinite}
@@ -457,7 +457,7 @@ body{
     radial-gradient(circle at 68% 30%,rgba(255,255,255,.35) 0 14px,transparent 16px),
     radial-gradient(ellipse 90% 30% at 18% 108%,rgba(34,197,94,.85),transparent 70%),
     radial-gradient(ellipse 90% 34% at 86% 110%,rgba(21,128,61,.9),transparent 70%),
-    linear-gradient(180deg,#312e81 0%,#5b21b6 30%,#7c3aed 52%,#2563eb 78%,#0ea5e9 100%);
+    linear-gradient(180deg,#312e81 0%,#4c1d95 30%,#5b21b6 52%,#1e40af 78%,#1e3a8a 100%);
   background-attachment:fixed;
 }
 .arena-banner{position:relative;border:3.5px solid #fff;border-radius:30px;
@@ -593,3 +593,6 @@ html[data-text="large"]{font-size:19.5px}
   .text-white\/55,.text-white\/60,.text-white\/65,.text-white\/70,.text-white\/75{color:#fff!important}
   .panel-dark,.panel-cartoon{border-color:#fff}
 }
+
+:root{color-scheme:dark}
+input:-webkit-autofill{-webkit-text-fill-color:#fff!important;box-shadow:inset 0 0 0 1000px #1b1233!important;caret-color:#fff}

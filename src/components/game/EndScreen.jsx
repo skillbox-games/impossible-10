@@ -149,7 +149,7 @@ export function EndScreen({
           </div>
         </div>
 
-        {!won && (
+        {!won && !(typeof sessionStorage!=="undefined" && sessionStorage.getItem("imp10_competitive")==="1") && (
           <div className="mt-3">
             <ResultStats
               level={level}
@@ -200,7 +200,7 @@ export function EndScreen({
             {won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult")}
           </NeonButton>
 
-          {!won && (
+          {!won && !(typeof sessionStorage!=="undefined" && sessionStorage.getItem("imp10_competitive")==="1") && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left">
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/70">
                 {t3(lang, "optionalRevives")}

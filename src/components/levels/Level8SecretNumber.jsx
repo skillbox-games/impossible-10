@@ -103,7 +103,7 @@ export default function Level8SecretNumber({ rng, onDone, boost, hint, map = 1 }
         </ul>
 
         {eliminated?.round === roundIdx && (
-          <p className="mt-2 text-center text-sm font-black uppercase tracking-wider text-amber-600">
+          <p className="mt-2 text-center text-sm font-black uppercase tracking-wider text-amber-800">
             {t3(lang, "l8HintOut").replace("{n}", eliminated.value)}
           </p>
         )}

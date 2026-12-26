@@ -226,7 +226,7 @@ function SettingsPage() {
               <button
                 onClick={doChangeNick}
                 disabled={busyNick}
-                autoFocus
+               
                 className="flex h-11 items-center justify-center rounded-xl bg-emerald-400 text-sm font-bold uppercase tracking-wider text-[#04121a] active:scale-95 disabled:opacity-50"
               >
                 {nickCost === 0

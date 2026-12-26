@@ -73,7 +73,7 @@ function RegisterPage() {
         <form onSubmit={sendLink} className="mt-6 space-y-4">
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" />
-            <input type="email" autoComplete="email" autoFocus aria-label={t(lang, "wg_yourEmail")} aria-invalid={Boolean(error) || undefined} placeholder="you@example.com" value={email}
+            <input type="email" autoComplete="email" aria-label={t(lang, "wg_yourEmail")} aria-invalid={Boolean(error) || undefined} placeholder="you@example.com" value={email}
               onChange={(e) => setEmail(e.target.value)} required className={inputCls + " pl-10"} />
           </div>
           {mode === "register" && (<label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">

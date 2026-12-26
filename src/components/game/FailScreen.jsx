@@ -42,7 +42,7 @@ export function FailScreen({
       <div className="pointer-events-none fixed inset-0 animate-fail-flash bg-rose-600/25" />
 
       <div className="relative mx-auto flex min-h-full w-full max-w-md sm:max-w-lg flex-col justify-center px-5 py-8 text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.34em] text-rose-400/70">
+        <p className="text-xs font-bold uppercase tracking-[0.34em] text-rose-300">
           {t3(lang, "trapTriggered")}
         </p>
         <h2 className="font-heading mt-2 animate-shake text-[2.35rem] leading-[0.92] text-rose-500 neon-text">
