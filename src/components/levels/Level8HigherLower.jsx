@@ -8,7 +8,7 @@ import { t3 } from "@/lib/i18n3";
 // Every guess tells you HIGHER or LOWER, so halving the range always wins.
 export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
   const lang = useLang();
-  const MAX = 75 + map * 35; // map1: 1-75 … map10: 1-300
+  const MAX = 75 + map * 35; // map1: 1-110 … map10: 1-425
   const GUESSES = Math.ceil(Math.log2(MAX)); // always winnable with middle guesses
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);

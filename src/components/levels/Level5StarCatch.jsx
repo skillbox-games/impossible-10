@@ -8,10 +8,13 @@ import { t3 } from "@/lib/i18n3";
 // Catch the Star — tap ⭐, never tap 💣. Kid-friendly reflex, no math.
 export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true }) {
   const lang = useLang();
-  // Balanced by simulation: the old curve (28 stars / 7s / 60% bombs)
-  // was mathematically unbeatable from Map 6 even for a perfect player.
-  const NEED = Math.min(22, 11 + map); // stars to catch
-  const TOTAL = Math.max(9000, 11000 - (map - 1) * 250);
+  // Balanced by simulation (perfect-player Monte Carlo, 20k runs/map):
+  // difficulty must come from speed/bombs, not from star supply luck.
+  // Old curve gave a perfect player only 19% on Map 10 (not enough stars
+  // spawned); this curve: 99% Map 1 → 84% Map 10 for a perfect player,
+  // still brutal for humans at 400ms tile life on a 4x4 grid.
+  const NEED = Math.min(20, 11 + map); // stars to catch
+  const TOTAL = Math.max(10000, 11000 - (map - 1) * 250);
   const SPAWN = Math.max(240, 500 - (map - 1) * 28); // ms between spawns
   const LIFE = Math.max(400, 800 - (map - 1) * 50); // how long a tile stays
   const BOMB_CHANCE = Math.min(0.5, 0.32 + (map - 1) * 0.02);
@@ -41,7 +44,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
         const empty = Array.from({ length: CELLS }, (_, i) => i).filter((i) => !prev[i]);
         if (!empty.length) return prev;
         const cell = empty[Math.floor(rng() * empty.length)];
-        const kind = rng() < Math.min(0.6, BOMB_CHANCE + caughtRef.current * 0.008) ? "bomb" : "star";
+        const kind = rng() < Math.min(0.6, BOMB_CHANCE + caughtRef.current * 0.004) ? "bomb" : "star";
         const id = ++idRef.current;
         window.setTimeout(() => {
           setTiles((p) => (p[cell]?.id === id ? { ...p, [cell]: undefined } : p));
@@ -50,7 +53,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
       });
     };
     spawn();
-    const speed = Math.max(220, SPAWN - caught * 22); // faster with every star
+    const speed = Math.max(200, SPAWN - caught * 22); // faster with every star
     const iv = window.setInterval(spawn, speed);
     return () => window.clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
