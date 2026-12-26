@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { t, useLang } from "@/lib/i18n";
+import { LANGS, setLang, t, useLang } from "@/lib/i18n";
 import { Mail, Trophy, Percent, Save, Play, KeyRound, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
@@ -181,6 +181,15 @@ export function WelcomeGate() {
             {mode === "register" ? t(lang, "wg_alreadyRegistered") : t(lang, "wg_newHere")}
           </button>)}
           <span />
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-1" role="group" aria-label={t(lang, "language")}>
+          {LANGS.map((l) => (
+            <button key={l.code} type="button" onClick={() => setLang(l.code)}
+              aria-pressed={lang === l.code} aria-label={l.name} title={l.native}
+              className={`grid h-9 w-9 place-items-center rounded-full text-lg transition active:scale-90 ${lang === l.code ? "bg-emerald-400/25 ring-2 ring-emerald-300" : "opacity-60 hover:opacity-100"}`}>
+              {l.flag}
+            </button>
+          ))}
         </div>
         <p className="mt-3 text-center text-xs text-white/70">
           {t(lang, "wg_agreePre")} <a className="underline" href="#/terms">{t(lang, "wg_terms")}</a> & <a className="underline" href="#/privacy">{t(lang, "wg_privacy")}</a> · {APP_VERSION}

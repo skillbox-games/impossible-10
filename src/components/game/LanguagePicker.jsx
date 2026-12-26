@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { LANGS, getLang, setLang, t, useLang } from "@/lib/i18n";
+import { useEffect, useState } from "react";
+import { LANGS, detectLang, getLang, setLang, t, useLang } from "@/lib/i18n";
 
 // First-start language picker (once) + reusable grid for Settings.
 export function LanguageGrid({ onPick }) {
@@ -25,7 +25,15 @@ export function LanguageGrid({ onPick }) {
 }
 
 export function LanguageGate() {
-  const [open, setOpen] = useState(() => !getLang());
+  // One less wall: if the device language is one of ours, use it
+  // silently (flags on the welcome gate + Settings can change it).
+  // The picker only appears when the device language is unsupported.
+  const [detected] = useState(() => detectLang(
+    typeof navigator !== "undefined" ? (navigator.languages || [navigator.language]) : []));
+  const [open, setOpen] = useState(() => !getLang() && !detected);
+  useEffect(() => {
+    if (!getLang() && detected) setLang(detected);
+  }, [detected]);
   const lang = useLang();
   if (!open) return null;
   return (

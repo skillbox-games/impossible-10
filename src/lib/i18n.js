@@ -20,6 +20,14 @@ export const getLang = () => {
     return LANGS.some((l) => l.code === v) ? v : "";
   } catch { return ""; }
 };
+/** First supported language from the device list ("he-IL" -> "he"), or "". */
+export function detectLang(candidates) {
+  for (const c of candidates || []) {
+    const code = String(c || "").toLowerCase().split("-")[0];
+    if (LANGS.some((l) => l.code === code)) return code;
+  }
+  return "";
+}
 export function setLang(code) {
   if (!LANGS.some((l) => l.code === code)) code = "en";
   try { localStorage.setItem(KEY, code); } catch { /* ignore */ }

@@ -1110,5 +1110,21 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "10 dots with skull boss; retry always reachable; mute without Settings");
 }
 
+
+// v29: device-language auto-detect, gate flags, HUD best-chase chip.
+{
+  const { detectLang } = await import("../src/lib/i18n.js");
+  const { t4 } = await import("../src/lib/i18n4.js");
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  check("v29: lang detect + flags + best chase x10",
+    detectLang(["he-IL", "en"]) === "he" && detectLang(["xx", "pt-BR"]) === "pt"
+    && detectLang(["xx"]) === "" && detectLang([]) === "" && detectLang(null) === ""
+    && readSrc("components/game/LanguagePicker.jsx").includes("navigator.languages")
+    && readSrc("components/game/WelcomeGate.jsx").includes("LANGS.map")
+    && langs.every((l) => t4(l, "hud_bestChase", { n: 7 }).includes("7"))
+    && readSrc("components/game/HUD.jsx").includes("hud_bestChase"),
+    "he-IL->he, unsupported->picker; flags on gate; chase chip x10");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

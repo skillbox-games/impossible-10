@@ -6,7 +6,7 @@ import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
 
-export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3 }) {
+export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3, bestLevel = 0 }) {
   const lang = useLang();
   const meta = LEVEL_META[Math.min(level, 10) - 1];
   const heartSlots = Math.max(maxLives, lives, 3);
@@ -37,6 +37,9 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
             <span className="animate-tick-in rounded-full bg-amber-400 px-2 py-0.5 text-amber-950">
               ×{streak}
             </span>
+          )}
+          {bestLevel > 1 && level === bestLevel && (
+            <span className="animate-tick-in rounded-full bg-rose-600 px-2 py-0.5 text-white">{t4(lang, "hud_bestChase", { n: bestLevel })}</span>
           )}
           <span className="rounded-full bg-black/25 px-2 py-0.5 text-white">{t3(lang, "lvl")} {level}/10</span>
         </div>

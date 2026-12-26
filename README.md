@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 92 static checks: version sync, odds vs rolls,
+npm run audit   # 93 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,12 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v29 — 2026-12-26
+- Language auto-detects from the device on first start (picker only
+  when the device language is unsupported); flag row on the welcome
+  gate switches anytime. HUD shows a "beat your best" chase chip when
+  you reach your best level, in all 10 languages. Audit: 93 checks.
 
 ### v28 — 2026-12-26
 - Level intro shows a 10-dot goal gradient (beaten traps ✓, current

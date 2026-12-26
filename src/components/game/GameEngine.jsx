@@ -608,6 +608,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
             daily={daily}
             runCoins={runCoins}
             maxLives={maxHearts}
+            bestLevel={prevBest.current.level}
           />
         </div>
 
