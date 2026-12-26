@@ -353,5 +353,23 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "confetti/sound honour toggles; ui kit excluded from CSS");
 }
 
+// 17. Viral share hooks: result/daily share text must always carry the
+// emoji grid, the beat-me challenge with the 250-coin gift, and a
+// ?ref= link that splitShareLink preserves for the native sheet.
+{
+  const { resultShareText, dailyShareText, splitShareLink, emojiGrid } =
+    await import("../src/lib/share.js");
+  const lost = resultShareText({ level: 7, score: 1234, nickname: "Tester", lang: "en" });
+  const won = resultShareText({ level: 10, score: 9999, won: true, nickname: "Tester", lang: "en" });
+  const daily = dailyShareText({ dateKey: "2026-12-26", level: 5, score: 800, nickname: "Tester", lang: "en" });
+  const parts = splitShareLink(lost);
+  check("share hooks (grid/challenge/gift/ref)",
+    lost.includes(emojiGrid(7, false)) && lost.includes("250") && lost.includes("?ref=Tester")
+    && won.includes("👑") && won.includes("250")
+    && daily.includes(emojiGrid(5, false)) && daily.includes("?ref=Tester")
+    && parts.url.includes("?ref=Tester") && !parts.text.includes("http"),
+    "result+won+daily share text");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

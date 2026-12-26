@@ -21,6 +21,7 @@ const L = {
 export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
   const lang = useLang();
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
@@ -37,7 +38,7 @@ export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
     if (res.ok) onClose?.();
   };
   const copy = async () => {
-    if (await copyToClipboard(text)) toast.success(s[3]);
+    if (await copyToClipboard(text)) { setCopied(true); toast.success(s[3]); }
   };
   return (
     <div className="fixed inset-0 z-[95] grid place-items-end bg-black/70 p-3 sm:place-items-center" role="dialog" aria-modal="true" aria-label={s[0]} onClick={onClose}>
@@ -53,7 +54,7 @@ export function ShareSheet({ open, onClose, text, url = GAME_URL }) {
             </a>
           ))}
         </div>
-        <button onClick={copy} className="btn-3d btn-blue mt-3 h-12 w-full text-lg">🔗 {s[2]}</button>
+        <button onClick={copy} className="btn-3d btn-blue mt-3 h-12 w-full text-lg">{copied ? `✅ ${s[3]}` : `🔗 ${s[2]}`}</button>
         <button onClick={onClose} className="mt-2 w-full text-base font-bold text-indigo-900/80 underline">{s[4]}</button>
       </div>
     </div>

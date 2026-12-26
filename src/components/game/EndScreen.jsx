@@ -19,7 +19,7 @@ import { Mascot } from "@/components/game/Mascot";
 import { RANKS, rankFor } from "@/lib/gameData";
 import { todayKey } from "@/lib/gameLogic";
 import { rewardedRemaining } from "@/lib/rewardedAds";
-import { formatDuration, inviteUrl, resultShareText } from "@/lib/share";
+import { emojiGrid, formatDuration, inviteUrl, resultShareText } from "@/lib/share";
 import { ShareSheet } from "@/components/game/ShareSheet";
 import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
@@ -132,6 +132,14 @@ export function EndScreen({
               {t2(lang, "newBest")}
             </p>
           )}
+          <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">{t4(lang, "run_grid")}</p>
+          <p className="mt-0.5 text-xl leading-none tracking-[0.18em]" dir="ltr" aria-hidden="true">{emojiGrid(level, won)}</p>
+          {!won && prevBestScore > score && score > 0 && (
+            <p className="mt-2 text-sm font-black text-amber-300">{t4(lang, "end_toBeatBest", { n: (prevBestScore - score + 1).toLocaleString("en-US") })}</p>
+          )}
+          {!won && level >= 7 && (
+            <p className="mt-1 text-sm font-black text-emerald-300">{t4(lang, "end_levelsLeft", { n: 11 - level })}</p>
+          )}
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
             <Mini label={t3(lang, "score")} value={Number(score || 0).toLocaleString("en-US")} accent="text-emerald-300" />
             <Mini label={t3(lang, "time")} value={formatDuration(durationMs)} />
@@ -168,21 +176,21 @@ export function EndScreen({
         </div>
 
         <div className="mt-4 grid gap-2.5">
-          <NeonButton onClick={share} size="lg" className="w-full">
+          {/* Retry is the hero: the one-more-run urge dies if sharing
+              (leaving the game) is the biggest button on this screen. */}
+          {!won ? (
+            <NeonButton onClick={onPlayAgain} variant="danger" size="lg" className="w-full">
+              <RotateCcw className="h-5 w-5" /> {t4(lang, "end_oneMore")} {t3(lang, "retryFrom1")}
+            </NeonButton>
+          ) : (
+            <NeonButton onClick={onPlayAgain} variant="accent" size="lg" className="w-full">
+              <RotateCcw className="h-5 w-5" /> {t3(lang, "playAgain")}
+            </NeonButton>
+          )}
+          <NeonButton onClick={share} className="w-full">
             <Share2 className="h-5 w-5" />
             {won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult")}
           </NeonButton>
-
-          {!won && (
-            <NeonButton onClick={onPlayAgain} variant="danger" className="w-full">
-              <RotateCcw className="h-4 w-4" /> {t3(lang, "retryFrom1")}
-            </NeonButton>
-          )}
-          {won && (
-            <NeonButton onClick={onPlayAgain} variant="accent" className="w-full">
-              <RotateCcw className="h-4 w-4" /> {t3(lang, "playAgain")}
-            </NeonButton>
-          )}
 
           {!won && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left">
@@ -235,6 +243,12 @@ export function EndScreen({
             )}
           </div>
         </div>
+
+        <p className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/[0.08] px-3 py-2.5 text-sm font-black text-amber-200">
+          {(profile?.daily_streak || 0) > 0
+            ? t4(lang, "end_keepStreak", { n: profile.daily_streak })
+            : t4(lang, "end_tomorrow")}
+        </p>
 
         {!registered && (
           <div className="mt-4">

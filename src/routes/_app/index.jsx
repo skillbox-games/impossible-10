@@ -19,7 +19,7 @@ import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, randomGuestNick, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
 import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
-import { MISSIONS, activeEvent, dailyQuests, missionProgress, nextPassTier } from "@/lib/economy";
+import { DAILY_REWARDS, MISSIONS, activeEvent, dailyQuests, missionProgress, nextPassTier } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { t, useLang } from "@/lib/i18n";
 import confetti from "canvas-confetti";
@@ -221,23 +221,6 @@ function HomePage() {
         </div>
       </section>
 
-      {/* nickname for guests */}
-      {!profile && (
-        <div className="panel-cartoon mx-auto mt-4 max-w-sm p-3.5">
-          <label htmlFor="nickname" className="font-heading block text-center text-lg font-extrabold text-indigo-950">
-            👋 {t(lang, "nickname")}
-          </label>
-          <input
-            id="nickname" value={nick} onChange={(e) => setNick(e.target.value)}
-            maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="off"
-            className="mt-2 w-full rounded-2xl border-[3px] border-indigo-200 bg-white px-4 py-3 text-center text-lg font-bold text-indigo-950 placeholder:text-indigo-500 focus:border-pink-400 focus:outline-none"
-          />
-          <p className="mt-1.5 text-center text-sm font-semibold text-indigo-900/80">
-            {t(lang, "guest")}
-          </p>
-        </div>
-      )}
-
       {/* PLAY — the one clear hero action */}
       <div className="mx-auto mt-4 max-w-sm">
         <button onClick={begin} disabled={busy || !ready}
@@ -255,7 +238,7 @@ function HomePage() {
           </Link>
         </div>
         <p className="mt-2 text-center text-sm font-bold text-white text-outline-sm">
-          {t(lang, "home_unlimitedRetries")} · {today ? new Date().toLocaleDateString(lang, { month: "short", day: "numeric", year: "numeric" }) : t(lang, "home_today")}
+          {profile ? `${t(lang, "home_unlimitedRetries")} · ${today ? new Date().toLocaleDateString(lang, { month: "short", day: "numeric", year: "numeric" }) : t(lang, "home_today")}` : t4(lang, "home_first30")}
         </p>
         {/* how it works, in 3 short steps */}
         <ol className="mt-3 grid grid-cols-3 gap-2">
@@ -266,6 +249,23 @@ function HomePage() {
           ))}
         </ol>
       </div>
+
+      {/* nickname for guests */}
+      {!profile && (
+        <div className="panel-cartoon mx-auto mt-4 max-w-sm p-3.5">
+          <label htmlFor="nickname" className="font-heading block text-center text-lg font-extrabold text-indigo-950">
+            👋 {t(lang, "nickname")}
+          </label>
+          <input
+            id="nickname" value={nick} onChange={(e) => setNick(e.target.value)}
+            maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="off"
+            className="mt-2 w-full rounded-2xl border-[3px] border-indigo-200 bg-white px-4 py-3 text-center text-lg font-bold text-indigo-950 placeholder:text-indigo-500 focus:border-pink-400 focus:outline-none"
+          />
+          <p className="mt-1.5 text-center text-sm font-semibold text-indigo-900/80">
+            {t(lang, "guest")}
+          </p>
+        </div>
+      )}
 
       {/* free stuff: wheel / invite / ad coins (guests: cards / shop) */}
       <div className="mx-auto mt-3 grid max-w-md grid-cols-3 gap-2.5">
@@ -298,6 +298,22 @@ function HomePage() {
           </Link>
         )}
       </div>
+
+      {profile && today && (profile.last_daily_claim === today.key || !dailyReady) && (() => {
+        const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
+        const hoursLeft = Math.max(1, Math.ceil((midnight.getTime() - Date.now()) / 3600000));
+        const nextReward = DAILY_REWARDS[(profile.daily_streak || 0) % 7];
+        return (
+          <section className="mx-auto mt-3 max-w-md rounded-3xl border-2 border-amber-300/70 bg-indigo-950/70 px-4 py-3 text-center" aria-label={t4(lang, "home_tomorrowTitle")}>
+            <p className="font-heading text-base font-extrabold text-amber-300">{t4(lang, "home_tomorrowTitle")}</p>
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-sm font-black text-white">
+              {profile.last_daily_claim === today.key && <span>{t4(lang, "home_tomorrowReward", { n: nextReward.coins })}</span>}
+              <span>{t4(lang, "home_tomorrowDaily", { h: hoursLeft })}</span>
+              {(profile.daily_streak || 0) > 0 && <span>{t4(lang, "home_streakRisk", { n: profile.daily_streak })}</span>}
+            </p>
+          </section>
+        );
+      })()}
 
       {activeEvent() && (
         <div className="arena-banner mx-auto mt-4 max-w-md px-4 py-3 text-center" role="status">

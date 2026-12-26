@@ -90,6 +90,16 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
         </p>
       )}
 
+      {claimedToday && (() => {
+        const next = DAILY_REWARDS[day % 7];
+        const extra = `${next.gems ? ` +${next.gems} 💎` : ""}${next.freeze ? " +🧊" : ""}`;
+        return (
+          <p className="mt-2.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-center text-sm font-black text-amber-200">
+            {t4(lang, "daily_tomorrow", { n: next.coins, extra })}
+          </p>
+        );
+      })()}
+
       <button
         onClick={onClaim}
         disabled={claimedToday || busy}

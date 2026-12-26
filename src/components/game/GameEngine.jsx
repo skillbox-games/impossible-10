@@ -566,7 +566,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
       {phase === "intro" && (
         <>
-          <LevelIntro level={level} breather={breather} onSkip={() => setPhase("play")} />
+          <LevelIntro level={level} breather={breather} lives={lives} onSkip={() => setPhase("play")} />
           {botTarget && (
             <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
               {t3(lang, "beatBot").replace("{n}", botTarget.level).replace("{name}", () => botTarget.nickname).replace("{score}", botTarget.score.toLocaleString("en-US"))}

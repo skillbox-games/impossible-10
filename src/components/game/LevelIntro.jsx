@@ -3,11 +3,12 @@ import { LEVEL_META } from "@/lib/gameData";
 import { levelHow, t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
 import { cn } from "@/lib/utils";
 
 // 5-second visual intro before every level: big icon, one-line how-to in
 // the player's language, countdown bar + skip button.
-export function LevelIntro({ level, breather = false, onSkip }) {
+export function LevelIntro({ level, breather = false, lives = 3, onSkip }) {
   const meta = LEVEL_META[level - 1];
   const boss = level === 10;
   const lang = useLang();
@@ -43,6 +44,11 @@ export function LevelIntro({ level, breather = false, onSkip }) {
       <div className="panel-cartoon relative mt-2 max-w-sm shrink-0 px-5 py-3 text-center">
         <p className="text-[clamp(1rem,3.4dvh,1.2rem)] font-extrabold leading-snug text-indigo-950">{levelHow(lang, level)}</p>
       </div>
+      {level === 1 && (
+        <p className="relative mt-2.5 shrink-0 rounded-full border-2 border-white/70 bg-black/35 px-3.5 py-1 text-sm font-black text-white">
+          {t4(lang, "intro_goal", { n: lives })}
+        </p>
+      )}
       <p className="font-heading relative mt-3 shrink-0 text-xl font-extrabold text-white text-outline-sm">
         {t(lang, "getReady")} {Math.ceil(left)}
       </p>

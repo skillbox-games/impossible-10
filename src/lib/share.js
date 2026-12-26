@@ -44,7 +44,14 @@ export function resultShareText({
     (streak > 1 ? ` · ${t2(lang, "shareStreak", { n: streak })}` : "") +
     (dailyStreak > 0 ? ` · ${t2(lang, "shareLoginStreak", { n: dailyStreak })}` : ""),
   );
-  if (!won) lines.push(t2(lang, "shareCanYou"));
+  // Beat-me challenge + the real 250-coin invite gift (ProfileContext
+  // pays it to a new player arriving via ?ref=) — a concrete reason for
+  // the friend to tap, not just "can you?". No nick = no gift promise.
+  if (nickname) {
+    lines.push(won
+      ? t4(lang, "share_challengeWon")
+      : t4(lang, "share_challenge", { n: level, score: Number(score || 0).toLocaleString("en-US") }));
+  } else if (!won) lines.push(t2(lang, "shareCanYou"));
   lines.push(inviteUrl(nickname));
   return lines.join("\n");
 }
@@ -102,7 +109,9 @@ export function dailyShareText({ dateKey = "", level = 0, score = 0, won = false
     t4(lang, "dc_shareTitle", { date: dateKey }),
     emojiGrid(level, won),
     t2(lang, "shareScore", { score: Number(score || 0).toLocaleString("en-US") }),
-    t2(lang, "shareCanYou"),
+    nickname
+      ? t4(lang, "share_challenge", { n: level, score: Number(score || 0).toLocaleString("en-US") })
+      : t2(lang, "shareCanYou"),
     inviteUrl(nickname),
   ].join("\n");
 }

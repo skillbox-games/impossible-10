@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Heart, RotateCcw, Share2, ShieldCheck, SkipForward, Zap } from "lucide-react";
 import { NeonButton } from "@/components/game/NeonButton";
 import { ResultStats } from "@/components/game/ResultStats";
-import { inviteUrl, resultShareText } from "@/lib/share";
+import { emojiGrid, inviteUrl, resultShareText } from "@/lib/share";
 import { ShareSheet } from "@/components/game/ShareSheet";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { t4 } from "@/lib/i18n4";
 
 export function FailScreen({
   level,
@@ -69,6 +70,9 @@ export function FailScreen({
         <div className="mt-3 rounded-2xl border border-rose-400/25 bg-rose-500/[0.08] p-4">
           <p className="break-words text-[15px] font-medium leading-snug text-white/90">“{roast}”</p>
         </div>
+
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">{t4(lang, "run_grid")}</p>
+        <p className="mt-0.5 text-xl leading-none tracking-[0.18em]" dir="ltr" aria-hidden="true">{emojiGrid(level, false)}</p>
 
         <div className="mt-4 flex items-center justify-center gap-1.5">
           {Array.from({ length: Math.max(maxHearts, 3) }).map((_, i) => (
