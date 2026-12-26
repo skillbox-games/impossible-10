@@ -41,3 +41,10 @@ create policy "submit tournament score" on public.tournament_entries
     auth.role() = 'authenticated' and exists (
       select 1 from public.profiles p
       where p.user_id = auth.uid() and p.nickname = tournament_entries.nickname));
+drop policy if exists "leave tournament" on public.tournament_entries;
+create policy "leave tournament" on public.tournament_entries
+  for delete using (
+    auth.role() = 'authenticated' and exists (
+      select 1 from public.profiles p
+      where p.user_id = auth.uid() and p.nickname = tournament_entries.nickname)
+    and scores = '{}'::jsonb);
