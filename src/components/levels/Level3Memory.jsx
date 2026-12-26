@@ -4,10 +4,11 @@ import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
+import { fr } from "@/lib/firstRun";
 
 
 
-export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
+export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstRun = false }) {
   const lang = useLang();
   // v14.2: back to a fair 7 digits on every map (never 8+); later maps
   // only trim the time a little.
@@ -71,7 +72,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
 
   pressRef.current = press;
   return (
-    <LevelFrame prompt={phase === "show" ? t3(lang, "memorize") : t3(lang, "typeCode")} sub={phase === "show" ? t3(lang, "l3SubShow").replace("{n}", LENGTH).replace("{s}", (SHOW / 1000).toFixed(1)) : t3(lang, "l3SubType").replace("{s}", (TOTAL / 1000).toFixed(0))}>
+    <LevelFrame prompt={phase === "show" ? t3(lang, "memorize") : t3(lang, "typeCode")} sub={phase === "show" ? t3(lang, "l3SubShow").replace("{n}", LENGTH).replace("{s}", (SHOW / 1000).toFixed(1)) : t3(lang, "l3SubType").replace("{s}", (TOTAL / 1000).toFixed(0))} coach={firstRun && phase === "show" ? `${fr(lang, "coach")}: ${fr(lang, "tip3")}` : undefined}>
       {phase === "show" ? (
         <div dir="ltr" className="flex flex-wrap justify-center gap-1.5">
           {code.split("").map((d, i) => (

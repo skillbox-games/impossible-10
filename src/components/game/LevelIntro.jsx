@@ -4,14 +4,16 @@ import { levelHow, t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
 import { cn } from "@/lib/utils";
+import { fr } from "@/lib/firstRun";
 
 // Visual intro before every level: big icon, how-to in the player's
 // language, countdown bar + skip button. The Level 10 boss gets 8 seconds
 // and a numbered list of all five phases, so nobody meets a new rule cold.
-export function LevelIntro({ level, breather = false, lives = 3, onSkip }) {
+export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRun = false, celebrateFirstWin = false, durationSec }) {
   const meta = LEVEL_META[level - 1];
   const boss = level === 10;
-  const duration = boss ? 8 : 5;
+  const duration = durationSec || (boss ? 8 : 5);
+  const tutorial = firstRun && level <= 3;
   const lang = useLang();
   const [left, setLeft] = useState(duration);
   useEffect(() => {
@@ -37,8 +39,8 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip }) {
         {boss ? `💀 ${t(lang, "boss")}` : breather ? `😮‍💨 ${t(lang, "breathe")}` : `${t(lang, "level")} ${level} / 10`}
       </p>
       <div className={cn("animate-mascot relative grid shrink-0 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-sky-300 to-blue-600 shadow-[0_10px_0_rgba(30,27,75,.55),0_24px_40px_rgba(0,0,0,.4)]",
-        boss
-          ? "mt-1 h-[clamp(3.2rem,14dvh,6rem)] w-[clamp(3.2rem,14dvh,6rem)] text-[clamp(2.2rem,8dvh,3.4rem)]"
+        boss || tutorial || celebrateFirstWin
+          ? "mt-1 h-[clamp(3.2rem,13dvh,6rem)] w-[clamp(3.2rem,13dvh,6rem)] text-[clamp(2.2rem,8dvh,3.4rem)]"
           : "mt-2 h-[clamp(6rem,22dvh,9rem)] w-[clamp(6rem,22dvh,9rem)] text-[clamp(3.4rem,13dvh,5rem)]")}>
         {meta.icon}
       </div>
@@ -65,7 +67,33 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip }) {
           <p className="text-[clamp(1rem,3.4dvh,1.2rem)] font-extrabold leading-snug text-indigo-950">{levelHow(lang, level)}</p>
         </div>
       )}
-      {level === 1 && (
+      {celebrateFirstWin && (
+        <div role="status" className="animate-result-pop relative mt-2.5 w-full max-w-sm shrink-0 rounded-3xl border-4 border-white bg-gradient-to-b from-emerald-400 to-emerald-600 px-4 py-2.5 text-center shadow-[0_8px_0_rgba(6,78,59,.55)]">
+          <p className="font-heading text-[clamp(1.25rem,4.5dvh,1.7rem)] font-extrabold leading-tight text-white">{fr(lang, "firstWin")}</p>
+          <p className="mt-0.5 text-[clamp(0.85rem,2.8dvh,1rem)] font-bold leading-snug text-emerald-50">{fr(lang, "firstWinSub", { n: level })}</p>
+        </div>
+      )}
+      {tutorial && (
+        <div className="relative mt-2.5 w-full max-w-sm shrink-0 rounded-3xl border-2 border-amber-200 bg-black/35 px-4 py-2.5 text-center">
+          <div className="flex items-center justify-center gap-1.5" dir="ltr" aria-hidden="true">
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={cn("grid h-7 w-7 place-items-center rounded-full border-2 text-sm font-black",
+                n < level ? "border-emerald-200 bg-emerald-500 text-white"
+                : n === level ? "border-amber-200 bg-amber-400 text-indigo-950"
+                : "border-white/50 bg-white/10 text-white/70")}>
+                {n < level ? "✓" : n}
+              </span>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[clamp(0.85rem,2.9dvh,1rem)] font-bold leading-snug text-amber-100">
+            {fr(lang, "coach")}: {fr(lang, `tip${level}`)}
+          </p>
+          <p className="mt-1 text-[clamp(0.85rem,2.9dvh,1rem)] font-black leading-snug text-white">
+            {fr(lang, `goal${level}`)}
+          </p>
+        </div>
+      )}
+      {level === 1 && !tutorial && (
         <p className="relative mt-2.5 shrink-0 rounded-full border-2 border-white/70 bg-black/35 px-3.5 py-1 text-sm font-black text-white">
           {t4(lang, "intro_goal", { n: lives })}
         </p>

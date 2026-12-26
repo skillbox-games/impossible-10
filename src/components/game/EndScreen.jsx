@@ -27,6 +27,7 @@ import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
+import { fr } from "@/lib/firstRun";
 
 const BOSS_VICTIM = { min: -1, color: "text-rose-300" };
 
@@ -48,6 +49,7 @@ export function EndScreen({
   onPlayAgain,
   busy,
   isDaily = false,
+  firstRun = false,
 }) {
   const lang = useLang();
   const [cardOpen, setCardOpen] = useState(false);
@@ -174,6 +176,12 @@ export function EndScreen({
         <div className="mt-4 text-left">
           <Mascot mood={won ? "win" : "fail"} />
         </div>
+
+        {firstRun && (
+          <p role="status" className="animate-result-pop mt-4 rounded-2xl border-2 border-emerald-300/60 bg-emerald-400/15 px-3 py-3 text-base font-black leading-snug text-emerald-100">
+            {won ? fr(lang, "endGoalWon") : fr(lang, "endGoal", { n: level })}
+          </p>
+        )}
 
         <div className="mt-4 grid gap-2.5">
           {/* Retry is the hero: the one-more-run urge dies if sharing

@@ -167,7 +167,7 @@ export function TimerBar({ timer, remaining, total, className }) {
 
 // Full-screen level frame: fills the space GameEngine gives it, prompt pinned
 // at top, content vertically centred in the rest — no page scroll, ever.
-export function LevelFrame({ prompt, sub, children, className }) {
+export function LevelFrame({ prompt, sub, coach, children, className }) {
   return (
     <div className={cn("flex h-full min-h-0 w-full flex-col items-center", className)}>
       {prompt && (
@@ -178,6 +178,11 @@ export function LevelFrame({ prompt, sub, children, className }) {
       {sub && (
         <p className="level-sub mt-1 max-w-md shrink-0 text-center text-[clamp(0.8rem,2dvh,0.95rem)] leading-snug text-white/75">
           {sub}
+        </p>
+      )}
+      {coach && (
+        <p role="note" className="mt-1.5 max-w-md shrink-0 rounded-2xl border border-amber-300/50 bg-amber-400/15 px-3 py-1.5 text-center text-[clamp(0.78rem,2.2dvh,0.92rem)] font-bold leading-snug text-amber-100">
+          {coach}
         </p>
       )}
       <div className="flex min-h-0 w-full flex-1 flex-col justify-center py-2">{children}</div>

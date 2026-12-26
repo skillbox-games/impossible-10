@@ -5,6 +5,7 @@ import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { fr } from "@/lib/firstRun";
 
 
 
@@ -19,7 +20,7 @@ function nextQuestion(rng) {
   };
 }
 
-export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
+export default function Level2Stroop({ rng, onDone, boost, map = 1, firstRun = false }) {
   const lang = useLang();
   const TOTAL = Math.max(6500, 9000 - (map - 1) * 350); // >=~590ms/answer on Map 10 (wrong tap resets the streak)
   const NEEDED = Math.min(11, 7 + Math.floor((map - 1) / 2));
@@ -63,7 +64,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
   };
 
   return (
-    <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l2Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))}>
+    <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l2Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))} coach={firstRun && streak === 0 ? `${fr(lang, "coach")}: ${fr(lang, "tip2")}` : undefined}>
     <TimerBar timer={timer} className="mb-3" />
       <div className="flex items-center justify-center gap-1.5">
         {Array.from({length:NEEDED}).map((_, i) => (

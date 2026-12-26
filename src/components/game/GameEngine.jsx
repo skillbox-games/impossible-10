@@ -33,6 +33,7 @@ import { mapMeta } from "@/lib/maps";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
+import { hasCelebratedFirstWin, isFirstRunProfile, markFirstWinCelebrated } from "@/lib/firstRun";
 
 const LEVEL_COMPONENTS = [
   Level1Timing,
@@ -90,6 +91,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const rewardedRef = useRef(false); // run bonus already paid (revive must not double-pay)
   const startedAt = useRef(Date.now());
   const prevBest = useRef(null); if (prevBest.current === null) prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
+  const [firstRun, setFirstRun] = useState(() => isFirstRunProfile(profile));
+  const [celebrateFirstWin, setCelebrateFirstWin] = useState(false);
 
   const botTarget = useMemo(() => {
     if (!bot) return null;
@@ -106,11 +109,13 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     return makeRng(seed);
   }, [daily, dateKey, level, attempt, runId]);
 
+  const introSec = level === 10 ? 8 : firstRun && level <= 3 ? 6 : 5;
+  const goPlay = () => { setCelebrateFirstWin(false); setPhase("play"); };
   useEffect(() => {
     if (phase !== "intro") return;
-    const t = window.setTimeout(() => setPhase("play"), 5000); // 5s how-to intro, skippable
+    const t = window.setTimeout(goPlay, introSec * 1000); // how-to intro, skippable
     return () => window.clearTimeout(t);
-  }, [phase, level, attempt, breather]);
+  }, [phase, level, attempt, breather, introSec]);
 
   const animationsOn = motionOk(profile);
   const soundOn = profile?.sound_on !== false;
@@ -249,10 +254,12 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         setGainFx({ key: Date.now(), pts: gained, streak: newStreak });
         window.setTimeout(() => setGainFx(null), 1150);
       }
+      const firstWin = firstRun && levelsPassed === 0 && !hasCelebratedFirstWin();
+      if (firstWin) { markFirstWinCelebrated(); setCelebrateFirstWin(true); }
       if (level === 10) {
         finishRun({ won: true, levelReached: 10, finalScore: newScore, finalStreak: newBest, passed, coins });
       } else {
-        fireConfetti(newStreak < 3); // streak 3+ earns the big burst
+        fireConfetti(!firstWin && newStreak < 3); // streak 3+ / first win earn the big burst
         setBreather(BREATHER_AFTER.has(level));
         setHint(0); setBoost(0); // +5s is for ONE level, not the rest of the run
         setLevel(level + 1);
@@ -484,6 +491,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setBoost(0);
     setHint(0);
     setAttempt(0);
+    setFirstRun(false);
+    setCelebrateFirstWin(false);
     setRunId((i) => i + 1);
     setPhase("intro");
   };
@@ -517,7 +526,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     }
     if (e.code !== "Space" && e.code !== "Enter") return;
     if (typing || tag === "BUTTON" || tag === "A") return;
-    if (phase === "intro") { e.preventDefault(); setPhase("play"); }
+    if (phase === "intro") { e.preventDefault(); goPlay(); }
     else if (phase === "fail" && !busy) { e.preventDefault(); retry(); }
     else if (phase === "end" && !busy) { e.preventDefault(); playAgain(); }
   };
@@ -578,7 +587,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
         {phase === "play" && (
           <div key={`${level}-${attempt}-${runId}`} className="animate-level-in flex min-h-0 flex-1 flex-col">
-            <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} />
+            <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} firstRun={firstRun} />
           </div>
         )}
       </div>
@@ -595,7 +604,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
       {phase === "intro" && (
         <>
-          <LevelIntro level={level} breather={breather} lives={lives} onSkip={() => setPhase("play")} />
+          <LevelIntro level={level} breather={breather} lives={lives} onSkip={goPlay} firstRun={firstRun} celebrateFirstWin={celebrateFirstWin} durationSec={introSec} />
           {botTarget && (
             <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
               {t3(lang, "beatBot").replace("{n}", botTarget.level).replace("{name}", () => botTarget.nickname).replace("{score}", botTarget.score.toLocaleString("en-US"))}
@@ -624,6 +633,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           freeSkips={freeSkips.current}
           busy={busy}
           profile={profile}
+          firstRun={firstRun}
         />
       )}
 
@@ -646,6 +656,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           onPlayAgain={playAgain}
           busy={busy}
           isDaily={Boolean(daily)}
+          firstRun={firstRun}
         />
       )}
     </div>

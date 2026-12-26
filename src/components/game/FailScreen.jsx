@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
+import { fr } from "@/lib/firstRun";
 
 export function FailScreen({
   level,
@@ -28,6 +29,7 @@ export function FailScreen({
   freeSkips = 0,
   busy,
   profile,
+  firstRun = false,
 }) {
   const lang = useLang();
   const [sheet, setSheet] = useState(false);
@@ -95,6 +97,11 @@ export function FailScreen({
           <ResultStats level={level} score={score} coins={runCoins} bestLevel={bestLevel} />
         </div>
 
+        {firstRun && (
+          <p role="status" className="mt-4 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-3 py-2.5 text-sm font-black leading-snug text-emerald-200">
+            {fr(lang, "failGoal", { n: level })}
+          </p>
+        )}
         <NeonButton onClick={onRetry} variant="danger" size="lg" className="mt-5 w-full">
           <RotateCcw className="h-5 w-5" /> {t3(lang, "retryLevel").replace("{n}", level)}
         </NeonButton>

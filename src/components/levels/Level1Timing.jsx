@@ -3,11 +3,12 @@ import { LevelFrame } from "./shared";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { fr } from "@/lib/firstRun";
 
 // v13: elapsed time is painted by direct DOM writes from rAF (no setState per
 // frame), so the counter is perfectly smooth and matches real time. Result
 // gets a big ✓/✗ badge that stays ~1.9s so success/fail is unmistakable.
-export default function Level1Timing({ onDone, map = 1 }) {
+export default function Level1Timing({ onDone, map = 1, firstRun = false }) {
   const lang = useLang();
   const TARGET = 5000 + (map - 1) * 600;
   const TOLERANCE = Math.max(70, 150 - (map - 1) * 10); // 70ms floor: below that it is luck, not timing
@@ -76,6 +77,7 @@ export default function Level1Timing({ onDone, map = 1 }) {
           ? t3(lang, "l1SubIdle")
           : t3(lang, "l1SubRun").replace("{x}", (TOLERANCE / 1000).toFixed(2)).replace("{n}", map)
       }
+      coach={firstRun && phase === "idle" ? `${fr(lang, "coach")}: ${fr(lang, "tip1")}` : undefined}
     >
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
         {/* fixed-height stage: number / result never shift the button */}

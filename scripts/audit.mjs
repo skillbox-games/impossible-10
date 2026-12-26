@@ -213,7 +213,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
 {
   const pure = ["a11y", "bots", "cards", "discount", "economy", "gameData", "gameLogic",
     "i18n", "i18n2", "i18n3", "i18n4", "maps", "profileApi", "registrationEmail",
-    "share", "tournaments", "utils", "version", "week"];
+    "share", "tournaments", "utils", "version", "week", "firstRun"];
   let bad = [];
   for (const name of pure) {
     try { await import(`../src/lib/${name}.js`); } catch (e) { bad.push(`${name}: ${e.message}`); }
@@ -529,6 +529,43 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && sql.includes("nickname_taken") && sql.includes("nickname change cost not paid")
     && sql.includes("old_changes >= 1 then 5 else 0"),
     "dialog cost lines; RPC+index uniqueness; trigger enforces 0/5 gems");
+}
+
+// 21. First run (v23.2): coach tips 1-3, first-win celebration, next goal —
+// string parity in all 10 languages + wiring guards so a refactor cannot
+// silently drop the tutorial or re-celebrate every win.
+{
+  const { FIRST_RUN_STRINGS, fr, isFirstRunProfile } = await import("../src/lib/firstRun.js");
+  const enKeys = Object.keys(FIRST_RUN_STRINGS.en).sort();
+  const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+  const bad = langs.filter((l) => {
+    const d = FIRST_RUN_STRINGS[l];
+    return !d || Object.keys(d).sort().join() !== enKeys.join()
+      || enKeys.some((k) => !d[k] || placeholders(d[k]) !== placeholders(FIRST_RUN_STRINGS.en[k]));
+  });
+  check("first-run strings parity x10", bad.length === 0 && enKeys.length === 12,
+    bad.join(",") || `${enKeys.length} keys x10 langs`);
+  check("first-run detection: only zero finished runs",
+    isFirstRunProfile({ games_played: 0 }) && isFirstRunProfile({})
+    && !isFirstRunProfile({ games_played: 1 }) && !isFirstRunProfile(null)
+    && fr("he", "firstWinSub", { n: 2 }).includes("2")
+    && fr("xx", "coach") === FIRST_RUN_STRINGS.en.coach);
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const engine = readSrc("components/game/GameEngine.jsx");
+  const intro = readSrc("components/game/LevelIntro.jsx");
+  check("first-run wired: tips 1-3, one-time celebration, next goals",
+    engine.includes("isFirstRunProfile(profile)")
+    && engine.includes("levelsPassed === 0 && !hasCelebratedFirstWin()")
+    && engine.includes("markFirstWinCelebrated()")
+    && engine.includes("firstRun={firstRun}")
+    && intro.includes("celebrateFirstWin") && intro.includes("`tip${level}`")
+    && intro.includes("`goal${level}`")
+    && readSrc("components/levels/Level1Timing.jsx").includes('"tip1"')
+    && readSrc("components/levels/Level2Stroop.jsx").includes('"tip2"')
+    && readSrc("components/levels/Level3Memory.jsx").includes('"tip3"')
+    && readSrc("components/game/FailScreen.jsx").includes('"failGoal"')
+    && readSrc("components/game/EndScreen.jsx").includes('"endGoal"'),
+    "engine snapshot + device flag; intro/fail/end goals");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
