@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 94 static checks: version sync, odds vs rolls,
+npm run audit   # 95 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,11 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v31 — 2026-12-26
+- A claimable daily reward now sits on the first home screen (one tap
+  to claim) for returning players instead of inside the collapsed
+  rewards section. Audit: 95 checks.
 
 ### v30 — 2026-12-26
 - Mount grace: lethal-tap levels (2/5/6/7/8 + boss timing) ignore

@@ -187,6 +187,11 @@ function HomePage() {
     ...MISSIONS.map((m) => missionProgress(profile, m) >= m.target
       && !(profile.missions_claimed || []).includes(m.id)),
   ].filter(Boolean).length;
+  // Returning player's daily reward belongs on the first screen, one
+  // tap to claim — not buried in the collapsed rewards section.
+  const dailyClaimable = !!profile && !!today
+    && (profile.games_played || 0) >= 1
+    && profile.last_daily_claim !== today.key;
   const tourneys = tournamentDefs();
   const chipCls = "btn-3d relative h-14 min-w-0 flex-col !gap-0 px-1 text-sm leading-tight";
 
@@ -264,6 +269,12 @@ function HomePage() {
           ))}
         </ol>
       </div>
+
+      {dailyClaimable && (
+        <div className="mx-auto mt-4 max-w-md">
+          <DailyRewardCard profile={profile} onClaim={onClaimDaily} busy={busy} />
+        </div>
+      )}
 
       {/* TOURNAMENTS — big, always-visible entry with real entry/prizes */}
       <Link to="/tournament" aria-label={t4(lang, "tourn_enter")}
@@ -482,9 +493,11 @@ function HomePage() {
             <DailyChallengeCard profile={profile}
               onPlay={() => goPlay({ daily: today?.key || todayKey() })} />
           </div>
-          <div className="mt-3">
-            <DailyRewardCard profile={profile} onClaim={onClaimDaily} busy={busy} />
-          </div>
+          {!dailyClaimable && (
+            <div className="mt-3">
+              <DailyRewardCard profile={profile} onClaim={onClaimDaily} busy={busy} />
+            </div>
+          )}
           <div className="mt-3">
             <MissionsCard profile={profile} onClaim={onClaimMission} compact />
           </div>

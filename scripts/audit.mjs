@@ -1139,5 +1139,16 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     `350ms grace in ${guarded.join(",")}`);
 }
 
+
+// v31: claimable daily reward on the first home screen.
+{
+  const home = readFileSync(new URL("../src/routes/_app/index.jsx", import.meta.url), "utf8");
+  check("v31: daily claim first-screen",
+    home.includes("dailyClaimable") && home.includes("{dailyClaimable && (")
+    && home.includes("{!dailyClaimable && (")
+    && home.indexOf("{dailyClaimable && (") < home.indexOf("TOURNAMENTS"),
+    "returning player claims in one tap; claimed card stays in rewards");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
