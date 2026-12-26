@@ -82,6 +82,22 @@ function HomePage() {
     try { if (await startProfile(clean)) setWheel(true); } finally { setBusy(false); }
   };
 
+  const beginDaily = async () => {
+    // Daily without a profile used to run unsaved (no best, no +100):
+    // create the same silent guest profile PLAY would, then go.
+    if (!ready || busy) return;
+    playTone("click", profile?.sound_on !== false);
+    const key = today?.key || todayKey();
+    if (profile) return goPlay({ nick: profile.nickname, daily: key });
+    let clean = normalizeNick(nick);
+    if (clean.length < 2) { clean = randomGuestNick(); setNick(clean); }
+    setBusy(true);
+    try {
+      const p = await startProfile(clean);
+      if (p) goPlay({ nick: p.nickname, daily: key });
+    } finally { setBusy(false); }
+  };
+
   const begin = async () => {
     if (!ready) return;
     playTone("click", profile?.sound_on !== false);
@@ -227,8 +243,8 @@ function HomePage() {
           ▶ {t(lang, "play")}
         </button>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={() => goPlay({ daily: today?.key || todayKey() })}
-            className="btn-3d btn-orange relative h-12 text-base">
+          <button onClick={beginDaily} disabled={busy || !ready}
+            className="btn-3d btn-orange relative h-12 text-base disabled:opacity-60">
             <Flame className="h-5 w-5 shrink-0" /> {t4(lang, "dc_title")}
             {dailyReady && <span className="badge-dot">!</span>}
           </button>

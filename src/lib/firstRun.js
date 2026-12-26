@@ -6,6 +6,22 @@
 
 export const FIRST_WIN_KEY = "imp10_first_win_done";
 
+/**
+ * How long the level intro stays before auto-starting. New traps and
+ * the tutorial get reading time; traps the player has already reached
+ * (best_level) and same-level retries start fast — a fixed 5s wall
+ * before every trap of every run was the biggest flow killer.
+ */
+export function introSeconds({ level, attempt = 0, firstRun = false, bestLevel = 0, celebrateFirstWin = false } = {}) {
+  const lv = Math.min(10, Math.max(1, Math.floor(level) || 1));
+  if (celebrateFirstWin) return 6;
+  if (firstRun && lv <= 3) return 6;
+  if (lv === 10) return attempt > 0 ? 3 : bestLevel >= 10 ? 4 : 8;
+  if (attempt > 0) return 1.6;
+  if (lv <= bestLevel) return 2.2;
+  return 5;
+}
+
 /** A profile that has never finished a run is on its first run. */
 export function isFirstRunProfile(profile) {
   return Boolean(profile) && (profile.games_played || 0) === 0;

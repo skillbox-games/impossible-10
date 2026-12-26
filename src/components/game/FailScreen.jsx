@@ -93,6 +93,13 @@ export function FailScreen({
           {lives === 1 ? t3(lang, "heartsLeft1") : t3(lang, "heartsLeftN").replace("{n}", lives)}
         </p>
 
+        <NeonButton onClick={onRetry} variant="danger" size="lg" className="mt-5 w-full">
+          <RotateCcw className="h-5 w-5" /> {t3(lang, "retryLevel").replace("{n}", level)}
+        </NeonButton>
+        <p className="mt-1.5 flex items-center justify-center gap-1 text-sm font-bold uppercase tracking-[0.16em] text-emerald-300/70">
+          <Zap className="h-3 w-3" /> {t3(lang, "instantFree")}
+        </p>
+
         <div className="mt-4">
           <ResultStats level={level} score={score} coins={runCoins} bestLevel={bestLevel} />
         </div>
@@ -102,13 +109,6 @@ export function FailScreen({
             {fr(lang, "failGoal", { n: level })}
           </p>
         )}
-        <NeonButton onClick={onRetry} variant="danger" size="lg" className="mt-5 w-full">
-          <RotateCcw className="h-5 w-5" /> {t3(lang, "retryLevel").replace("{n}", level)}
-        </NeonButton>
-        <p className="mt-1.5 flex items-center justify-center gap-1 text-sm font-bold uppercase tracking-[0.16em] text-emerald-300/70">
-          <Zap className="h-3 w-3" /> {t3(lang, "instantFree")}
-        </p>
-
         <button
           onClick={shareRoast}
           className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"

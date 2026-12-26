@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 67 static checks: version sync, odds vs rolls,
+npm run audit   # 91 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,26 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v27 — 2026-12-26
+- Fast lane: level intros adapt — new traps 5s (boss 8s, tutorial 6s),
+  already-reached traps 2.2s, same-level retries 1.6s; tap anywhere on
+  the intro to start. Level 1 result hold 1.9s → 1.1s pass / 1.5s fail,
+  tap to continue instantly.
+- Onboarding order: guest PLAY is the hero at the top of the welcome
+  gate (registration below, no auto-focus keyboard); the tour and
+  auto-popups wait until after the first finished run instead of
+  stacking over the language picker/gate; invite auto-popup at most
+  every 3 days for players with 3+ runs.
+- Fixes: Daily Challenge from home now creates the guest profile first
+  (runs used to go unsaved with no profile); fail-screen RETRY sits
+  above the stats so it is reachable without scrolling.
+- Tour opener reworded for its post-first-run slot in all 10 languages.
+  Audit grows to 91 checks.
+
+### v26 — 2026-12-26
+- Raffle banner: crazy live raffles at 50 registered players, in-game
+  prizes only, in all 10 languages; no fake player count shown.
 
 ### v25 — 2026-12-26
 - PWA install prompt: benefit card (free / no store / full-screen) in

@@ -34,7 +34,7 @@ import { t, useLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
-import { hasCelebratedFirstWin, isFirstRunProfile, markFirstWinCelebrated } from "@/lib/firstRun";
+import { hasCelebratedFirstWin, introSeconds, isFirstRunProfile, markFirstWinCelebrated } from "@/lib/firstRun";
 
 const LEVEL_COMPONENTS = [
   Level1Timing,
@@ -132,7 +132,11 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     return makeRng(seed);
   }, [daily, dateKey, level, attempt, runId]);
 
-  const introSec = level === 10 ? 8 : firstRun && level <= 3 ? 6 : 5;
+  const introSec = introSeconds({
+    level, attempt, firstRun,
+    bestLevel: profile?.best_level || 0,
+    celebrateFirstWin,
+  });
   const goPlay = () => { setCelebrateFirstWin(false); setPhase("play"); };
   useEffect(() => {
     if (phase !== "intro") return;

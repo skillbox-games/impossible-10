@@ -28,7 +28,7 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRu
   }, [level, duration]);
 
   return (
-    <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col items-center justify-center overflow-hidden px-5 py-2"
+    <div onClick={onSkip} className="fixed inset-0 z-40 flex h-[100dvh] cursor-pointer flex-col items-center justify-center overflow-hidden px-5 py-2"
       style={{ background: boss
         ? "linear-gradient(180deg,#450a0a,#7f1d1d 55%,#312e81)"
         : "linear-gradient(180deg,#312e81,#5b21b6 52%,#2563eb)" }}
@@ -106,7 +106,7 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRu
         <div className="h-full rounded-full bg-gradient-to-r from-emerald-300 to-amber-300"
           style={{ width: `${(left / duration) * 100}%`, transition: "width 50ms linear" }} />
       </div>
-      <button onClick={onSkip} autoFocus
+      <button onClick={(e) => { e.stopPropagation(); onSkip(); }} autoFocus
         className={cn("btn-3d btn-pink relative shrink-0 px-10 text-xl", boss ? "mt-2.5 py-2.5" : "mt-4 py-3")}>
         {t(lang, "skip")}
       </button>

@@ -194,12 +194,25 @@ export function HomePopups() {
   const [wheel, setWheel] = useState(false);
   const [invite, setInvite] = useState(false);
   useEffect(() => {
-    if (!profile) return;
+    // PLAY first: no auto-popup interrupts a player who has not finished
+    // a run yet. The wheel (a reward) may greet returning players daily;
+    // the invite ask waits for settled players and repeats at most
+    // every 3 days instead of nagging on every visit.
+    if (!profile || (profile.games_played || 0) < 1) return;
     const t = setTimeout(() => {
       const last = Date.parse(profile.wheel_last_at || "");
       const wheelReady = !Number.isFinite(last) || Date.now() - last >= 86400000;
+      let inviteDue = false;
+      try {
+        const seenAt = Date.parse(localStorage.getItem("imp10_invite_popup_at") || "");
+        inviteDue = (profile.games_played || 0) >= 3
+          && (!Number.isFinite(seenAt) || Date.now() - seenAt >= 3 * 86400000);
+      } catch { inviteDue = false; }
       if (wheelReady && !seenToday("imp10_wheel_popup")) { markSeen("imp10_wheel_popup"); setWheel(true); }
-      else if (!seenToday("imp10_invite_popup")) { markSeen("imp10_invite_popup"); setInvite(true); }
+      else if (inviteDue) {
+        try { localStorage.setItem("imp10_invite_popup_at", new Date().toISOString()); } catch { /* ignore */ }
+        setInvite(true);
+      }
       if ((profile.daily_streak || 0) >= 2 && !seenToday("imp10_streak_popup")) {
         markSeen("imp10_streak_popup");
         toast(t(lang, "pop_streakToast").replace("{n}", profile.daily_streak), { description: t(lang, "pop_streakDesc") });

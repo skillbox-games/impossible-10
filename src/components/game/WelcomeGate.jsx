@@ -88,6 +88,22 @@ export function WelcomeGate() {
     finally { setBusy(false); }
   };
 
+  // Guest-first: in register mode the one-tap PLAY is the hero at the
+  // top (no email wall before the fun); registration is the save-your-
+  // progress option below it. Returning (login) players keep the link
+  // form first, with guest play underneath.
+  const guestFirst = mode === "register" && step === "form";
+  const guestBlock = (
+    <>
+      <button type="button" onClick={quickPlay} disabled={busy}
+        className={guestFirst
+          ? "font-heading mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 text-xl text-[#0a0714] shadow-[0_6px_0_#065f46] active:translate-y-1 active:shadow-none disabled:opacity-60"
+          : "font-heading mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-white/25 bg-white/[0.06] text-base text-white active:scale-95 disabled:opacity-60"}>
+        <Play className="h-6 w-6" /> {t(lang, "wg_playGuest")}
+      </button>
+      <p className="mt-1.5 text-center text-[12px] text-white/70">{t(lang, "guest")}</p>
+    </>
+  );
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/80 focus:border-emerald-400/60 focus:outline-none";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm">
@@ -104,6 +120,8 @@ export function WelcomeGate() {
            <>{t(lang, "wg_regBody1")}<br /><b className="text-white">{t(lang, "wg_regFree")}</b><br />{t(lang, "wg_regEmailNote")}</>}
         </p>
 
+        {guestFirst && guestBlock}
+
         {step === "form" && (
           <ul className="mt-4 space-y-2 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] font-medium text-white/85">
             <li className="flex items-center gap-2.5"><Trophy className="h-4 w-4 shrink-0 text-amber-300" /> {t(lang, "wg_benefitTourney")}</li>
@@ -118,7 +136,7 @@ export function WelcomeGate() {
             {mode === "register" && (
               <div>
                 <label htmlFor="wg-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/75">{t(lang, "nickname")}</label>
-                <input id="wg-nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="nickname" autoFocus className={inputCls} />
+                <input id="wg-nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="nickname" className={inputCls} />
               </div>
             )}
             <div>
@@ -155,11 +173,7 @@ export function WelcomeGate() {
           </div>
         )}
 
-        <button type="button" onClick={quickPlay} disabled={busy}
-          className="font-heading mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-white/25 bg-white/[0.06] text-base text-white active:scale-95 disabled:opacity-60">
-          <Play className="h-5 w-5" /> {t(lang, "wg_playGuest")}
-        </button>
-        <p className="mt-1.5 text-center text-[12px] text-white/70">{t(lang, "guest")}</p>
+        {!guestFirst && guestBlock}
 
         <div className="mt-4 flex items-center justify-between text-[13px]">
           {knownEmail ? <span className="text-white/70">{t(lang, "wg_alreadyRegistered")}</span> : (

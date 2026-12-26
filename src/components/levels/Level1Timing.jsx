@@ -20,10 +20,14 @@ export default function Level1Timing({ onDone, map = 1, firstRun = false }) {
   const timeoutRef = useRef(0);
   const hideTimeoutRef = useRef(0);
   const rafRef = useRef(0);
+  const finishRef = useRef(null);
+  const finishedRef = useRef(false);
+  const resultTimeoutRef = useRef(0);
   const timerRef = useRef(null);
   useEffect(() => () => {
     window.clearTimeout(timeoutRef.current);
     window.clearTimeout(hideTimeoutRef.current);
+    window.clearTimeout(resultTimeoutRef.current);
     cancelAnimationFrame(rafRef.current);
   }, []);
 
@@ -64,8 +68,16 @@ export default function Level1Timing({ onDone, map = 1, firstRun = false }) {
       .replace("{dir}", t3(lang, diff > 0 ? "late" : "early"))
       .replace("{a}", (TARGET / 1000).toFixed(2))
       .replace("{b}", (TOLERANCE / 1000).toFixed(2));
-    // Hold the ✓/✗ feedback long enough to read it before moving on.
-    window.setTimeout(() => onDone(pass, el, pass ? "" : why), 1900);
+    // Hold the ✓/✗ feedback long enough to read it, no longer: a pass
+    // moves on fast, a fail lingers a beat (the why repeats on the fail
+    // screen). Tapping the big button skips the wait entirely.
+    finishRef.current = () => {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
+      window.clearTimeout(resultTimeoutRef.current);
+      onDone(pass, el, pass ? "" : why);
+    };
+    resultTimeoutRef.current = window.setTimeout(finishRef.current, pass ? 1100 : 1500);
   };
   tapRef.current = tap;
 
@@ -125,8 +137,7 @@ export default function Level1Timing({ onDone, map = 1, firstRun = false }) {
         <button
           data-kbd-primary
           aria-keyshortcuts="Space"
-          onClick={() => tap()}
-          disabled={phase === "result"}
+          onClick={() => (phase === "result" ? finishRef.current?.() : tap())}
           className={cn(
             "font-heading mt-2 flex h-[clamp(6.5rem,30dvh,12rem)] w-[clamp(6.5rem,30dvh,12rem)] shrink-0 items-center justify-center rounded-full border-2 text-xl transition-transform active:scale-95",
             phase === "running"

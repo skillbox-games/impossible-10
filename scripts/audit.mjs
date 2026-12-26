@@ -1056,5 +1056,45 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "title/body/note/cta x10; guest CTA -> /register; stats RPC is owner-only so no count shown");
 }
 
+
+// v27 fast lane: adaptive intros, guest-first gate, drip-fed tour,
+// no pre-first-run popups, daily creates a profile, retry above stats.
+{
+  const { introSeconds } = await import("../src/lib/firstRun.js");
+  const cases = [
+    [{ level: 1, firstRun: true }, 6],
+    [{ level: 2, celebrateFirstWin: true }, 6],
+    [{ level: 5, bestLevel: 0 }, 5],
+    [{ level: 5, bestLevel: 7 }, 2.2],
+    [{ level: 5, bestLevel: 7, attempt: 1 }, 1.6],
+    [{ level: 10, bestLevel: 9 }, 8],
+    [{ level: 10, bestLevel: 10 }, 4],
+    [{ level: 10, bestLevel: 10, attempt: 2 }, 3],
+    [{ level: 99 }, 8],
+    [{ level: 0 }, 5],
+  ];
+  const bad = cases.filter(([args, want]) => introSeconds(args) !== want);
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const engine = readSrc("components/game/GameEngine.jsx");
+  const intro = readSrc("components/game/LevelIntro.jsx");
+  const gate = readSrc("components/game/WelcomeGate.jsx");
+  const tour = readSrc("components/game/OnboardingTour.jsx");
+  const popups = readSrc("components/game/Popups.jsx");
+  const home = readSrc("routes/_app/index.jsx");
+  const fail = readSrc("components/game/FailScreen.jsx");
+  check("v27 fast lane: intro timing + onboarding order",
+    bad.length === 0
+    && engine.includes("introSeconds({")
+    && intro.includes("onClick={onSkip}")
+    && gate.includes("guestFirst") && gate.indexOf("{guestFirst && guestBlock}") < gate.indexOf("wg_benefitTourney")
+    && !gate.includes("autoFocus")
+    && tour.includes("gamesPlayed >= 1")
+    && popups.includes("(profile.games_played || 0) < 1")
+    && popups.includes("imp10_invite_popup_at")
+    && home.includes("beginDaily") && home.includes("onClick={beginDaily}")
+    && fail.indexOf("onRetry") < fail.indexOf("<ResultStats"),
+    bad.length ? `bad cases ${JSON.stringify(bad)}` : "retry 1.6s / known 2.2s / new 5s / boss 8-4-3s; guest hero first; tour+popups after run 1");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
