@@ -64,12 +64,13 @@ function SettingsPage() {
 
   return (
     <div>
-      <header className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/35">You</p>
-        <h1 className="font-heading mt-1 text-3xl text-white">SETTINGS</h1>
+      <header className="arena-banner px-4 py-5 text-center">
+        <div className="animate-bounce-soft relative text-5xl">🦊</div>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">SETTINGS</h1>
+        <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">{profile?.nickname || "Guest"} · {profile?.trophies || 0} 🏆</p>
       </header>
 
-      <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+      <div className="panel-dark mt-4 p-4">
         <p className="text-sm font-bold text-white">{profile?.nickname || "No profile yet"}</p>
         <p className="mt-1 text-sm text-white/40">
           {registered
