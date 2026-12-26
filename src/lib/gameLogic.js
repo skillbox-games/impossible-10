@@ -71,5 +71,5 @@ export async function copyToClipboard(text) {
 }
 
 export function normalizeNick(raw) {
-  return (raw || "").trim().replace(/\s+/g, " ").slice(0, 16);
+  return (raw || "").replace(/[<>"'`\\\u0000-\u001f\u007f]/g, "").trim().replace(/\s+/g, " ").slice(0, 16);
 }

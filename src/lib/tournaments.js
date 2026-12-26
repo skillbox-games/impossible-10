@@ -238,3 +238,16 @@ export async function acceptQueue(code, nickname) {
     return !error && data?.length > 0;
   } catch { return false; }
 }
+
+/** Verify a friend-challenge link against the cloud row. Returns
+ *  {ok:true, ch} with server values, {ok:false} if forged/missing,
+ *  or {ok:null} when the cloud is unreachable (caller caps the stake). */
+export async function verifyChallenge(code) {
+  try {
+    const { data, error } = await supabase.from("challenges").select("*").eq("code", code).maybeSingle();
+    if (error) return { ok: null };
+    if (!data) return { ok: false };
+    return { ok: true, ch: { code: data.code, from: data.from_nick,
+      stake: Math.max(0, Math.min(500, data.stake | 0)), target: clampScore(data.target) } };
+  } catch { return { ok: null }; }
+}

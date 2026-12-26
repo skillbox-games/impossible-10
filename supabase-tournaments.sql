@@ -23,3 +23,21 @@ create policy "submit tournament score" on public.tournament_entries
   for update using (auth.role() = 'authenticated');
 -- 1v1 matchmaking queue reuses public.challenges (status='queue'),
 -- created by supabase-social.sql. Nothing extra needed for the queue.
+
+-- v6.1 hardening (re-run safe): bind rows to the owner's profile nickname,
+-- bound stakes/scores at the database level.
+alter table public.challenges drop constraint if exists challenges_stake_bounds;
+alter table public.challenges add constraint challenges_stake_bounds
+  check (stake between 0 and 500 and target between 0 and 20000);
+drop policy if exists "join tournament" on public.tournament_entries;
+create policy "join tournament" on public.tournament_entries
+  for insert with check (
+    auth.role() = 'authenticated' and exists (
+      select 1 from public.profiles p
+      where p.user_id = auth.uid() and p.nickname = tournament_entries.nickname));
+drop policy if exists "submit tournament score" on public.tournament_entries;
+create policy "submit tournament score" on public.tournament_entries
+  for update using (
+    auth.role() = 'authenticated' and exists (
+      select 1 from public.profiles p
+      where p.user_id = auth.uid() and p.nickname = tournament_entries.nickname));

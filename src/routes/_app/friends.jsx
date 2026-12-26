@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
 import { challengeLink, cloudInsert, groupLink, loadSocial, makeCode, saveSocial } from "@/lib/social";
-import { acceptQueue, fetchQueue, joinQueue, leaveQueue } from "@/lib/tournaments";
+import { acceptQueue, fetchQueue, joinQueue, leaveQueue, verifyChallenge } from "@/lib/tournaments";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/friends")({
@@ -90,6 +90,11 @@ function FriendsPage() {
 
   const acceptChallenge = async (ch) => {
     if (!profile) return;
+    // Never trust stake/target from the URL — verify against the cloud row.
+    const v = await verifyChallenge(ch.code);
+    if (v.ok === false) { toast.error("This challenge link isn't real 🚫"); return; }
+    if (v.ok === true) ch = v.ch;
+    else ch = { ...ch, stake: Math.min(ch.stake, 100), target: Math.max(ch.target, 300) };
     if (ch.from === profile.nickname) { toast.error("That's your own challenge 😄"); return; }
     const ok = await spend({ coins: ch.stake });
     if (!ok) { toast.error(`You need ${ch.stake} coins to accept 🪙`); return; }

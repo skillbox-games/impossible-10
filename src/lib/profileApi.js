@@ -76,6 +76,7 @@ export async function deleteProfileRecord(id) {
   return true;
 }
 export async function submitTournament(nickname, weekKey, score, level) {
+  score = Math.max(0, Math.min(20000, Math.round(score) || 0)); level = Math.max(0, Math.min(10, level | 0));
   const rows = readStore("tournament", []);
   const i = rows.findIndex((r) => r.nickname === nickname && r.week_key === weekKey);
   if (i < 0) rows.push({ id: newId(), nickname, week_key: weekKey, score, level, run_date: new Date().toISOString().slice(0, 10) });
