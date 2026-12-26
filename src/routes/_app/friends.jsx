@@ -9,7 +9,7 @@ import { isoWeekKey } from "@/lib/week";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/friends")({
-  head: () => ({ meta: [{ title: "Friends & Groups — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Friends & Groups — TRAP TOWN 10" }] }),
   component: FriendsPage,
 });
 
@@ -99,7 +99,7 @@ function FriendsPage() {
     cloudInsert("challenges", { code: ch.code, from_nick: ch.from, stake, target });
     const next = saveSocial({ myChallenges: [ch, ...(social.myChallenges || [])].slice(0, 10) });
     setSocial(next);
-    copy(`⚔️ I challenge you in IMPOSSIBLE 10! Beat my score ${target} and win ${stake * 2} coins 🪙 ${challengeLink(ch)}`, "Challenge link copied — send it to a friend!");
+    copy(`⚔️ I challenge you in TRAP TOWN 10! Beat my score ${target} and win ${stake * 2} coins 🪙 ${challengeLink(ch)}`, "Challenge link copied — send it to a friend!");
   };
 
   const acceptChallenge = async (ch) => {
@@ -125,7 +125,7 @@ function FriendsPage() {
     cloudInsert("group_members", { group_code: group.code, nickname: profile.nickname, score: profile.best_score || 0 });
     setSocial(saveSocial({ group }));
     await setPref("group_code", group.code);
-    copy(`🏰 Join my IMPOSSIBLE 10 group "${group.name}"! ${groupLink(group)}`, "Group created — invite link copied!");
+    copy(`🏰 Join my TRAP TOWN 10 group "${group.name}"! ${groupLink(group)}`, "Group created — invite link copied!");
   };
 
   const joinGroup = async () => {

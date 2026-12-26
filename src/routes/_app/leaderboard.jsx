@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_app/leaderboard")({
   head: () => ({
     meta: [
-      { title: "Ranks — IMPOSSIBLE 10" },
-      { name: "description", content: "Top 20 survivors of IMPOSSIBLE 10, plus bot rivals." },
+      { title: "Ranks — TRAP TOWN 10" },
+      { name: "description", content: "Top 20 survivors of TRAP TOWN 10, plus bot rivals." },
     ],
   }),
   component: RanksPage,

@@ -8,7 +8,7 @@ import { MAPS } from "@/lib/maps";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/map")({
-  head: () => ({ meta: [{ title: "Maps — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Maps — TRAP TOWN 10" }] }),
   component: MapPage,
 });
 

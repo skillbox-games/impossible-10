@@ -4,7 +4,7 @@ import { CardsSection } from "@/components/game/BattleCards";
 import { Mascot } from "@/components/game/Mascot";
 
 export const Route = createFileRoute("/_app/cards")({
-  head: () => ({ meta: [{ title: "Battle Cards — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Battle Cards — TRAP TOWN 10" }] }),
   component: CardsPage,
 });
 

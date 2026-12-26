@@ -6,7 +6,7 @@ import { NeonButton } from "@/components/game/NeonButton";
 export const Route = createFileRoute("/_app/how-to-play")({
   head: () => ({
     meta: [
-      { title: "How to Play — IMPOSSIBLE 10" },
+      { title: "How to Play — TRAP TOWN 10" },
       { name: "description", content: "Rules, the 10 levels and how power-ups work." },
     ],
   }),

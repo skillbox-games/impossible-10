@@ -6,7 +6,7 @@ import { LEVEL_META } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/achievements")({
-  head: () => ({ meta: [{ title: "Badges & Missions — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Badges & Missions — TRAP TOWN 10" }] }),
   component: AchievementsPage,
 });
 

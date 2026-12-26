@@ -30,7 +30,7 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
   ctx.textAlign = "center";
   ctx.fillStyle = "#00e58a";
   ctx.font = "700 34px 'Space Grotesk', sans-serif";
-  ctx.fillText("IMPOSSIBLE 10", w / 2, 150);
+  ctx.fillText("TRAP TOWN 10", w / 2, 150);
 
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
@@ -74,11 +74,11 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }) {
   ctx.fillText("10 maps · tournaments vs real players · free", w / 2, boxY + 152);
   ctx.fillStyle = "#00e58a";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
-  ctx.fillText("skillbox-games.github.io/impossible-10", w / 2, boxY + 204);
+  ctx.fillText("skillbox-games.github.io/trap-town-10", w / 2, boxY + 204);
 
   ctx.fillStyle = "rgba(255,255,255,0.25)";
   ctx.font = "500 20px 'Space Grotesk', sans-serif";
-  ctx.fillText("IMPOSSIBLE 10", w / 2, h - 90);
+  ctx.fillText("TRAP TOWN 10", w / 2, h - 90);
 }
 
 export function ShareCard({ open, onClose, data }) {
@@ -96,7 +96,7 @@ export function ShareCard({ open, onClose, data }) {
     if (!canvas) return;
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = `impossible10-level-${data.level}.png`;
+    a.download = `traptown10-level-${data.level}.png`;
     a.click();
   };
 

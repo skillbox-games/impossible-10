@@ -1,4 +1,4 @@
-// Static content for IMPOSSIBLE 10 — levels, roasts, ranks, facts.
+// Static content for TRAP TOWN 10 — levels, roasts, ranks, facts.
 
 export const LEVEL_META = [
   { n: 1, name: "Perfect Timing", tag: "5.00s ± 0.25 — brutal", icon: "⏱", timed: false, hint: false },

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/tournament")({
-  head: () => ({ meta: [{ title: "Tournaments — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Tournaments — TRAP TOWN 10" }] }),
   component: TournamentPage,
 });
 
@@ -220,7 +220,7 @@ function TournamentPage() {
         </div>
 
         <button onClick={async () => {
-            const text = `🏆 Join the ${def.name} in IMPOSSIBLE 10! 8 players, knockout bracket, winner takes ${def.prizes[0].coins} coins 🪙 ${window.location.origin}${window.location.pathname}#/tournament`;
+            const text = `🏆 Join the ${def.name} in TRAP TOWN 10! 8 players, knockout bracket, winner takes ${def.prizes[0].coins} coins 🪙 ${window.location.origin}${window.location.pathname}#/tournament`;
             try { await navigator.clipboard.writeText(text); toast.success("Invite copied — send it to real players!"); }
             catch { toast.error("Copy failed"); }
           }} className="btn-3d btn-blue mt-3 w-full py-2.5 text-base">📣 INVITE REAL PLAYERS</button>
@@ -262,9 +262,9 @@ function TournamentPage() {
           <div className="mt-4 text-center">
             <p className="font-heading text-2xl font-extrabold text-amber-300 text-outline">👑 YOU ARE THE CHAMPION!</p>
             <button onClick={async () => {
-                const text = `👑 I won the ${def.name} in IMPOSSIBLE 10! Think you can beat me? ${window.location.origin}${window.location.pathname}#/tournament`;
+                const text = `👑 I won the ${def.name} in TRAP TOWN 10! Think you can beat me? ${window.location.origin}${window.location.pathname}#/tournament`;
                 try {
-                  if (navigator.share) await navigator.share({ title: "IMPOSSIBLE 10 Champion", text });
+                  if (navigator.share) await navigator.share({ title: "TRAP TOWN 10 Champion", text });
                   else { await navigator.clipboard.writeText(text); toast.success("Champion post copied!"); }
                 } catch { /* user cancelled */ }
               }} className="btn-3d btn-gold mt-3 px-8 py-3 text-lg">📣 SHARE MY WIN</button>

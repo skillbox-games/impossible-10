@@ -11,7 +11,7 @@ import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/settings")({
-  head: () => ({ meta: [{ title: "Settings — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Settings — TRAP TOWN 10" }] }),
   component: SettingsPage,
 });
 
@@ -34,7 +34,7 @@ function SettingsPage() {
     const url = `${window.location.origin}${window.location.pathname}#/play?ref=${encodeURIComponent(profile.nickname)}`;
     try {
       await navigator.clipboard.writeText(
-        `Play IMPOSSIBLE 10 with me — only 1% beat Level 10. We both get bonus coins: ${url}`,
+        `Play TRAP TOWN 10 with me — only 1% beat Level 10. We both get bonus coins: ${url}`,
       );
       toast.success("Invite link copied");
     } catch {

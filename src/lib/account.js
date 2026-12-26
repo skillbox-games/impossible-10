@@ -41,7 +41,7 @@ export async function requestCode({ email }) {
   } catch (e) { if (e.message?.startsWith("Wait")) throw e; }
   const { error } = await supabase.auth.signInWithOtp({
     email: normEmail(email),
-    options: { shouldCreateUser: true, emailRedirectTo: "https://skillbox-games.github.io/impossible-10/" },
+    options: { shouldCreateUser: true, emailRedirectTo: "https://skillbox-games.github.io/trap-town-10/" },
   });
   if (error) throw new Error(friendlyAuthError(error));
   return true;

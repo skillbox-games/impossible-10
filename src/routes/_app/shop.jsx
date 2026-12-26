@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/shop")({
-  head: () => ({ meta: [{ title: "Shop — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Shop — TRAP TOWN 10" }] }),
   component: ShopPage,
 });
 

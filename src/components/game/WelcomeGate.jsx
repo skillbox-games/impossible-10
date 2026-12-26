@@ -81,7 +81,7 @@ export function WelcomeGate() {
         <h2 className="font-heading mt-2 text-center text-[26px] leading-tight text-white">
           {step === "sent" ? <>Check your<br /><span className="text-emerald-400">EMAIL 📧</span></> :
            mode === "login" ? <>Welcome<br /><span className="text-emerald-400">BACK!</span></> :
-           <>Welcome to<br /><span className="text-emerald-400">IMPOSSIBLE 10</span></>}
+           <>Welcome to<br /><span className="text-emerald-400">TRAP TOWN 10</span></>}
         </h2>
         <p className="mt-2 text-center text-sm leading-relaxed text-white/70">
           {step === "sent" ? <>Check your email and <b className="text-white">tap the sign-in link</b> we sent to<br /><b className="text-emerald-300">{email}</b><br />It brings you back here logged in, progress restored.</> :

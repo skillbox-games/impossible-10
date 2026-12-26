@@ -91,7 +91,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">Delete account</Link>
             <Link to="/contact" className="hover:text-amber-300">Contact</Link>
           </div>
-          <p>IMPOSSIBLE 10 · v10.5 · skillbox@muse.ai</p>
+          <p>TRAP TOWN 10 · v11.0 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />

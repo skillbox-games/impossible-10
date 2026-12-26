@@ -3,7 +3,7 @@
 // an automatic reply to the player, notification to the owner mailbox.
 // Sign-in links are sent separately by Supabase Auth.
 const FORM_ENDPOINT="https://formsubmit.co/ajax/99c097ed95d817ba557cdc9778ab0aae";
-export const GAME_URL="https://skillbox-games.github.io/impossible-10/";
+export const GAME_URL="https://skillbox-games.github.io/trap-town-10/";
 export const CONTACT_EMAIL="skillbox@muse.ai";
 
 async function post(body){
@@ -15,7 +15,7 @@ async function post(body){
 
 export function longThankYou(nickname){
   return `Dear ${nickname},\n\n`+
-  `Thank you — truly thank you — for registering to IMPOSSIBLE 10. 🎮\n\n`+
+  `Thank you — truly thank you — for registering to TRAP TOWN 10. 🎮\n\n`+
   `You have just joined a game built to be beaten by almost nobody: 10 brutal traps, `+
   `split-second timing, fake-outs and a Final Boss that ends almost every run. Only about 1% of players beat Level 10. `+
   `From today, that challenge is yours — and we are honoured to have you in the arena.\n\n`+
@@ -34,13 +34,13 @@ export function longThankYou(nickname){
   `• You can delete your account and data at any time in Settings, or by writing to ${CONTACT_EMAIL}.\n`+
   `• Privacy Policy, Terms, Cookie Policy and deletion info are linked at the bottom of the game.\n\n`+
   `Good luck, ${nickname}. The traps are waiting — prove you are the 1%.\n\n`+
-  `With appreciation,\nThe IMPOSSIBLE 10 Team\n${GAME_URL}\n\n`+
-  `—\nYou received this email because you registered in IMPOSSIBLE 10 with this address. `+
+  `With appreciation,\nThe TRAP TOWN 10 Team\n${GAME_URL}\n\n`+
+  `—\nYou received this email because you registered in TRAP TOWN 10 with this address. `+
   `If this was not you, ignore this message and no account will be used. `+
   `Don't want update emails? Reply STOP and we will remove you. Questions or problems: ${CONTACT_EMAIL}`;
 }
 
 export async function sendRegistrationEmail({nickname,email,optIn}){
-  return post({name:nickname,email,message:`New IMPOSSIBLE 10 registration: ${nickname} <${email}> · update emails: ${optIn?"YES":"no"}`,
-    _subject:"Welcome to IMPOSSIBLE 10 🎮",_autoresponse:longThankYou(nickname),_template:"table"});
+  return post({name:nickname,email,message:`New TRAP TOWN 10 registration: ${nickname} <${email}> · update emails: ${optIn?"YES":"no"}`,
+    _subject:"Welcome to TRAP TOWN 10 🎮",_autoresponse:longThankYou(nickname),_template:"table"});
 }

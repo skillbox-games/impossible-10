@@ -23,7 +23,7 @@ import { t, useLang } from "@/lib/i18n";
 export const Route = createFileRoute("/_app/")({
   head: () => ({
     meta: [
-      { title: "IMPOSSIBLE 10 — Only 1% Beat Level 10" },
+      { title: "TRAP TOWN 10 — Only 1% Beat Level 10" },
       {
         name: "description",
         content:
@@ -129,7 +129,7 @@ function HomePage() {
         </div>
         <h1 className="font-heading mt-2 leading-[0.82]">
           <span className="block -rotate-2 bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-600 bg-clip-text text-[3.4rem] font-extrabold text-transparent drop-shadow-[0_4px_0_rgba(124,45,18,.9)] sm:text-7xl">
-            IMPOSSIBLE
+            TRAP TOWN
           </span>
           <span className="mt-1 inline-block rotate-1 bg-gradient-to-b from-pink-300 via-pink-500 to-purple-700 bg-clip-text text-[4.2rem] font-extrabold text-transparent drop-shadow-[0_5px_0_rgba(76,29,149,.95)] sm:text-8xl">
             10

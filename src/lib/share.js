@@ -2,8 +2,8 @@
 
 import { copyToClipboard } from "@/lib/gameLogic";
 
-export const GAME_URL = "https://skillbox-games.github.io/impossible-10/";
-export const GAME_TITLE = "IMPOSSIBLE 10 — Only 1% Beat Level 10";
+export const GAME_URL = "https://skillbox-games.github.io/trap-town-10/";
+export const GAME_TITLE = "TRAP TOWN 10 — Only 1% Beat Level 10";
 
 /** 10 squares: green = passed, red = died here, black = never reached. */
 export function emojiGrid(level = 0, won = false) {
@@ -30,7 +30,7 @@ export function resultShareText({
   roast = "",
 }) {
   const lines = [];
-  lines.push(won ? "IMPOSSIBLE 10 — I BEAT IT 👑" : `IMPOSSIBLE 10 — died at Level ${level} 💀`);
+  lines.push(won ? "TRAP TOWN 10 — I BEAT IT 👑" : `TRAP TOWN 10 — died at Level ${level} 💀`);
   lines.push(emojiGrid(level, won));
   if (won) lines.push("Only 1% beat Level 10. I'm one of them.");
   else if (roast) lines.push(`“${roast}”`);

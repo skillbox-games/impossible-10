@@ -140,7 +140,7 @@ export function InvitePopup({ open, onClose }) {
   const count = profile.invites_count || 0;
   const url = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(profile.nickname)}`;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`Only 1% beat IMPOSSIBLE 10 💀 10 maps, 100 levels. Join with my link, get 250 free coins: ${url}`); toast.success("Invite link copied!"); }
+    try { await navigator.clipboard.writeText(`Only 1% beat TRAP TOWN 10 💀 10 maps, 100 levels. Join with my link, get 250 free coins: ${url}`); toast.success("Invite link copied!"); }
     catch { toast.error("Copy failed"); }
   };
   return (

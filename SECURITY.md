@@ -1,4 +1,4 @@
-# IMPOSSIBLE 10 — security notes (v6 audit, 2026-12-26)
+# TRAP TOWN 10 — security notes (v6 audit, 2026-12-26)
 
 ## What protects players
 - No passwords anywhere: Supabase magic-link / email OTP only, attempt-limited by Supabase, plus a 60s client cooldown on link requests.

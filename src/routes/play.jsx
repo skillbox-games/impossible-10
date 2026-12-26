@@ -13,7 +13,7 @@ export const Route = createFileRoute("/play")({
     bot: typeof search.bot === "string" ? search.bot : "",
     map: Number(search.map) || 0,
   }),
-  head: () => ({ meta: [{ title: "Playing — IMPOSSIBLE 10" }] }),
+  head: () => ({ meta: [{ title: "Playing — TRAP TOWN 10" }] }),
   component: PlayPage,
 });
 
