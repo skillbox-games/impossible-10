@@ -91,7 +91,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">Delete account</Link>
             <Link to="/contact" className="hover:text-amber-300">Contact</Link>
           </div>
-          <p>TRAP TOWN 10 · v11.2 · skillbox@muse.ai</p>
+          <p>TRAP TOWN 10 · v11.3 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />
@@ -118,6 +118,7 @@ export function AppShell({ children }) {
 }
 
 function NavItem({ item, active, badge }) {
+  const lang = useLang();
   const Icon = item.icon;
   return (
     <Link to={item.to}
