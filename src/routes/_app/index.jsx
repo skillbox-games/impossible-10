@@ -18,6 +18,7 @@ import { isRegistered } from "@/lib/discount";
 import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
 import { activeEvent, dailyQuests } from "@/lib/economy";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/")({
   head: () => ({
@@ -41,6 +42,7 @@ const LINES = [
 ];
 
 function HomePage() {
+  const lang = useLang();
   const { profile, ready, startProfile, claimDaily, claimMission, claimAdCoins, claimDailyQuest } = useProfile();
   const { user } = useAuth();
   const [nick, setNick] = useState("");
@@ -134,14 +136,14 @@ function HomePage() {
           </span>
         </h1>
         <p className="font-heading mt-1 text-base font-bold text-white text-outline-sm">
-          10 maps · 100 traps · battle cards · FREE forever 🎮
+          {t(lang, "tagline")}
         </p>
       </header>
 
       {/* hero: side icons + mascot */}
       <section className="relative mt-4 flex items-start justify-between gap-1">
         <div className="flex flex-col gap-2.5 pt-2">
-          <SideIcon emoji="🎡" label="WHEEL" badge={wheelReady ? "FREE" : null}
+          <SideIcon emoji="🎡" label={t(lang, "wheel")} badge={wheelReady ? "FREE" : null}
             bg="linear-gradient(180deg,#f9a8d4,#db2777)" onClick={() => setWheel(true)} />
           <SideIcon emoji="🎴" label="CARDS" badge={ownedCount > 0 ? ownedCount : "NEW"}
             bg="linear-gradient(180deg,#c4b5fd,#7c3aed)" to="/cards" />
@@ -198,12 +200,12 @@ function HomePage() {
       <div className="mx-auto mt-5 max-w-sm">
         <button onClick={begin} disabled={busy || !ready}
           className="btn-3d btn-green animate-play h-[84px] w-full text-4xl">
-          ▶ PLAY NOW!
+          ▶ {t(lang, "play")}
         </button>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <button onClick={() => goPlay({ daily: today?.key || "" })}
             className="btn-3d btn-orange relative h-14 text-lg">
-            <Flame className="h-5 w-5" /> DAILY
+            <Flame className="h-5 w-5" /> {t(lang, "daily")}
             {dailyReady && <span className="badge-dot">!</span>}
           </button>
           <Link to="/map" className="btn-3d btn-blue h-14 text-lg">
@@ -228,13 +230,13 @@ function HomePage() {
         <Link to="/tournament" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#f59e0b,#db2777)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">🏆</span>
-          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">TOURNAMENT</span>
+          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "tournament")}</span>
           <span className="relative z-10 block text-[11px] font-bold text-white/90">8 players · win 🪙💎</span>
         </Link>
         <Link to="/friends" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#ef4444,#7c3aed)" }}>
           <span className="relative z-10 block text-4xl drop-shadow">⚔️</span>
-          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">1v1 LIVE</span>
+          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "live")}</span>
           <span className="relative z-10 block text-[11px] font-bold text-white/90">{queueCount > 0 ? `${queueCount} waiting now!` : "vs real players"}</span>
         </Link>
         <Link to="/leaderboard" className="mode-tile px-2 py-3 text-center"
@@ -263,8 +265,8 @@ function HomePage() {
       {/* equipped cards */}
       <section className="panel-dark mx-auto mt-5 max-w-md p-4">
         <div className="flex items-center justify-between">
-          <p className="font-heading text-lg font-extrabold text-white text-outline-sm">🎴 YOUR BATTLE CARDS</p>
-          <Link to="/cards" className="btn-3d btn-pink px-4 py-1.5 text-sm">OPEN PACKS</Link>
+          <p className="font-heading text-lg font-extrabold text-white text-outline-sm">🎴 {t(lang, "battleCards")}</p>
+          <Link to="/cards" className="btn-3d btn-pink px-4 py-1.5 text-sm">{t(lang, "openPacks")}</Link>
         </div>
         <div className="mx-auto mt-3 grid max-w-sm grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => equipped[i] ? (
@@ -286,8 +288,8 @@ function HomePage() {
       {profile && (
         <>
           <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2.5">
-            <Stat emoji="🏁" label="Best level" value={profile.best_level || 0} />
-            <Stat emoji="⭐" label="Best score" value={Number(profile.best_score || 0).toLocaleString("en-US")} />
+            <Stat emoji="🏁" label={t(lang, "bestLevel")} value={profile.best_level || 0} />
+            <Stat emoji="⭐" label={t(lang, "bestScore")} value={Number(profile.best_score || 0).toLocaleString("en-US")} />
             <Stat emoji="🎮" label="Runs" value={profile.games_played || 0} />
           </div>
 
@@ -299,7 +301,7 @@ function HomePage() {
           </div>
 
           <section className="panel-dark mx-auto mt-4 max-w-md p-4" aria-label="Daily quests">
-            <p className="font-heading text-lg font-extrabold text-white text-outline-sm">📜 DAILY QUESTS</p>
+            <p className="font-heading text-lg font-extrabold text-white text-outline-sm">📜 {t(lang, "quests")}</p>
             <div className="mt-2 space-y-2">
               {dailyQuests(today?.key || "").map((q) => {
                 const dq = profile.daily_quests?.date === today?.key ? profile.daily_quests : null;
@@ -326,7 +328,7 @@ function HomePage() {
 
           <div className="mx-auto mt-4 grid max-w-md grid-cols-2 gap-3">
             <button onClick={() => setInvite(true)} className="btn-3d btn-purple h-14 text-base">
-              👥 INVITE · 10,000 🪙
+              👥 {t(lang, "invite")} · 10,000 🪙
             </button>
             <button onClick={() => setAd(true)} disabled={adLeft <= 0}
               className="btn-3d btn-gold relative h-14 text-base">

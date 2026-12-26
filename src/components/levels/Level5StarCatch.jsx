@@ -5,17 +5,18 @@ import { cn } from "@/lib/utils";
 
 // Catch the Star — tap ⭐, never tap 💣. Kid-friendly reflex, no math.
 export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true }) {
-  const NEED = Math.min(18, 6 + (map - 1)); // stars to catch
-  const TOTAL = Math.max(9000, 16000 - (map - 1) * 700);
-  const SPAWN = Math.max(420, 900 - (map - 1) * 55); // ms between spawns
-  const LIFE = Math.max(650, 1300 - (map - 1) * 75); // how long a tile stays
-  const BOMB_CHANCE = Math.min(0.45, 0.18 + (map - 1) * 0.03);
+  const NEED = Math.min(24, 10 + (map - 1) * 2); // stars to catch
+  const TOTAL = Math.max(8000, 13000 - (map - 1) * 600);
+  const SPAWN = Math.max(300, 620 - (map - 1) * 38); // ms between spawns
+  const LIFE = Math.max(480, 950 - (map - 1) * 55); // how long a tile stays
+  const BOMB_CHANCE = Math.min(0.55, 0.3 + (map - 1) * 0.03);
   const COLS = map >= 6 ? 4 : 3;
   const CELLS = COLS * COLS;
 
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const idRef = useRef(0);
+  const caughtRef = useRef(0);
   const [tiles, setTiles] = useState({}); // cell -> {id, kind}
   const [caught, setCaught] = useState(0);
   const [boom, setBoom] = useState(null);
@@ -35,7 +36,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
         const empty = Array.from({ length: CELLS }, (_, i) => i).filter((i) => !prev[i]);
         if (!empty.length) return prev;
         const cell = empty[Math.floor(rng() * empty.length)];
-        const kind = rng() < BOMB_CHANCE ? "bomb" : "star";
+        const kind = rng() < Math.min(0.6, BOMB_CHANCE + caughtRef.current * 0.012) ? "bomb" : "star";
         const id = ++idRef.current;
         window.setTimeout(() => {
           setTiles((p) => (p[cell]?.id === id ? { ...p, [cell]: undefined } : p));
@@ -44,10 +45,11 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
       });
     };
     spawn();
-    const iv = window.setInterval(spawn, SPAWN);
+    const speed = Math.max(220, SPAWN - caught * 22); // faster with every star
+    const iv = window.setInterval(spawn, speed);
     return () => window.clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [caught]);
 
   const tap = (cell) => {
     if (doneRef.current) return;
@@ -62,6 +64,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
     playTone("star", soundOn);
     setTiles((p) => ({ ...p, [cell]: undefined }));
     const next = caught + 1;
+    caughtRef.current = next;
     setCaught(next);
     if (next >= NEED) finish(true);
   };

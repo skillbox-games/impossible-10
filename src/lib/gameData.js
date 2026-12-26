@@ -69,10 +69,10 @@ export function levelRoast(level) {
 
 // Stroop palette: label shown, ink color used
 export const STROOP_COLORS = [
-  { name: "RED", hex: "#ff3b5c" },
-  { name: "BLUE", hex: "#3b82ff" },
-  { name: "GREEN", hex: "#00e58a" },
-  { name: "YELLOW", hex: "#ffd23b" },
+  { name: "RED", hex: "#ff2d55" },
+  { name: "BLUE", hex: "#29b6ff" },
+  { name: "GREEN", hex: "#1dff7a" },
+  { name: "YELLOW", hex: "#ffe600" },
 ];
 
 export const SHAPES = [

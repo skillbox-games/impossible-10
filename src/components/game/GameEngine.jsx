@@ -99,7 +99,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
   useEffect(() => {
     if (phase !== "intro") return;
-    const t = window.setTimeout(() => setPhase("play"), breather ? 2200 : 1400);
+    const t = window.setTimeout(() => setPhase("play"), 5000); // 5s how-to intro, skippable
     return () => window.clearTimeout(t);
   }, [phase, level, attempt, breather]);
 
@@ -450,7 +450,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
       {phase === "intro" && (
         <>
-          <LevelIntro level={level} breather={breather} />
+          <LevelIntro level={level} breather={breather} onSkip={() => setPhase("play")} />
           {botTarget && (
             <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
               Beat {botTarget.nickname}: Lvl {botTarget.level} / {botTarget.score.toLocaleString("en-US")}

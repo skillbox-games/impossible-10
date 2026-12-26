@@ -3,6 +3,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { LogOut, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
+import { LanguageGrid } from "@/components/game/LanguagePicker";
+import { t, useLang } from "@/lib/i18n";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { isRegistered } from "@/lib/discount";
@@ -17,6 +19,7 @@ function SettingsPage() {
   const { profile, setPref, resetProfile, deleteProfile } = useProfile();
   const { user, logout } = useAuth();
   const [confirmReset, setConfirmReset] = useState(false);
+  const lang = useLang();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const registered = isRegistered(profile);
@@ -66,9 +69,14 @@ function SettingsPage() {
     <div>
       <header className="arena-banner px-4 py-5 text-center">
         <div className="animate-bounce-soft relative text-5xl">🦊</div>
-        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">SETTINGS</h1>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">⚙️ {t(lang, "settings")}</h1>
         <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">{profile?.nickname || "Guest"} · {profile?.trophies || 0} 🏆</p>
       </header>
+
+      <div className="panel-dark mt-4 p-4">
+        <p className="font-heading mb-3 text-lg font-extrabold text-white text-outline-sm">🌍 {t(lang, "language")}</p>
+        <LanguageGrid />
+      </div>
 
       <div className="panel-dark mt-4 p-4">
         <p className="text-sm font-bold text-white">{profile?.nickname || "No profile yet"}</p>

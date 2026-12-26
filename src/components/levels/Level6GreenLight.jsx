@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { LevelFrame } from "./shared";
 import { cn } from "@/lib/utils";
 
-const FAKE_COLORS = ["#ff3b5c", "#3b82ff", "#ffd23b", "#a855f7", "#7ee787", "#2ea043", "#00b894"];
+// Fake flashes are NEVER green — green always means TAP.
+const FAKE_COLORS = ["#ff3b5c", "#38bdf8", "#ffd23b", "#a855f7", "#fb923c", "#f472b6"];
 
 export default function Level6GreenLight({ rng, onDone, map = 1 }) {
-  const LIMIT = Math.max(220, 450 - (map - 1) * 26);
+  const LIMIT = Math.max(280, 750 - (map - 1) * 52); // generous early, tightens per map
   const startRef = useRef(performance.now());
   const greenAt = useRef(0);
   const doneRef = useRef(false);
@@ -15,7 +16,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
 
   useEffect(() => {
     const timers = [];
-    const fakes = 3 + map + Math.floor(rng() * 4);
+    const fakes = 2 + Math.floor(map / 2) + Math.floor(rng() * 3);
     let t = 700;
     for (let i = 0; i < fakes; i++) {
       const color = FAKE_COLORS[Math.floor(rng() * FAKE_COLORS.length)];
@@ -45,21 +46,21 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
       setPhase("early");
       finish(
         false,
-        "You tapped before green. Every other flash is bait — only the green one counts.",
+        "Too early! That flash was NOT green. WAIT… and tap only when the whole screen turns GREEN.",
       );
       return;
     }
     const ms = performance.now() - greenAt.current;
     setReaction(ms);
     setPhase("done");
-    if (ms > LIMIT) finish(false, `Green means NOW: ${Math.round(ms)}ms is too slow. You need under ${LIMIT}ms.`);
+    if (ms > LIMIT) finish(false, `You tapped on green, but ${Math.round(ms)}ms was too slow — tap within ${LIMIT}ms next time.`);
     else finish(true);
   };
 
   const bg = phase === "green" ? "#00e58a" : flash;
 
   return (
-    <LevelFrame prompt="Tap ONLY on green" sub={`Fake greens everywhere. Real green = tap in under ${LIMIT}ms.`}>
+    <LevelFrame prompt="✋ WAIT… TAP on GREEN!" sub={`Do NOT tap on red/blue/yellow flashes. When it turns GREEN, tap within ${LIMIT}ms.`}>
       <button
         onClick={tap}
         disabled={phase === "done"}
@@ -71,14 +72,14 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
         )}
         style={bg ? { backgroundColor: bg, borderColor: bg } : undefined}
       >
-        <span className="text-3xl uppercase tracking-tight">
+        <span className="text-outline-sm text-5xl font-extrabold uppercase tracking-tight">
           {phase === "green"
-            ? "TAP!"
+            ? "🟢 TAP NOW!"
             : phase === "early"
-              ? "TOO EARLY"
+              ? "✋ TOO EARLY!"
               : phase === "done"
-                ? "NICE"
-                : "WAIT…"}
+                ? "✅ NICE!"
+                : "✋ WAIT…"}
         </span>
         <span
           className={cn(
@@ -92,7 +93,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
               ? "You tapped a lie"
               : phase === "done"
                 ? `${Math.round(reaction || 0)} ms reaction`
-                : "do not tap"}
+                : "do NOT tap yet"}
         </span>
         {phase === "wait" && (
           <span className="absolute bottom-6 text-2xl opacity-40">🫥</span>

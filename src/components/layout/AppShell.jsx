@@ -5,16 +5,20 @@ import { useProfile } from "@/lib/ProfileContext";
 import { cn } from "@/lib/utils";
 import { CookieConsent } from "@/components/legal/LegalPages";
 import { leagueFor } from "@/lib/tournaments";
+import { applyDir, getLang, t, useLang } from "@/lib/i18n";
+import { LanguageGate } from "@/components/game/LanguagePicker";
 
 const NAV = [
-  { to: "/", label: "Home", icon: Home, bg: "linear-gradient(180deg,#7dd3fc,#0284c7)" },
-  { to: "/cards", label: "Cards", icon: Layers, bg: "linear-gradient(180deg,#f9a8d4,#db2777)" },
-  { to: "/friends", label: "Team", icon: Users, bg: "linear-gradient(180deg,#c4b5fd,#7c3aed)" },
-  { to: "/shop", label: "Shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#fcd34d,#d97706)" },
+  { to: "/", label: "home", icon: Home, bg: "linear-gradient(180deg,#7dd3fc,#0284c7)" },
+  { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#f9a8d4,#db2777)" },
+  { to: "/friends", label: "team", icon: Users, bg: "linear-gradient(180deg,#c4b5fd,#7c3aed)" },
+  { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#fcd34d,#d97706)" },
 ];
 
 export function AppShell({ children }) {
   const { profile } = useProfile();
+  const lang = useLang();
+  useEffect(() => { applyDir(getLang() || "en"); }, [lang]);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const ownedCards = Object.keys(profile?.cards || {}).length;
   const wheelReady = (() => {
@@ -39,6 +43,7 @@ export function AppShell({ children }) {
 
   return (
     <div className="relative min-h-screen">
+      <LanguageGate />
       {!online && (
         <div role="alert" className="sticky top-0 z-40 bg-rose-600 px-3 py-2 text-center text-sm font-black text-white">
           📴 You're offline — guest play still works, tournaments need internet.
@@ -86,7 +91,7 @@ export function AppShell({ children }) {
             <Link to="/deletion" className="hover:text-amber-300">Delete account</Link>
             <Link to="/contact" className="hover:text-amber-300">Contact</Link>
           </div>
-          <p>IMPOSSIBLE 10 · v10.0 · skillbox@muse.ai</p>
+          <p>IMPOSSIBLE 10 · v10.1 · skillbox@muse.ai</p>
         </footer>
       </main>
       <CookieConsent />
@@ -123,7 +128,7 @@ function NavItem({ item, active, badge }) {
         {badge != null && <span className="badge-dot">{badge}</span>}
       </span>
       <span className={cn("font-heading text-xs font-extrabold text-white text-outline-sm", active && "text-amber-300")}>
-        {item.label}
+        {t(lang, item.label)}
       </span>
     </Link>
   );

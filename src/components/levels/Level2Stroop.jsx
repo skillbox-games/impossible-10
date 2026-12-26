@@ -67,7 +67,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
           <span
             key={i}
             className={cn(
-              "h-2 w-8 rounded-full transition-colors",
+              "h-3.5 w-10 rounded-full border border-white/60 transition-colors",
               i < streak ? "bg-emerald-400" : "bg-white/15",
             )}
           />
@@ -76,13 +76,13 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
 
       <div
         className={cn(
-          "my-8 flex h-32 items-center justify-center rounded-2xl border transition-colors",
+          "my-6 flex h-40 items-center justify-center rounded-3xl border-4 border-white bg-indigo-950/80 shadow-[0_8px_0_rgba(30,27,75,.5)] transition-colors",
           wrongFlash ? "border-rose-500/70 bg-rose-500/10" : "border-white/10 bg-white/[0.03]",
         )}
       >
         <span
-          className="font-heading text-5xl uppercase tracking-tight neon-text-soft"
-          style={{ color: q.ink.hex }}
+          className="font-heading text-7xl font-black uppercase tracking-tight sm:text-8xl"
+          style={{ color: q.ink.hex, WebkitTextStroke: "3px rgba(255,255,255,.9)", textShadow: "0 5px 0 rgba(0,0,0,.45)" }}
         >
           {q.word.name}
         </span>
@@ -93,8 +93,8 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
           <button
             key={c.name}
             onClick={() => pick(c)}
-            className="font-heading h-16 rounded-xl border-2 bg-white/[0.04] text-sm transition-all active:scale-95"
-            style={{ borderColor: c.hex, color: c.hex }}
+            className="font-heading h-20 rounded-2xl border-4 border-white text-2xl font-black uppercase tracking-wide shadow-[0_6px_0_rgba(30,27,75,.55)] transition-all active:translate-y-1 active:scale-95"
+            style={{ background: c.hex, color: c.name === "YELLOW" || c.name === "GREEN" ? "#1e1b4b" : "#ffffff", textShadow: "0 2px 0 rgba(0,0,0,.35)" }}
           >
             {c.name}
           </button>
