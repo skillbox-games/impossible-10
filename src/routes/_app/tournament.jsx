@@ -14,6 +14,7 @@ import {
 } from "@/lib/tournaments";
 import { loadSocial, saveSocial } from "@/lib/social";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/tournament")({
   head: () => ({ meta: [{ title: "Tournaments — IMPOSSIBLE 10" }] }),
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_app/tournament")({
 const WAIT_MS = 10 * 60 * 1000; // bots fill empty slots after this wait
 
 function TournamentPage() {
+  const lang = useLang();
   const { profile, spend, addCurrency, setPref } = useProfile();
   const navigate = useNavigate();
   const defs = useMemo(() => tournamentDefs(), []);
@@ -126,7 +128,7 @@ function TournamentPage() {
       <header className="arena-banner relative overflow-hidden px-4 pb-5 pt-6 text-center">
         <div className="rays pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 opacity-70" />
         <div className="animate-bounce-soft relative text-6xl drop-shadow-[0_8px_10px_rgba(0,0,0,.45)]">🏆</div>
-        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">TOURNAMENTS</h1>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">🏆 {t(lang, "tournament")}</h1>
         <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
           8 players · knockout bracket · winner takes the cup
         </p>

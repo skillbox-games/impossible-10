@@ -19,6 +19,7 @@ import {
 } from "@/lib/economy";
 import { discountedPrice, isDiscountActive } from "@/lib/discount";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/shop")({
   head: () => ({ meta: [{ title: "Shop — IMPOSSIBLE 10" }] }),
@@ -33,6 +34,7 @@ const TABS = [
 ];
 
 function ShopPage() {
+  const lang = useLang();
   const { profile, buyItem, equip, spend, addCurrency, addItem, grantCosmetic } = useProfile();
   const [tab, setTab] = useState("power");
   const [busy, setBusy] = useState(false);
@@ -95,7 +97,7 @@ function ShopPage() {
     <div>
       <header className="arena-banner px-4 py-5 text-center">
         <div className="animate-bounce-soft relative text-5xl">🛍️</div>
-        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">SHOP</h1>
+        <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">🛒 {t(lang, "shop")}</h1>
         <p className="relative mt-1 text-sm font-bold text-white/90 text-outline-sm">
           Coins and gems only. No real money, no cards.
         </p>
