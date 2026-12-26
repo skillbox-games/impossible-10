@@ -56,7 +56,7 @@ function RegisterPage() {
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-white placeholder:text-white/25 focus:border-emerald-400/60 focus:outline-none";
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-10">
-      <h1 className="font-heading text-3xl text-white">{step === "sent" ? "Check your email" : "Join the tournament"}</h1>
+      <div className="arena-banner px-4 py-5 text-center"><div className="animate-bounce-soft relative text-5xl">🏆</div><h1 className="font-heading text-outline relative mt-1 text-3xl font-extrabold text-white">{step === "sent" ? "Check your email" : "Join the tournament"}</h1></div>
       <p className="mt-2 text-sm text-white/60">
         {step === "sent"
           ? <>Check your email and <b className="text-white">tap the sign-in link</b> we sent to <b className="text-emerald-300">{email}</b>. It brings you back here logged in, progress restored.</>
@@ -64,7 +64,7 @@ function RegisterPage() {
       </p>
       {step === "form" && (
         <ul className="mt-4 space-y-2 text-sm text-white/80">
-          <li className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-300" /> Weekly tournament — top 3 win in-game prizes</li>
+          <li className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-300" /> Knockout tournaments + 1v1 vs real players — win coins, gems & trophies</li>
           <li className="flex items-center gap-2"><Percent className="h-4 w-4 text-emerald-300" /> <span><b className="text-emerald-300">10% OFF the whole shop for 48 hours</b></span></li>
           <li className="flex items-center gap-2"><Bell className="h-4 w-4 text-cyan-300" /> Progress saved in the cloud, restored on any device</li>
         </ul>
@@ -85,7 +85,7 @@ function RegisterPage() {
             <span className="text-[13px] leading-snug text-white/60">Email me about updates, new traps and tournaments. Unsubscribe anytime.</span>
           </label>
           {error && <p className="text-sm text-rose-400">{error}</p>}
-          <button disabled={busy} className="font-heading h-14 w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-all active:scale-95 disabled:opacity-60">
+          <button disabled={busy} className="btn-3d btn-green h-14 w-full text-lg">
             {busy ? "SENDING LINK…" : "REGISTER FREE — EMAIL MY LINK"}
           </button>
           <p className="text-center text-sm leading-relaxed text-white/40">
