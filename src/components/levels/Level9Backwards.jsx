@@ -7,6 +7,11 @@ import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 
 // v14: 5 words, each typed REVERSED (end→start), 20s total. One mistake = death.
+// No answer reveal: typing gets NO per-letter feedback (no oracle to probe
+// letter by letter), the fail text names only the word already on screen,
+// and the reversed answer is never put into a message, placeholder, title
+// or aria-label. The paid hint shows only the first letter (= the shown
+// word's last letter). Guarded by audit §26.
 export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
   const lang = useLang();
   const TOTAL = Math.max(13000, 20000 - (map - 1) * 700);
@@ -25,14 +30,14 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
     doneRef.current = true;
     onDone(pass, performance.now() - startRef.current, why);
   };
-  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l9FailTime").replace("{word}", word).replace("{rev}", reversed)), true, 0, boost);
+  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l9FailTime").replace("{word}", word)), true, 0, boost);
   const submit = () => {
     if (doneRef.current) return;
     if (!value.trim()) return;
     const clean = value.trim().toUpperCase().replace(/\s+/g, "");
     if (clean !== reversed) {
       setWrong(true);
-      return finish(false, t3(lang, "l9FailWrong").replace("{word}", word).replace("{rev}", reversed));
+      return finish(false, t3(lang, "l9FailWrong").replace("{word}", word));
     }
     if (idx + 1 >= words.length) return finish(true);
     setIdx(idx + 1);
@@ -58,7 +63,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
       <input dir="ltr" value={value} autoFocus
         onChange={(e) => setValue(e.target.value.toUpperCase())}
         onKeyDown={(e) => e.key === "Enter" && submit()}
-        autoComplete="off" autoCapitalize="characters" spellCheck={false}
+        autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
         placeholder={t3(lang, "reversedPlaceholder")}
         className={cn("h-[clamp(3.25rem,9dvh,4rem)] w-full rounded-xl border bg-white/[0.05] px-4 text-center font-mono text-2xl tracking-[0.15em] text-white placeholder:text-white/80 focus:outline-none focus:ring-2",
           wrong ? "border-rose-500 focus:ring-rose-500/30" : "border-white/15 focus:border-emerald-400/60 focus:ring-emerald-400/25")} />

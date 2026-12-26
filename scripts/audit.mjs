@@ -220,7 +220,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
 {
   const pure = ["a11y", "bots", "cards", "discount", "economy", "gameData", "gameLogic",
     "i18n", "i18n2", "i18n3", "i18n4", "maps", "profileApi", "registrationEmail",
-    "share", "tournaments", "utils", "version", "week", "firstRun"];
+    "secretNumber", "share", "tournaments", "utils", "version", "week", "firstRun"];
   let bad = [];
   for (const name of pure) {
     try { await import(`../src/lib/${name}.js`); } catch (e) { bad.push(`${name}: ${e.message}`); }
@@ -881,6 +881,74 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && JSON.stringify(visitPayloads(null, null)) === "[{}]"
     && JSON.stringify(visitPayloads("ISR", "nope")) === "[{}]",
     "full -> country -> visitor -> plain; malformed fields dropped");
+}
+
+// 26. Level 8 Secret Number + Level 9 no-reveal: the old Higher/Lower
+// auto-filled the middle guess (mashing GUESS always won) and its fail
+// text printed the secret. Now: 3 rounds x 5 shuffled options, exactly
+// 2 clues, neither clue alone identifies the secret (2-4 matches), both
+// together match exactly one, one wrong tap = death, fail text never
+// names the secret, paid hint eliminates one decoy only. Level 9 typing
+// must stay oracle-free: no {rev} anywhere, no per-letter feedback.
+{
+  const { makeSecretRounds, SECRET_ROUNDS, SECRET_OPTIONS } =
+    await import("../src/lib/secretNumber.js");
+  const { t3 } = await import("../src/lib/i18n3.js");
+  const { LEVEL_META } = await import("../src/lib/gameData.js");
+  let roundsOk = true;
+  const positions = [0, 0, 0, 0, 0];
+  const clueKeys = new Set();
+  for (let map = 1; map <= 10; map++) {
+    for (let seed = 0; seed < 200; seed++) {
+      const rounds = makeSecretRounds(makeRng(`audit-l8-${map}-${seed}`), map);
+      if (rounds.length !== SECRET_ROUNDS) roundsOk = false;
+      for (const r of rounds) {
+        clueKeys.add(r.clues[0].key); clueKeys.add(r.clues[1].key);
+        const unique = new Set(r.options).size === SECRET_OPTIONS;
+        const m1 = r.options.filter(r.clues[0].test).length;
+        const m2 = r.options.filter(r.clues[1].test).length;
+        const both = r.options.filter((n) => r.clues[0].test(n) && r.clues[1].test(n));
+        if (!unique || r.clues.length !== 2 || r.clues[0].fam === r.clues[1].fam
+          || m1 < 2 || m1 > 4 || m2 < 2 || m2 > 4
+          || both.length !== 1 || both[0] !== r.secret
+          || !r.options.includes(r.secret)) roundsOk = false;
+        positions[r.options.indexOf(r.secret)]++;
+      }
+    }
+  }
+  const totalRounds = 10 * 200 * SECRET_ROUNDS;
+  const posOk = positions.every((c) => c / totalRounds > 0.15 && c / totalRounds < 0.25);
+  check("L8: 3x5 shuffled, 2 clues, unique solution, no single-clue tell",
+    roundsOk && posOk && SECRET_ROUNDS === 3 && SECRET_OPTIONS === 5,
+    `6000 rounds simulated, secret position ${positions.map((c) => Math.round(100 * c / totalRounds) + "%").join("/")}`);
+  check("L8: clue keys translated x10, hint enabled in meta",
+    [...clueKeys].every((k) => langs.every((l) => t3(l, k).length > 2 && t3(l, k) !== k))
+    && LEVEL_META[7].hint === true && LEVEL_META[7].name === "Secret Number",
+    [...clueKeys].join(","));
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const l8 = readSrc("components/levels/Level8SecretNumber.jsx");
+  const i18n3 = readSrc("lib/i18n3.js");
+  const failStrings = [...i18n3.matchAll(/"l8Fail(?:Wrong|Time)":\s*"((?:[^"\\]|\\.)*)"/g)]
+    .map((m) => m[1]);
+  check("L8: wrong=death, fail never reveals, no guess-mashing surface",
+    l8.includes('finish(false, t3(lang, "l8FailWrong"))')
+    && l8.includes('finish(false, t3(lang, "l8FailTime"))')
+    && l8.includes("lockRef") && l8.includes("data-kbd")
+    && !/type="range"|type="number"|setValue|secretHigher|heatClose/.test(l8)
+    && failStrings.length === 20
+    && failStrings.every((s) => !s.includes("{n}") && !s.includes("{secret}"))
+    && !i18n3.includes('"l8Fail":') && !i18n3.includes('"secretHigher"'),
+    `fail strings x${failStrings.length} carry no secret placeholder`);
+  const l9 = readSrc("components/levels/Level9Backwards.jsx");
+  const l9FailStrings = [...i18n3.matchAll(/"l9Fail(?:Wrong|Time)":\s*"((?:[^"\\]|\\.)*)"/g)]
+    .map((m) => m[1]);
+  check("L9: typing reveals nothing (no {rev}, no letter oracle)",
+    !l9.includes("{rev}") && l9FailStrings.length === 20
+    && l9FailStrings.every((s) => !s.includes("{rev}"))
+    && l9.includes('autoComplete="off"') && l9.includes('autoCorrect="off"')
+    && l9.includes("spellCheck={false}")
+    && !/reversed\[i\]|startsWith\(clean|includes\(clean/.test(l9),
+    "fail names only the shown word; hint = first letter only");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

@@ -22,7 +22,7 @@ import { loadSocial, saveSocial, markChallengePlayed } from "@/lib/social";
 import { submitTourneyScore, settleChallenge } from "@/lib/tournaments";
 import Level6GreenLight from "@/components/levels/Level6GreenLight";
 import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
-import Level8HigherLower from "@/components/levels/Level8HigherLower";
+import Level8SecretNumber from "@/components/levels/Level8SecretNumber";
 import Level9Backwards from "@/components/levels/Level9Backwards";
 import Level10Boss from "@/components/levels/Level10Boss";
 import { BEST_KEY, FAIL_ROASTS, LEVEL_META } from "@/lib/gameData";
@@ -43,7 +43,7 @@ const LEVEL_COMPONENTS = [
   Level5StarCatch,
   Level6GreenLight,
   Level7OddEmoji,
-  Level8HigherLower,
+  Level8SecretNumber,
   Level9Backwards,
   Level10Boss,
 ];
