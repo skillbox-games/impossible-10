@@ -10,6 +10,8 @@ Only 1% beat Level 10.
 - Guest play is unlimited and free forever. Registering (magic email link,
   no password) saves progress on any device, unlocks real-player modes
   and grants 10% off the shop for 48 hours.
+- Level 10 is a five-phase boss (timing, reverse memory, green/red reflex,
+  reverse word/number, Overdrive sprint) — one mistake ends it.
 - 10 languages (en/he/ar/ru/es/pt/fr/de/hi/tr), RTL for Hebrew/Arabic.
 - Prizes are virtual coins/gems/trophies only — no real money, ever.
   Premium packs and rewarded ads are labelled "coming soon" / in-app
@@ -23,7 +25,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 36 static checks: version sync, odds vs rolls,
+npm run audit   # 37 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks
 npm run lint
 npm run build   # -> dist/, pushed to the gh-pages branch

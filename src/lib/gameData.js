@@ -10,7 +10,7 @@ export const LEVEL_META = [
   { n: 7, name: "Odd Emoji", tag: "Find the imposter", icon: "👀", timed: true, hint: false },
   { n: 8, name: "Higher or Lower", tag: "1-110 · higher / lower", icon: "📈", timed: true, hint: false },
   { n: 9, name: "Backwards", tag: "Spell it in reverse", icon: "🔁", timed: true, hint: true },
-  { n: 10, name: "FINAL BOSS", tag: "28 correct · 3 phases · decoys", icon: "💀", timed: true, hint: false },
+  { n: 10, name: "FINAL BOSS", tag: "5 phases · timing · memory · reflex · reverse", icon: "💀", timed: true, hint: false },
 ];
 
 export const FAIL_ROASTS = [

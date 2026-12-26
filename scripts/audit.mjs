@@ -425,5 +425,44 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     + btnTops.map(([n, r]) => `${n}=${r.toFixed(2)}`).join(" "));
 }
 
+// 19. Level 10 boss redesign (v22.5): five multi-skill phases, never a
+// second Stroop round. Guards against the old colour-word/decoy boss
+// creeping back into code, descriptions, tags or the intro, and pins the
+// difficulty floors so no map makes a phase unwinnable.
+{
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const boss = readSrc("components/levels/Level10Boss.jsx");
+  const intro = readSrc("components/game/LevelIntro.jsx");
+  const data = readSrc("lib/gameData.js");
+  const i18n = readSrc("lib/i18n.js");
+  const i18n2 = readSrc("lib/i18n2.js");
+  const i18n3 = readSrc("lib/i18n3.js");
+  const { levelHow } = await import("../src/lib/i18n.js");
+  const { t2 } = await import("../src/lib/i18n2.js");
+  const { t3 } = await import("../src/lib/i18n3.js");
+  const phases = ["TIMING_HITS = 3", "memory-watch", "memory-input",
+    "REACTION_GREENS = 5", "REVERSE_ROUNDS = 4", "OVERDRIVE_ROUNDS = 8",
+    "bossFailTiming", "bossFailMemory", "bossFailReaction",
+    "bossFailReverse", "bossFailOverdrive"]
+    .every((x) => boss.includes(x));
+  const noStroop = !/STROOP_COLORS|bossInk|bossWord|decoy|l10FailDecoy/.test(boss)
+    && !/bossInk|bossWord|"decoy\d"|l10FailDecoy/.test(i18n3)
+    && !data.includes("decoys") && !i18n2.includes("28 ✓");
+  const floors = boss.includes("clampMin([680, 620, 560, 500, 450][g] - m * 18, 360)")
+    && boss.includes("clampMin(1900 - s.step * 135 - m * 35, 800)")
+    && boss.includes("clampMin([15, 12, 9.5][i] - m * 0.35, 6.5)");
+  const keyboard = boss.includes("data-kbd") && boss.includes("data-kbd-primary");
+  const introOk = intro.includes("boss ? 8 : 5")
+    && intro.includes("bossStep${p}") && intro.includes("bossOneMistake");
+  const descOk = data.includes("5 phases · timing · memory · reflex · reverse")
+    && langs.every((l) => levelHow(l, 10).includes("5")
+      && t2(l, "lvl10Tag").includes("5")
+      && [1, 2, 3, 4, 5].every((p) => t3(l, `bossStep${p}`).length > 3)
+      && t3(l, "bossOneMistake").length > 3);
+  check("boss: 5 phases, no Stroop, intro+tags x10",
+    phases && noStroop && floors && keyboard && introOk && descOk && !i18n.includes("decoy buttons"),
+    `phases=${phases} noStroop=${noStroop} floors=${floors} kbd=${keyboard} intro=${introOk} desc=${descOk}`);
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
