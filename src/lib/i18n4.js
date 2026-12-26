@@ -76,6 +76,7 @@ const D = {
     pause_btn: "Pause", paused_title: "⏸ PAUSED", resume_btn: "▶ RESUME",
     pause_hint: "Timers are frozen. Press Esc or P to resume.",
     play_guestFallback: "Couldn't save your profile — playing as a guest this run.", update_ready: "🔄 New version ready — tap to update",
+    bot_bonusCapped: "Bot bonus cap reached today — back tomorrow!",
   },
   he: {
     dc_share: "📤 שתף תוצאה", dc_shareTitle: "🔥 האתגר היומי של TRAP TOWN 10 · {date}",
@@ -152,6 +153,7 @@ const D = {
     pause_btn: "השהיה", paused_title: "⏸ מושהה", resume_btn: "▶ המשך",
     pause_hint: "הטיימרים קפואים. לחץ Esc או P להמשך.",
     play_guestFallback: "לא הצלחנו לשמור את הפרופיל — משחקים כאורח בסיבוב הזה.", update_ready: "🔄 גרסה חדשה מוכנה — לחץ לעדכון",
+    bot_bonusCapped: "הגעת למכסת בונוס הבוטים היום — חזור מחר!",
   },
   ar: {
     dc_share: "📤 شارك النتيجة", dc_shareTitle: "🔥 تحدي TRAP TOWN 10 اليومي · {date}",
@@ -228,6 +230,7 @@ const D = {
     pause_btn: "إيقاف مؤقت", paused_title: "⏸ متوقف مؤقتًا", resume_btn: "▶ استئناف",
     pause_hint: "المؤقّتات مجمّدة. اضغط Esc أو P للاستئناف.",
     play_guestFallback: "تعذّر حفظ ملفك — تلعب كضيف في هذه الجولة.", update_ready: "🔄 إصدار جديد جاهز — اضغط للتحديث",
+    bot_bonusCapped: "وصلت إلى حد مكافأة الروبوتات اليوم — عد غدًا!",
   },
   ru: {
     dc_share: "📤 ПОДЕЛИТЬСЯ", dc_shareTitle: "🔥 Ежедневный вызов TRAP TOWN 10 · {date}",
@@ -304,6 +307,7 @@ const D = {
     pause_btn: "Пауза", paused_title: "⏸ ПАУЗА", resume_btn: "▶ ПРОДОЛЖИТЬ",
     pause_hint: "Таймеры заморожены. Нажми Esc или P, чтобы продолжить.",
     play_guestFallback: "Не удалось сохранить профиль — играешь как гость.", update_ready: "🔄 Новая версия готова — нажми, чтобы обновить",
+    bot_bonusCapped: "Дневной лимит бонуса за ботов достигнут — приходи завтра!",
   },
   es: {
     dc_share: "📤 COMPARTIR", dc_shareTitle: "🔥 Reto diario de TRAP TOWN 10 · {date}",
@@ -380,6 +384,7 @@ const D = {
     pause_btn: "Pausa", paused_title: "⏸ PAUSA", resume_btn: "▶ SEGUIR",
     pause_hint: "Los temporizadores están congelados. Pulsa Esc o P para seguir.",
     play_guestFallback: "No se pudo guardar tu perfil: juegas como invitado.", update_ready: "🔄 Nueva versión lista: toca para actualizar",
+    bot_bonusCapped: "Límite diario de bono de bots alcanzado: ¡vuelve mañana!",
   },
   pt: {
     dc_share: "📤 COMPARTILHAR", dc_shareTitle: "🔥 Desafio diário do TRAP TOWN 10 · {date}",
@@ -456,6 +461,7 @@ const D = {
     pause_btn: "Pausar", paused_title: "⏸ PAUSADO", resume_btn: "▶ CONTINUAR",
     pause_hint: "Os temporizadores estão congelados. Pressione Esc ou P para continuar.",
     play_guestFallback: "Não foi possível salvar seu perfil — jogando como convidado.", update_ready: "🔄 Nova versão pronta — toque para atualizar",
+    bot_bonusCapped: "Limite diário de bônus de bots atingido — volte amanhã!",
   },
   fr: {
     dc_share: "📤 PARTAGER", dc_shareTitle: "🔥 Défi du jour TRAP TOWN 10 · {date}",
@@ -532,6 +538,7 @@ const D = {
     pause_btn: "Pause", paused_title: "⏸ PAUSE", resume_btn: "▶ REPRENDRE",
     pause_hint: "Les minuteurs sont gelés. Appuie sur Échap ou P pour reprendre.",
     play_guestFallback: "Impossible d'enregistrer ton profil — tu joues en invité.", update_ready: "🔄 Nouvelle version prête — touche pour mettre à jour",
+    bot_bonusCapped: "Plafond quotidien du bonus bot atteint — reviens demain !",
   },
   de: {
     dc_share: "📤 TEILEN", dc_shareTitle: "🔥 TRAP TOWN 10 Tages-Challenge · {date}",
@@ -608,6 +615,7 @@ const D = {
     pause_btn: "Pause", paused_title: "⏸ PAUSIERT", resume_btn: "▶ WEITER",
     pause_hint: "Timer sind eingefroren. Drücke Esc oder P, um weiterzuspielen.",
     play_guestFallback: "Profil konnte nicht gespeichert werden — du spielst als Gast.", update_ready: "🔄 Neue Version bereit — tippen zum Aktualisieren",
+    bot_bonusCapped: "Tägliches Bot-Bonus-Limit erreicht — komm morgen wieder!",
   },
   hi: {
     dc_share: "📤 रिज़ल्ट शेयर करो", dc_shareTitle: "🔥 TRAP TOWN 10 रोज़ की चुनौती · {date}",
@@ -684,6 +692,7 @@ const D = {
     pause_btn: "रोकें", paused_title: "⏸ रुका हुआ", resume_btn: "▶ फिर शुरू करें",
     pause_hint: "टाइमर जमे हुए हैं। फिर शुरू करने के लिए Esc या P दबाएँ।",
     play_guestFallback: "प्रोफ़ाइल सहेज नहीं सका — इस रन में अतिथि के रूप में खेल रहे हैं।", update_ready: "🔄 नया संस्करण तैयार है — अपडेट के लिए टैप करें",
+    bot_bonusCapped: "आज का बॉट बोनस कैप पूरा — कल फिर आओ!",
   },
   tr: {
     dc_share: "📤 SONUCU PAYLAŞ", dc_shareTitle: "🔥 TRAP TOWN 10 Günlük Meydan Okuma · {date}",
@@ -760,6 +769,7 @@ const D = {
     pause_btn: "Duraklat", paused_title: "⏸ DURAKLATILDI", resume_btn: "▶ DEVAM ET",
     pause_hint: "Süreler dondu. Devam etmek için Esc veya P'ye bas.",
     play_guestFallback: "Profilin kaydedilemedi — bu oyunda misafir olarak oynuyorsun.", update_ready: "🔄 Yeni sürüm hazır — güncellemek için dokun",
+    bot_bonusCapped: "Günlük bot bonusu sınırına ulaştın — yarın tekrar gel!",
   },
 };
 

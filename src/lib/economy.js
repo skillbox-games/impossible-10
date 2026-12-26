@@ -1,10 +1,19 @@
 // Economy: prices, rewards, missions, achievements, shop catalogue.
 
-export const LEVEL_COINS = (level, map = 1) => 4 + level * 2 + (map - 1) * 3;
-export const RUN_BONUS = (level, map = 1) => (level >= 10 ? 120 + map * 40 : level * 4);
-export const SKIP_PRICE = (level, map = 1) => 500 + level * 300 + (map - 1) * 400;
+// Economy tuning core: earnings roughly double the old curve so a
+// normal run visibly progresses toward shop prices, while sinks are
+// repriced to match (power-ups 250-1200, chest 600, packs 400/1000).
+export const LEVEL_COINS = (level, map = 1) => 8 + level * 4 + (map - 1) * 4;
+export const RUN_BONUS = (level, map = 1) => (level >= 10 ? 200 + map * 30 : level * 8);
+export const SKIP_PRICE = (level) => 200 + level * 100;
 export const MAX_SKIPS = 2;
-export const CHEST_PRICE = 1200;
+export const CHEST_PRICE = 600;
+export const BOT_BONUS = 60;
+export const BOT_BONUS_DAILY_CAP = 3;
+export const BOSS_GEMS_FIRST = 4;
+export const BOSS_GEMS_REPEAT = 1;
+// Card/group coin multipliers stack additively but never past 3x total.
+export const MAX_COIN_MULT = 3;
 
 export const CHEST_ODDS = [
   { label: "Coins", chance: 60, color: "text-amber-300" },
@@ -90,12 +99,12 @@ export function comebackBonus(gap, prevStreak) {
 }
 
 export const POWER_UPS = [
-  { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 1800, currency: "coins", icon: "⏭", rarity: "rare" },
-  { id: "extra_life", kind: "powerup", field: "extra_lives", name: "Extra Life", desc: "Revive once when your lives run out.", price: 7000, currency: "coins", icon: "❤️", rarity: "rare" },
-  { id: "plus5s", kind: "powerup", field: "plus5s", name: "+5 Seconds", desc: "Adds 5 seconds to any timed level.", price: 5000, currency: "coins", icon: "⏱", rarity: "common" },
-  { id: "shield", kind: "powerup", field: "shields", name: "Shield", desc: "Absorbs one failed level automatically.", price: 1400, currency: "coins", icon: "🛡", rarity: "rare" },
-  { id: "hint", kind: "powerup", field: "hints", name: "Hint", desc: "Clue on memory, shape and backwards levels.", price: 700, currency: "coins", icon: "💡", rarity: "common" },
-  { id: "streak_freeze", kind: "powerup", field: "streak_freezes", name: "Streak Freeze", desc: "Protects your daily streak for one missed day.", price: 1400, currency: "coins", icon: "🧊", rarity: "rare" },
+  { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 600, currency: "coins", icon: "⏭", rarity: "rare" },
+  { id: "extra_life", kind: "powerup", field: "extra_lives", name: "Extra Life", desc: "Revive once when your lives run out.", price: 1200, currency: "coins", icon: "❤️", rarity: "rare" },
+  { id: "plus5s", kind: "powerup", field: "plus5s", name: "+5 Seconds", desc: "Adds 5 seconds to any timed level.", price: 1000, currency: "coins", icon: "⏱", rarity: "common" },
+  { id: "shield", kind: "powerup", field: "shields", name: "Shield", desc: "Absorbs one failed level automatically.", price: 500, currency: "coins", icon: "🛡", rarity: "rare" },
+  { id: "hint", kind: "powerup", field: "hints", name: "Hint", desc: "Clue on memory, shape and backwards levels.", price: 250, currency: "coins", icon: "💡", rarity: "common" },
+  { id: "streak_freeze", kind: "powerup", field: "streak_freezes", name: "Streak Freeze", desc: "Protects your daily streak for one missed day.", price: 400, currency: "coins", icon: "🧊", rarity: "rare" },
 ];
 
 export const SKINS = [
@@ -121,7 +130,7 @@ export const MAX_HEART_UPGRADES = [
     kind: "upgrade",
     name: "Max Hearts 4",
     desc: "Start every run with 4 hearts instead of 3.",
-    price: 60,
+    price: 40,
     currency: "gems",
     rarity: "epic",
     from: 3,
@@ -133,7 +142,7 @@ export const MAX_HEART_UPGRADES = [
     kind: "upgrade",
     name: "Max Hearts 5",
     desc: "The ceiling: 5 hearts per run. Needs Max Hearts 4 first.",
-    price: 700,
+    price: 150,
     currency: "gems",
     rarity: "legendary",
     from: 4,
@@ -237,12 +246,12 @@ export function syncAchievements(profile) {
 
 export function rollChest(random = Math.random) {
   const r = random();
-  if (r < 0.6) return { type: "coins", amount: 60 + Math.floor(random() * 140) };
+  if (r < 0.6) return { type: "coins", amount: 200 + Math.floor(random() * 300) };
   if (r < 0.85) {
     const item = POWER_UPS[Math.floor(random() * POWER_UPS.length)];
     return { type: "powerup", id: item.id, name: item.name, icon: item.icon };
   }
-  if (r < 0.93) return { type: "gems", amount: 2 + Math.floor(random() * 4) };
+  if (r < 0.93) return { type: "gems", amount: 4 + Math.floor(random() * 5) };
   if (r < 0.985) {
     const rare = ["synthwave", "toxic", "frame_neon"][Math.floor(random() * 3)];
     return { type: "cosmetic", id: rare, name: SHOP_INDEX[rare].name, icon: "🎨" };

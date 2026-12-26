@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 101 static checks: version sync, odds vs rolls,
+npm run audit   # 105 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,16 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v38 — 2026-12-26
+- Economy tuning: level coins 8+4L (+4/map), run bonus 8L / win
+  200+30·map; power-ups repriced 250–1200, direct skip 200+100L,
+  chest 600 (coins 200–499, gems 4–8), packs 400/1000 coins and
+  25 gems, max-hearts upgrades 40/150 gems, invite tiers sum to
+  exactly 8,000. Bot bonus 60 coins capped at 3 paid wins/day
+  (toast says when capped, in all 10 languages); boss gems 4 first
+  win / 1 repeat; combined card+group coin multiplier capped at 3×.
+  Audit: 105 checks.
 
 ### v37 — 2026-12-26
 - Pause: ⏸ button + Esc/P + auto-pause when the tab hides. `paused` is a

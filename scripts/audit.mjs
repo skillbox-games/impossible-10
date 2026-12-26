@@ -1227,5 +1227,53 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "SCRIPT/LINK /assets/ reload-once; watchdog in index.html; guards cleared after boot; focus check skips mid-run");
 }
 
+// Economy tuning core: earnings, sinks, caps and tier sums stay at the
+// tuned values (a stray price edit must fail here, not ship silently).
+{
+  const { LEVEL_COINS, RUN_BONUS, SKIP_PRICE, CHEST_PRICE, BOT_BONUS_DAILY_CAP,
+    BOSS_GEMS_FIRST, BOSS_GEMS_REPEAT, MAX_COIN_MULT } = await import("../src/lib/economy.js");
+  const price = (id) => POWER_UPS.find((x) => x.id === id)?.price;
+  const pack = (id) => PACKS.find((x) => x.id === id);
+  const heart = (id) => MAX_HEART_UPGRADES.find((x) => x.id === id)?.price;
+  check("economy: level coins 8+4L, run bonus 8L / win 200+30map",
+    LEVEL_COINS(1, 1) === 12 && LEVEL_COINS(10, 1) === 48 && LEVEL_COINS(1, 10) === 48
+    && RUN_BONUS(5, 1) === 40 && RUN_BONUS(10, 1) === 230 && RUN_BONUS(10, 10) === 500,
+    `L1=${LEVEL_COINS(1, 1)} L10=${LEVEL_COINS(10, 1)} bonus5=${RUN_BONUS(5, 1)} win1=${RUN_BONUS(10, 1)} win10=${RUN_BONUS(10, 10)}`);
+  check("economy: power-up + skip + chest + pack + heart prices",
+    price("hint") === 250 && price("shield") === 500 && price("streak_freeze") === 400
+    && price("skip_token") === 600 && price("plus5s") === 1000 && price("extra_life") === 1200
+    && SKIP_PRICE(1) === 300 && SKIP_PRICE(9) === 1100
+    && CHEST_PRICE === 600
+    && pack("pack_basic").price === 400 && pack("pack_pro").price === 1000
+    && pack("pack_mythic").price === 25 && pack("pack_mythic").currency === "gems"
+    && heart("max_hearts_4") === 40 && heart("max_hearts_5") === 150,
+    "hint250 shield500 freeze400 skip600 +5s1000 life1200; direct skip 200+100L; chest600; packs 400/1000/25g; hearts 40/150g");
+  // Chest returns: coin roll 200-499, gem roll 4-8 (odds unchanged).
+  let seed3 = 7;
+  const rand3 = () => { seed3 = (seed3 * 1103515245 + 12345) % 2147483648; return seed3 / 2147483648; };
+  let coinMin = Infinity, coinMax = 0, gemMin = Infinity, gemMax = 0;
+  for (let i = 0; i < 20000; i++) {
+    const r = rollChest(rand3);
+    if (r.type === "coins") { coinMin = Math.min(coinMin, r.amount); coinMax = Math.max(coinMax, r.amount); }
+    if (r.type === "gems") { gemMin = Math.min(gemMin, r.amount); gemMax = Math.max(gemMax, r.amount); }
+  }
+  check("economy: chest returns + invite sum + caps",
+    coinMin >= 200 && coinMax <= 499 && gemMin >= 4 && gemMax <= 8
+    && INVITE_TIERS.reduce((a, b) => a + b, 0) === 8000
+    && BOT_BONUS_DAILY_CAP === 3 && BOSS_GEMS_FIRST === 4 && BOSS_GEMS_REPEAT === 1
+    && MAX_COIN_MULT === 3,
+    `chest coins ${coinMin}-${coinMax} gems ${gemMin}-${gemMax}; invites sum 8000; bot cap 3/day; boss gems 4/1; mult cap 3x`);
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const ctx = readSrc("lib/ProfileContext.jsx");
+  const engine = readSrc("components/game/GameEngine.jsx");
+  const cards = readSrc("lib/cards.js");
+  check("economy: bot cap + boss gems + mult cap wired",
+    ctx.includes("botBonusToday < BOT_BONUS_DAILY_CAP")
+    && ctx.includes("BOSS_GEMS_FIRST") && ctx.includes("BOSS_GEMS_REPEAT")
+    && engine.includes("Math.min(MAX_COIN_MULT")
+    && cards.includes("fx.coinMult = Math.min(3, fx.coinMult)"),
+    "recordRun caps bot coins/day, first/repeat boss gems, combined mult capped in engine+cards");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

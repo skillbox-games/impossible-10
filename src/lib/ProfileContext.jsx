@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey, validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
-import { DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
+import { BOT_BONUS, BOT_BONUS_DAILY_CAP, BOSS_GEMS_FIRST, BOSS_GEMS_REPEAT, DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
   createProfile,
@@ -560,9 +560,15 @@ export function ProfileProvider({ children }) {
       // bonus / bot bonus / daily bonus, so the resumed segment only earns
       // its own level coins (no double-dip).
       const alreadyRewarded = Boolean(run.alreadyRewarded);
+      // Bot bonus pays at most BOT_BONUS_DAILY_CAP times per day, so
+      // farming the weakest bot cannot mint unbounded coins. The win
+      // still counts (bots_beaten) after the cap; only the coins stop.
+      const botBonusToday = cur.bot_bonus_date === todayKey() ? cur.bot_bonus_today || 0 : 0;
+      const botBonus = !alreadyRewarded && run.botBeaten && botBonusToday < BOT_BONUS_DAILY_CAP
+        ? BOT_BONUS : 0;
       const coinsGained = Math.round(((run.coinsEarned || 0)
         + (alreadyRewarded ? 0 : RUN_BONUS(run.level || 0, map))) * (ev?.coinMult || 1))
-        + (!alreadyRewarded && run.botBeaten ? 60 : 0);
+        + botBonus;
       let gemsGained = 0;
       const xpGained = (alreadyRewarded ? 0 : 10) + (run.levelsPassed || 0) * 10
         + (run.won ? 50 : 0) + (run.mode === "daily" && !alreadyRewarded ? 20 : 0);
@@ -578,14 +584,20 @@ export function ProfileProvider({ children }) {
       }
       if ((run.score || 0) > (cur.best_score || 0)) patchObj.best_score = run.score;
       if (run.won) {
+        // Boss gems: 4 for the first-ever boss win, 1 per repeat win
+        // (map-unlock gems below are separate, once per map).
+        gemsGained += (cur.bosses_beaten || 0) === 0 ? BOSS_GEMS_FIRST : BOSS_GEMS_REPEAT;
         patchObj.bosses_beaten = (cur.bosses_beaten || 0) + 1;
-        gemsGained += 4;
         if (!(cur.owned_frames || []).includes("frame_crown")) {
           patchObj.owned_frames = [...(cur.owned_frames || []), "frame_crown"];
           patchObj.equipped_frame = "frame_crown";
         }
       }
       if (run.botBeaten && !alreadyRewarded) patchObj.bots_beaten = (cur.bots_beaten || 0) + 1;
+      if (botBonus > 0) {
+        patchObj.bot_bonus_date = todayKey();
+        patchObj.bot_bonus_today = botBonusToday + 1;
+      }
       patchObj.map_progress = { ...(cur.map_progress || {}), [map]: Math.max((cur.map_progress || {})[map] || 0, run.won ? 10 : run.level || 0) };
       patchObj.current_map = map;
       if (run.won && map < 10 && (cur.unlocked_map || 1) < map + 1) {
@@ -652,7 +664,7 @@ export function ProfileProvider({ children }) {
         console.error("leaderboard save failed", e);
       }
 
-      return { coins: coinsGained + dailyBonus, gems: gemsGained, xp: xpGained, unlocked: newAch };
+      return { coins: coinsGained + dailyBonus, gems: gemsGained, xp: xpGained, unlocked: newAch, botBonus };
     },
     [patch, syncAchievementsNow],
   );

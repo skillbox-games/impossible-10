@@ -77,9 +77,9 @@ export function consumeEquippedCards(profile) {
 }
 
 export const PACKS = [
-  { id: "pack_basic", name: "Starter Pack", emoji: "🎴", cards: 3, price: 600, currency: "coins", desc: "3 cards · mostly Common/Rare" },
-  { id: "pack_pro", name: "Pro Pack", emoji: "🔮", cards: 3, price: 2500, currency: "coins", desc: "3 cards · 1 guaranteed Rare+" },
-  { id: "pack_mythic", name: "MYTHIC Pack", emoji: "🌌", cards: 3, price: 40, currency: "gems", desc: "3 cards · 1 guaranteed Epic+, Mythic chance ×4" },
+  { id: "pack_basic", name: "Starter Pack", emoji: "🎴", cards: 3, price: 400, currency: "coins", desc: "3 cards · mostly Common/Rare" },
+  { id: "pack_pro", name: "Pro Pack", emoji: "🔮", cards: 3, price: 1000, currency: "coins", desc: "3 cards · 1 guaranteed Rare+" },
+  { id: "pack_mythic", name: "MYTHIC Pack", emoji: "🌌", cards: 3, price: 25, currency: "gems", desc: "3 cards · 1 guaranteed Epic+, Mythic chance ×4" },
 ];
 
 export function rollPack(pack) {
@@ -131,5 +131,6 @@ export function cardEffects(profile) {
       default: break;
     }
   }
+  fx.coinMult = Math.min(3, fx.coinMult); // MAX_COIN_MULT cap (economy.js)
   return fx;
 }

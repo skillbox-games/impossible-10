@@ -22,7 +22,8 @@ export const diff = (map = 1) => {
     count: (base, per = 0.5, max = 99) => Math.min(max, base + Math.floor(k * per)),
   };
 };
-export const INVITE_TIERS = [1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000];
+// 10 invite tiers summing to exactly 8,000 coins total.
+export const INVITE_TIERS = [200, 300, 400, 500, 600, 800, 1000, 1200, 1400, 1600];
 export const WHEEL_PRIZES = [
   { label: "50 🪙", coins: 50, weight: 30 },
   { label: "100 🪙", coins: 100, weight: 24 },

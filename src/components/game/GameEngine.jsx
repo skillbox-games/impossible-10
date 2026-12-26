@@ -27,7 +27,7 @@ import Level9Backwards from "@/components/levels/Level9Backwards";
 import Level10Boss from "@/components/levels/Level10Boss";
 import { BEST_KEY, FAIL_ROASTS, LEVEL_META } from "@/lib/gameData";
 import { levelPoints, makeRng } from "@/lib/gameLogic";
-import { LEVEL_COINS, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
+import { LEVEL_COINS, MAX_COIN_MULT, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { mapMeta } from "@/lib/maps";
 import { t, useLang } from "@/lib/i18n";
@@ -257,7 +257,6 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         }
       }
     } catch { /* ignore */ }
-    if (botBeaten) toast.success(t3(lang, "youBeatBot").replace("{name}", () => botTarget.nickname), { description: t3(lang, "plusCoins").replace("{n}", 60) });
     const res = await recordRun({
       level: levelReached,
       score: finalScore,
@@ -272,6 +271,14 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     });
     if (!quit) rewardedRef.current = true;
     if (res) setRewards(res);
+    if (botBeaten) {
+      // Toast only what recordRun actually paid (daily bot-bonus cap).
+      toast.success(t3(lang, "youBeatBot").replace("{name}", () => botTarget.nickname), {
+        description: res?.botBonus > 0
+          ? t3(lang, "plusCoins").replace("{n}", res.botBonus)
+          : t4(lang, "bot_bonusCapped"),
+      });
+    }
     if (quit) return; // no best-score / progress credit for a quit run
     try {
       const prev = JSON.parse(window.localStorage.getItem(BEST_KEY) || "null");
@@ -294,7 +301,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       const newScore = score + gained;
       const newBest = Math.max(bestStreak, newStreak);
       const passed = levelsPassed + 1;
-      const coins = runCoins + Math.round(LEVEL_COINS(level, map) * fx.coinMult * (profile?.group_code ? fx.groupMult : 1));
+      const coins = runCoins + Math.round(LEVEL_COINS(level, map) * Math.min(MAX_COIN_MULT, fx.coinMult * (profile?.group_code ? fx.groupMult : 1)));
       setScore(newScore);
       setStreak(newStreak);
       setBestStreak(newBest);

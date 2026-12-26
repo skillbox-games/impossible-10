@@ -27,6 +27,8 @@ export function defaultProfile(nickname, refBy = "") {
     streak_freezes: 0,
     rewarded_hearts_today: 0,
     rewarded_hearts_date: "",
+    bot_bonus_today: 0,
+    bot_bonus_date: "",
     skip_tokens: 0,
     extra_lives: 0,
     plus5s: 0,
@@ -80,13 +82,13 @@ export function defaultProfile(nickname, refBy = "") {
 
 const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements","missions_claimed","invite_claimed","tourney_claimed","trophy_road_claimed","equipped_cards","team_box_claimed","pass_claimed"];
 const OBJECT_FIELDS = ["map_progress","cards"];
-const NUMBER_FIELDS = ["nickname_changes","coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days","xp"];
-const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code","daily_run_date","daily_best_date"];
+const NUMBER_FIELDS = ["nickname_changes","coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","bot_bonus_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days","xp"];
+const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","bot_bonus_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code","daily_run_date","daily_best_date"];
 // Sane ceilings: a corrupt/edited save (or a hostile cloud row) must not
 // mint fractional/huge balances or break rendering with Infinity.
 const NUMBER_CAPS = { nickname_changes: 100000, coins: 100000000, gems: 1000000, trophies: 1000000, xp: 10000000,
   streak_freezes: 9999, skip_tokens: 9999, extra_lives: 9999, plus5s: 9999, shields: 9999, hints: 9999,
-  daily_streak: 3650, best_streak_days: 3650, ad_coins_today: 100000, rewarded_hearts_today: 100 };
+  daily_streak: 3650, best_streak_days: 3650, ad_coins_today: 100000, rewarded_hearts_today: 100, bot_bonus_today: 3 };
 const STRING_CAPS = { user_id: 64, email: 254, group_code: 32 };
 const KNOWN = {
   owned_skins: new Set(SKINS.map((x) => x.id)),
