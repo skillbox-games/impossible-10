@@ -37,6 +37,7 @@ const prizeText = (p) => p.coins ? `${p.coins}` : p.gems ? `${p.gems}` : p.extra
 
 export function WheelPopup({ open, onClose }) {
   const { profile, spinWheel } = useProfile();
+  const [adOpen, setAdOpen] = useState(false);
   const [deg, setDeg] = useState(0);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -45,10 +46,10 @@ export function WheelPopup({ open, onClose }) {
   if (!open) return null;
   const n = WHEEL_PRIZES.length, seg = 360 / n, R = 150, C = 160;
   const pt = (a, r) => [C + r * Math.sin(a * Math.PI / 180), C - r * Math.cos(a * Math.PI / 180)];
-  const spin = async () => {
+  const spin = async (viaAd = false) => {
     if (busy) return;
     setBusy(true); setResult(null);
-    const res = await spinWheel();
+    const res = await spinWheel(viaAd);
     if (!res?.ok) { setBusy(false); toast.error("Wheel is recharging — once every 24 hours"); return; }
     const target = deg + 360 * 7 + ((360 - (res.idx * seg + seg / 2) - (deg % 360)) % 360 + 360) % 360;
     setDeg(target);
@@ -118,10 +119,17 @@ export function WheelPopup({ open, onClose }) {
           <span className="ribbon text-2xl">🎉 YOU WON {result.label}!</span>
         </div>
       ) : null}
-      <button disabled={!ready || busy || !!result} onClick={spin}
+      <button disabled={!ready || busy || !!result} onClick={() => spin(false)}
         className="btn-3d btn-green mt-5 h-16 w-full text-3xl">
         {busy ? "SPINNING…" : result ? "COME BACK TOMORROW" : ready ? "🎡 SPIN FREE!" : "RECHARGING… 24H"}
       </button>
+      {!ready && !result && profile?.wheel_ad_date !== todayKey() && (
+        <button onClick={() => setAdOpen(true)} disabled={busy}
+          className="btn-3d btn-gold mt-3 h-12 w-full text-lg">📺 WATCH AD = EXTRA SPIN</button>
+      )}
+      <RewardedHeartModal open={adOpen} onClose={() => setAdOpen(false)} remaining={1}
+        rewardLabel="extra wheel spin 🎡"
+        onComplete={async () => { setAdOpen(false); spin(true); return true; }} />
     </Shell>
   );
 }

@@ -427,15 +427,16 @@ export function ProfileProvider({ children }) {
     [patch],
   );
 
-  const spinWheel = useCallback(async () => {
+  const spinWheel = useCallback(async (viaAd = false) => {
     const cur = ref.current; if (!cur) return { ok: false };
     const last = Date.parse(cur.wheel_last_at || "");
-    if (Number.isFinite(last) && Date.now() - last < 86400000) return { ok: false, reason: "cooldown", nextAt: last + 86400000 };
+    if (!viaAd && Number.isFinite(last) && Date.now() - last < 86400000) return { ok: false, reason: "cooldown", nextAt: last + 86400000 };
+    if (viaAd && cur.wheel_ad_date === todayKey()) return { ok: false, reason: "ad-cap" };
     const total = WHEEL_PRIZES.reduce((s, p) => s + p.weight, 0);
     let r = Math.random() * total; let idx = 0;
     for (let i = 0; i < WHEEL_PRIZES.length; i++) { r -= WHEEL_PRIZES[i].weight; if (r <= 0) { idx = i; break; } }
     const prize = WHEEL_PRIZES[idx];
-    const patchObj = { wheel_last_at: new Date().toISOString() };
+    const patchObj = viaAd ? { wheel_ad_date: todayKey() } : { wheel_last_at: new Date().toISOString() };
     if (prize.coins) patchObj.coins = (cur.coins || 0) + prize.coins;
     if (prize.gems) { patchObj.gems = (cur.gems || 0) + prize.gems; patchObj.gems_earned_total = (cur.gems_earned_total || 0) + prize.gems; }
     if (prize.extra_lives) patchObj.extra_lives = (cur.extra_lives || 0) + 1;
