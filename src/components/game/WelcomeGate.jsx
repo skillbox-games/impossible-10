@@ -5,7 +5,8 @@ import { Mail, Trophy, Percent, Save, Play, KeyRound, RotateCcw } from "lucide-r
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
-import { normalizeNick } from "@/lib/gameLogic";
+import { normalizeNick, randomGuestNick } from "@/lib/gameLogic";
+import { useNavigate } from "@tanstack/react-router";
 import { requestCode, verifyCode, fetchCloudProfile, upsertCloudProfile, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
 import { t2 } from "@/lib/i18n2";
 import { DISCOUNT_MS } from "@/lib/discount";
@@ -32,9 +33,38 @@ export function WelcomeGate() {
   const [optIn, setOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   if (!ready || isLoadingAuth || dismissed || user || profile?.registered || profile?.user_id || profile?.email) return null;
   const close = () => { try { window.localStorage.setItem(SEEN_KEY, "1"); } catch { /* ignore */ } setDismissed(true); };
+
+  // First-run quick play: ONE tap from this gate into a run — no email,
+  // no nickname typing. A typed nickname is honored; otherwise a fun
+  // guest name is auto-picked (retrying if it collides). Registration
+  // stays available later and keeps all progress.
+  const quickPlay = async () => {
+    if (busy) return;
+    if (profile?.nickname) {
+      close();
+      navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+      return;
+    }
+    const typed = normalizeNick(nick);
+    setBusy(true); setError("");
+    try {
+      const attempts = typed.length >= 2 ? [typed] : [randomGuestNick(), randomGuestNick(), randomGuestNick()];
+      for (const name of attempts) {
+        const p = await startProfile(name);
+        if (p) {
+          close();
+          navigate({ to: "/play", search: { nick: p.nickname, map: p.current_map || 1 } });
+          return;
+        }
+      }
+      // Typed name was rejected (taken): startProfile already toasted why;
+      // stay on the gate so they can pick another or register.
+    } finally { setBusy(false); }
+  };
 
   const sendCode = async (e) => {
     e?.preventDefault();
@@ -174,12 +204,18 @@ export function WelcomeGate() {
           </div>
         )}
 
+        <button type="button" onClick={quickPlay} disabled={busy}
+          className="font-heading mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-white/25 bg-white/[0.06] text-base text-white active:scale-95 disabled:opacity-60">
+          <Play className="h-5 w-5" /> {t(lang, "wg_playGuest")}
+        </button>
+        <p className="mt-1.5 text-center text-[12px] text-white/40">{t(lang, "guest")}</p>
+
         <div className="mt-4 flex items-center justify-between text-[13px]">
           {knownEmail ? <span className="text-white/40">{t(lang, "wg_alreadyRegistered")}</span> : (
           <button onClick={() => { setMode(mode === "register" ? "login" : "register"); setStep("form"); setError(""); }} className="text-emerald-300 hover:underline">
             {mode === "register" ? t(lang, "wg_alreadyRegistered") : t(lang, "wg_newHere")}
           </button>)}
-          <button onClick={close} className="text-white/40 hover:text-white/70 hover:underline">{t(lang, "wg_playGuest")}</button>
+          <span />
         </div>
         <p className="mt-3 text-center text-xs text-white/30">
           {t(lang, "wg_agreePre")} <a className="underline" href="#/terms">{t(lang, "wg_terms")}</a> & <a className="underline" href="#/privacy">{t(lang, "wg_privacy")}</a> · {APP_VERSION}

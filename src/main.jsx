@@ -1,6 +1,5 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter, createHashHistory } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
@@ -23,10 +22,9 @@ function reloadForStaleChunk(key) {
 window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadForStaleChunk("preload"); });
 window.addEventListener("unhandledrejection", (e) => {
   const msg = String(e?.reason?.message || e?.reason || "");
-  if (/dynamically imported module|Failed to fetch|ChunkLoadError|Importing a module script failed/i.test(msg)) reloadForStaleChunk(msg.slice(0, 80));
+  if (/dynamically imported module|ChunkLoadError|Importing a module script failed/i.test(msg)) reloadForStaleChunk("chunk");
 });
-const queryClient = new QueryClient();
-const router = createRouter({ routeTree, history: createHashHistory(), context: { queryClient }, defaultPreload: "intent" });
+const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: "intent" });
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode><QueryClientProvider client={queryClient}><RouterProvider router={router}/></QueryClientProvider></React.StrictMode>
+  <React.StrictMode><RouterProvider router={router}/></React.StrictMode>
 );

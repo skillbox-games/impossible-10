@@ -46,7 +46,7 @@ export function getKnownRegisteredEmail() {
 export function hasKnownAccount() { return Boolean(getKnownRegisteredEmail()); }
 
 function alreadyError(email) {
-  const e = new Error(`Already registered${email && email !== "registered" ? " as " + email : ""}. Log in instead — your progress will be restored.`);
+  const e = new Error(email && email !== "registered" ? t4(getLang() || "en", "auth_alreadyAs", { email }) : at("auth_already"));
   e.code = ALREADY_REGISTERED; e.email = email || "";
   return e;
 }
@@ -94,11 +94,12 @@ export async function requestCode({ email, mode = "register" }) {
     if (await checkEmailRegistered(clean)) throw alreadyError(clean);
   }
   // Client-side rate limit on top of Supabase's own: one link per minute.
-  try {
-    const last = Number(window.localStorage.getItem("imp10_otp_last") || 0);
-    if (Date.now() - last < 60000) throw new Error(at("auth_waitMinute"));
-    window.localStorage.setItem("imp10_otp_last", String(Date.now()));
-  } catch (e) { if (e.message?.startsWith("Wait")) throw e; }
+  // (Storage errors are ignored, but the cooldown itself must throw in
+  // every language — never match on translated message text.)
+  let lastOtp = 0;
+  try { lastOtp = Number(window.localStorage.getItem("imp10_otp_last") || 0); } catch { /* ignore */ }
+  if (Number.isFinite(lastOtp) && Date.now() - lastOtp < 60000) throw new Error(at("auth_waitMinute"));
+  try { window.localStorage.setItem("imp10_otp_last", String(Date.now())); } catch { /* ignore */ }
   const { error } = await supabase.auth.signInWithOtp({
     email: clean,
     options: { shouldCreateUser: mode !== "login", emailRedirectTo: "https://skillbox-games.github.io/trap-town-10/" },
@@ -106,7 +107,7 @@ export async function requestCode({ email, mode = "register" }) {
   if (error) {
     const msg = (error.message || "").toLowerCase();
     if (mode === "login" && (msg.includes("signups not allowed") || msg.includes("user not found") || msg.includes("not found"))) {
-      const e = new Error("No account with this email yet. Register first — it is free.");
+      const e = new Error(at("auth_noAccount"));
       e.code = NO_ACCOUNT; throw e;
     }
     throw new Error(friendlyAuthError(error));
@@ -176,6 +177,21 @@ export async function deleteCloudProfile(userId) {
   const { error } = await supabase.from("profiles").delete().eq("user_id", userId);
   if (error) throw error;
   return true;
+}
+
+/** Best-effort removal of the player's social/tournament cloud rows on
+ *  account deletion. Some rows may be retained by RLS until
+ *  supabase-security-v21.sql is run (e.g. own group messages); the
+ *  profile-row deletion in deleteCloudProfile is the hard gate. */
+export async function deleteCloudSocialData(userId) {
+  if (!userId) return;
+  const attempts = [
+    supabase.from("group_messages").delete().eq("user_id", userId),
+    supabase.from("group_members").delete().eq("user_id", userId),
+    supabase.from("tournament_entries").delete().eq("user_id", userId),
+    supabase.from("challenges").delete().eq("creator_user_id", userId).in("status", ["open", "queue"]),
+  ];
+  for (const a of attempts) { try { await a; } catch { /* best effort */ } }
 }
 
 export async function signOutCloud() {

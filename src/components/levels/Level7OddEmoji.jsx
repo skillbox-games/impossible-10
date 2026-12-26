@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { LevelFrame, TimerBar, useCountdown } from "./shared";
 import { EMOJI_PAIRS } from "@/lib/gameData";
-import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
@@ -15,7 +14,7 @@ const ROUNDS = [
 
 export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
   const lang = useLang();
-  const ROUNDS2 = ROUNDS.map((r,i)=>({size: Math.min(9, r.size + Math.floor((map-1)/3)), ms: Math.max(1500, r.ms - (map-1)*220)}));
+  const ROUNDS2 = ROUNDS.map((r)=>({size: Math.min(9, r.size + Math.floor((map-1)/3)), ms: Math.max(1500, r.ms - (map-1)*220)}));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [round, setRound] = useState(0);

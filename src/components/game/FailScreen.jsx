@@ -29,7 +29,6 @@ export function FailScreen({
   profile,
 }) {
   const lang = useLang();
-  const [shareState, setShareState] = useState("");
   const [sheet, setSheet] = useState(false);
 
   const shareRoast = () => setSheet(true);
@@ -103,7 +102,7 @@ export function FailScreen({
           onClick={shareRoast}
           className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
         >
-          <Share2 className="h-4 w-4" /> {shareState || t3(lang, "shareRoast")}
+          <Share2 className="h-4 w-4" /> {t3(lang, "shareRoast")}
         </button>
 
         <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">

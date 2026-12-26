@@ -41,7 +41,6 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
     const ms = phase === 1 ? 2200 : 1600;
     const id = window.setTimeout(() => finish(false, t3(lang, "l10FailTime").replace("{x}", count).replace("{y}", NEEDED)), ms);
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
   const pickColor = (color) => {
     if (doneRef.current) return;

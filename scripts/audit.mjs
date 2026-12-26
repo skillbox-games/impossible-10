@@ -7,11 +7,11 @@ import { APP_VERSION } from "../src/lib/version.js";
 import {
   CHEST_ODDS, rollChest, MISSIONS, ACHIEVEMENTS, POWER_UPS, SKINS, FRAMES,
   EFFECTS, MAX_HEART_UPGRADES, PREMIUM_PACKS, STREAK_MILESTONES, dailyQuests,
-  DAILY_REWARDS, PASS_TIERS, passTierForXp,
+  DAILY_REWARDS, PASS_TIERS, passTierForXp, comebackBonus,
 } from "../src/lib/economy.js";
 import { WHEEL_PRIZES, INVITE_TIERS, MAPS } from "../src/lib/maps.js";
 import { RARITIES, CARDS, PACKS } from "../src/lib/cards.js";
-import { levelPoints, makeRng } from "../src/lib/gameLogic.js";
+import { levelPoints, makeRng, normalizeNick, randomGuestNick } from "../src/lib/gameLogic.js";
 import { LEGAL_UI, LEGAL_TRANSLATIONS } from "../src/components/legal/legalTranslations.js";
 import { isoWeekKey, nextMondayReset } from "../src/lib/week.js";
 
@@ -223,18 +223,22 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     nickname: "  Hacker<>  ", coins: -500, gems: "abc", unlocked_map: 99,
     current_map: -3, max_hearts: 99, best_level: 42, best_score: 999999,
     invites_count: 500, xp: -10,
-    owned_skins: ["neon", "neon", 7, null], achievements: ["a", "a"],
-    equipped_cards: ["shield_card", "shield_card", "not_owned_card"],
-    cards: { shield_card: 99 },
-    map_progress: { 1: 99, 2: -5 },
+    owned_skins: ["neon", "neon", 7, null, "fake_skin"], achievements: ["rich", "rich", "fake_ach"],
+    equipped_skin: "champion", group_code: "GRP-00000000", coins2: 5,
+    equipped_cards: ["shield1", "shield1", "not_owned_card", "fake_card"],
+    cards: { shield1: 99, fake_card: 3 },
+    invite_claimed: [1, 1, 99, "2"],
+    map_progress: { 1: 99, 2: -5, 999: 5 },
   });
   check("hostile profile normalized",
     p.nickname === "Hacker" && p.coins === 0 && p.gems === 0
     && p.unlocked_map === 10 && p.current_map === 1 && p.max_hearts === 5
     && p.best_level === 10 && p.best_score === 20000 && p.invites_count === 10
     && p.xp === 0 && p.owned_skins.length === 1 && p.achievements.length === 1
-    && p.equipped_cards.length === 1 && p.cards.shield_card === 5
-    && p.map_progress[1] === 10 && p.map_progress[2] === 0,
+    && p.equipped_skin === "neon" && p.group_code === "" && !("coins2" in p)
+    && p.equipped_cards.length === 1 && p.cards.shield1 === 5 && !p.cards.fake_card
+    && p.invite_claimed.length === 1
+    && p.map_progress[1] === 10 && p.map_progress[2] === 0 && !(999 in p.map_progress),
     JSON.stringify({ nick: p.nickname, coins: p.coins, eq: p.equipped_cards }));
 }
 
@@ -246,6 +250,88 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const leagueOk = LEAGUES.every((l, i) => i === 0 || l.min > LEAGUES[i - 1].min);
   check("trophy road + leagues ascending", roadOk && leagueOk,
     `${TROPHY_ROAD.length} steps, ${LEAGUES.length} leagues`);
+}
+
+// 13. Comeback bonus + guest quick-play names: bounded, monotonic in
+// days away, never paid for a live streak / first claim / bad input;
+// auto guest nicknames always pass normalizeNick at playable length.
+{
+  const cbOk = comebackBonus(0, 5) === 0 && comebackBonus(1, 5) === 0
+    && comebackBonus(2, 0) === 0 && comebackBonus(Infinity, 5) === 0
+    && comebackBonus(2, 1) === 85 && comebackBonus(30, 30) === 240
+    && [2, 3, 5, 7, 14].every((g, i, a) => i === 0
+      || comebackBonus(g, 7) >= comebackBonus(a[i - 1], 7));
+  let seed2 = 7;
+  const rand2 = () => { seed2 = (seed2 * 1103515245 + 12345) % 2147483648; return seed2 / 2147483648; };
+  let nickOk = true;
+  for (let i = 0; i < 500; i++) {
+    const n = randomGuestNick(rand2);
+    if (n !== normalizeNick(n) || n.length < 2 || n.length > 16) nickOk = false;
+  }
+  check("comeback bonus + guest nick", cbOk && nickOk,
+    `gap2/streak1=${comebackBonus(2, 1)} cap=${comebackBonus(30, 30)}`);
+}
+
+// 14. Every translation key referenced in code exists in English
+// (literal keys), plus the dynamic key families built from catalogues.
+// Parity alone cannot catch a typo'd key used in a component.
+{
+  const { readdirSync, statSync } = await import("node:fs");
+  const { t } = await import("../src/lib/i18n.js");
+  const { t2 } = await import("../src/lib/i18n2.js");
+  const { t3 } = await import("../src/lib/i18n3.js");
+  const { t4 } = await import("../src/lib/i18n4.js");
+  const fn = { t, t2, t3, t4, at: (k) => t4("en", k) };
+  // Defined-key sets per file (parity check above guarantees en == others).
+  // Needed because a few en values legitimately equal their key ("score").
+  const defined = {};
+  for (const [f, file] of [["t", "i18n.js"], ["t2", "i18n2.js"], ["t3", "i18n3.js"], ["t4", "i18n4.js"]]) {
+    const src = readFileSync(new URL(`../src/lib/${file}`, import.meta.url), "utf8");
+    defined[f] = new Set([...src.matchAll(/(?:^|[\s{,])"?([a-zA-Z][a-zA-Z0-9_]*)"?:\s*"/gm)].map((m) => m[1]));
+  }
+  defined.at = defined.t4;
+  const exists = (f, k) => defined[f].has(k) && fn[f]("en", k).length > 0;
+  const walk = (dir) => readdirSync(dir).flatMap((name) => {
+    const path = `${dir}/${name}`;
+    if (path.includes("/components/ui")) return [];
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+  const bad = [];
+  let refs = 0;
+  for (const path of walk(new URL("../src", import.meta.url).pathname)) {
+    if (!/\.(jsx?|mjs)$/.test(path) || /i18n\d?\.js$|legalTranslations/.test(path)) continue;
+    const src = readFileSync(path, "utf8");
+    for (const m of src.matchAll(/\b(t2|t3|t4|t|at)\(\s*(?:lang\w*|getLang\(\)\s*\|\|\s*"en"\s*)?,?\s*"([a-zA-Z][a-zA-Z0-9_]*)"\s*[,)]/g)) {
+      refs++;
+      if (!exists(m[1], m[2])) bad.push(`${m[1]}:${m[2]}`);
+    }
+  }
+  const { LEAGUES } = await import("../src/lib/tournaments.js");
+  const dynamic = [];
+  for (const a of ACHIEVEMENTS) dynamic.push(["t2", `ach_${a.id}_title`], ["t2", `ach_${a.id}_desc`]);
+  for (const m of MISSIONS) dynamic.push(["t", `mission_${m.id}`], ["t", `missionDesc_${m.id}`]);
+  for (let n = 1; n <= 10; n++) dynamic.push(["t2", `lvl${n}Name`], ["t2", `lvl${n}Tag`], ["t3", `mapName${n}`]);
+  for (const l of LEAGUES) dynamic.push(["t2", `league_${l.id}`]);
+  for (const id of ["daily", "weekly"]) dynamic.push(["t2", `cup_${id}_name`], ["t2", `cup_${id}_tag`]);
+  for (const [f, k] of dynamic) if (!exists(f, k)) bad.push(`${f}:${k}`);
+  check("referenced i18n keys exist", bad.length === 0,
+    bad.length ? [...new Set(bad)].slice(0, 8).join(",") : `${refs} literal + ${dynamic.length} dynamic refs`);
+}
+
+// 15. Security regression guards (string-level): OTP cooldown must not
+// match translated text; queue stake must be clamped; error boundary
+// must not auto-delete local data.
+{
+  const account = readFileSync(new URL("../src/lib/account.js", import.meta.url), "utf8");
+  const tourneys = readFileSync(new URL("../src/lib/tournaments.js", import.meta.url), "utf8");
+  const boundary = readFileSync(new URL("../src/components/DefaultCatchBoundary.jsx", import.meta.url), "utf8");
+  const guard = readFileSync(new URL("../public/chunk-guard.js", import.meta.url), "utf8");
+  check("security regression guards",
+    !account.includes('startsWith("Wait")')
+    && tourneys.includes("stake: clampStake(c.stake)")
+    && boundary.includes("WITHOUT deleting") && boundary.includes("Manual last resort"),
+    "otp-cooldown / queue-stake / error-boundary");
+  check("chunk guard ignores generic fetch errors", !guard.includes("Failed to fetch"));
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

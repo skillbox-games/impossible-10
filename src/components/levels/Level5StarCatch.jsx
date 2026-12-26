@@ -56,7 +56,6 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
     const speed = Math.max(200, SPAWN - caught * 22); // faster with every star
     const iv = window.setInterval(spawn, speed);
     return () => window.clearInterval(iv);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caught]);
 
   const tap = (cell) => {

@@ -7,7 +7,7 @@ export const GAME_URL="https://skillbox-games.github.io/trap-town-10/";
 export const CONTACT_EMAIL="skillbox@muse.ai";
 
 async function post(body){
-  const res=await fetch(FORM_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)});
+  const res=await fetch(FORM_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
   const data=await res.json().catch(()=>({}));
   if(!res.ok||data.success==="false") throw new Error(data.message||"email failed");
   return true;
@@ -42,6 +42,9 @@ export function longThankYou(nickname){
 }
 
 export async function sendRegistrationEmail({nickname,email,optIn}){
+  nickname=String(nickname||"").replace(/[<>"'`\\]/g,"").trim().slice(0,16)||"Player";
+  email=String(email||"").trim().toLowerCase().slice(0,254);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
   return post({name:nickname,email,message:`New TRAP TOWN 10 registration: ${nickname} <${email}> · update emails: ${optIn?"YES":"no"}`,
     _subject:"Welcome to TRAP TOWN 10 🎮",_autoresponse:longThankYou(nickname),_template:"table"});
 }

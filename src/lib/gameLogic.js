@@ -72,5 +72,17 @@ export async function copyToClipboard(text) {
 
 export function normalizeNick(raw) {
   // eslint-disable-next-line no-control-regex -- intentional sanitization
-  return (raw || "").replace(/[<>"'`\\\u0000-\u001f\u007f]/g, "").trim().replace(/\s+/g, " ").slice(0, 16);
+  const clean = (raw || "").replace(/[<>"'`\\\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim().replace(/\s+/g, " ");
+  return [...clean].slice(0, 16).join("");
+}
+
+// One-tap guest play: a fun auto-nickname so a first-time player never
+// hits a "nickname too short" wall before their first run. They can
+// register (and keep progress) later; the name is <=16 chars and
+// normalizeNick-safe by construction.
+const GUEST_NAMES = ["TrapFox", "SneakyCat", "TurboPanda", "LuckyOwl",
+  "CosmicFrog", "NinjaSloth", "BraveKiwi", "PixelWolf", "HappyHippo", "ZoomZebra"];
+export function randomGuestNick(rand = Math.random) {
+  const name = GUEST_NAMES[Math.floor(rand() * GUEST_NAMES.length) % GUEST_NAMES.length];
+  return `${name}${100 + Math.floor(rand() * 9900)}`;
 }

@@ -12,7 +12,7 @@ import {
   LEAGUES, TROPHY_ROAD, buildBracket, fetchEntries, joinTournament,
   leagueFor, leaveTournament, localStartedAt, markStarted, myStanding, tournamentDefs,
 } from "@/lib/tournaments";
-import { loadSocial, saveSocial } from "@/lib/social";
+import { saveSocial } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
@@ -26,15 +26,17 @@ const WAIT_MS = 10 * 60 * 1000; // bots fill empty slots after this wait
 
 function TournamentPage() {
   const lang = useLang();
-  const { profile, spend, addCurrency, setPref, syncAchievementsNow } = useProfile();
+  const { profile, spend, addCurrency, claimTrophyRoad, claimTournamentPrize, syncAchievementsNow } = useProfile();
   const navigate = useNavigate();
-  const defs = useMemo(() => tournamentDefs(), []);
   const [activeId, setActiveId] = useState("daily");
-  const def = defs.find((d) => d.id === activeId);
   const [entries, setEntries] = useState([]);
   const [cloud, setCloud] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
+  // Re-derive daily/weekly keys from the clock so a page left open across
+  // midnight/Monday never joins or claims yesterday's tournament.
+  const defs = useMemo(() => tournamentDefs(new Date(now)), [now]);
+  const def = defs.find((d) => d.id === activeId);
   const [board, setBoard] = useState([]);
   const claimRef = useRef("");
 
@@ -45,7 +47,7 @@ function TournamentPage() {
 
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
-    const t = window.setInterval(() => { setNow(Date.now()); refresh(); }, 15000);
+    const t = window.setInterval(() => { if (!document.hidden) { setNow(Date.now()); refresh(); } }, 15000);
     return () => window.clearInterval(t);
   }, [refresh]);
   useEffect(() => {
@@ -75,9 +77,8 @@ function TournamentPage() {
     claimRef.current = claimKey;
     const prize = def.prizes[Math.min(standing.placement, 5) - 1] || def.prizes[4];
     (async () => {
-      await addCurrency({ coins: prize.coins, gems: prize.gems });
-      await setPref("trophies", (profile.trophies || 0) + prize.trophies);
-      const merged = await setPref("tourney_claimed", [...(profile.tourney_claimed || []), def.key]);
+      const { ok, merged } = await claimTournamentPrize(def.key, prize);
+      if (!ok) return;
       await syncAchievementsNow(merged);
       if (standing.state === "champion") {
         confetti({ particleCount: 220, spread: 110, origin: { y: 0.35 } });
@@ -86,10 +87,15 @@ function TournamentPage() {
         toast(t2(lang, "tourneyOver", { n: standing.placement, a: prize.coins, b: prize.trophies }));
       }
     })();
-  }, [profile, joined, standing.state, standing.placement, def, addCurrency, setPref, syncAchievementsNow]);
+  }, [profile, joined, standing.state, standing.placement, def, claimTournamentPrize, syncAchievementsNow]);
 
+  const joinRef = useRef(false);
   const join = async () => {
-    if (!profile || busy || joined) return;
+    if (!profile || busy || joinRef.current || joined) return;
+    joinRef.current = true;
+    try { await joinInner(); } finally { joinRef.current = false; }
+  };
+  const joinInner = async () => {
     if (entries.length >= 8 || started) { toast.error(t2(lang, "tourneyOver", { n: 8, a: 0, b: 0 })); return; }
     setBusy(true);
     const ok = await spend({ coins: def.entry });
@@ -106,7 +112,7 @@ function TournamentPage() {
     if (!profile || standing.state !== "play") return;
     saveSocial({
       pendingTourney: {
-        key: def.key, round: standing.round, name: def.name,
+        key: def.key, round: standing.round, name: def.name, nickname: profile.nickname,
         opponent: standing.opponent?.nickname || "???",
         oppIsBot: !!standing.opponent?.isBot,
       },
@@ -122,8 +128,8 @@ function TournamentPage() {
     if ((profile.trophies || 0) < step.at) return;
     if ((profile.trophy_road_claimed || []).includes(step.at)) return;
     roadClaimRef.current.add(step.at);
-    await setPref("trophy_road_claimed", [...(profile.trophy_road_claimed || []), step.at]);
-    const merged = await addCurrency({ coins: step.coins, gems: step.gems || 0 });
+    const { ok, merged } = await claimTrophyRoad(step);
+    if (!ok) return;
     await syncAchievementsNow(merged);
     toast.success(t2(lang, "trophyRoadToast", { label: step.label }));
   };
@@ -245,11 +251,18 @@ function TournamentPage() {
             <p className="text-sm font-semibold text-white/70">{t2(lang, "bracketStarts")}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <button onClick={startNow} className="btn-3d btn-pink px-8 py-3 text-lg">{t2(lang, "startNow")}</button>
-              <button onClick={async () => {
-                  await leaveTournament(def.key, profile.nickname);
-                  await addCurrency({ coins: def.entry });
-                  await refresh();
-                  toast(t2(lang, "leftCupRefund", { n: def.entry }));
+              <button disabled={busy} onClick={async () => {
+                  if (busy || joinRef.current) return;
+                  joinRef.current = true;
+                  setBusy(true);
+                  try {
+                    const removed = await leaveTournament(def.key, profile.nickname);
+                    if (removed) {
+                      await addCurrency({ coins: def.entry });
+                      toast(t2(lang, "leftCupRefund", { n: def.entry }));
+                    }
+                    await refresh();
+                  } finally { setBusy(false); joinRef.current = false; }
                 }} className="btn-3d btn-blue px-6 py-3">{t2(lang, "leaveRefund")}</button>
             </div>
           </div>

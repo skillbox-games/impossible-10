@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
-import { challengeLink, cloudInsert, cloudSelect, groupLink, loadSocial, makeCode, saveSocial, hasPlayedChallenge, markChallengePlayed } from "@/lib/social";
+import { challengeLink, cloudInsert, fetchGroupMessages, groupLink, lookupGroup, loadSocial, makeCode, saveSocial, hasPlayedChallenge, markChallengePlayed } from "@/lib/social";
 import { acceptQueue, claimChallenge, fetchQueue, joinQueue, leaveQueue, verifyChallenge } from "@/lib/tournaments";
 import { VerifiedBadge, useVerifiedNicks } from "@/components/game/VerifiedNick";
 import { isoWeekKey } from "@/lib/week";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
+import { normalizeNick } from "@/lib/gameLogic";
 
 export const Route = createFileRoute("/_app/friends")({
   head: () => ({ meta: [{ title: "Friends & Groups — TRAP TOWN 10" }] }),
@@ -32,6 +34,7 @@ function FriendsPage() {
   const [queueBusy, setQueueBusy] = useState(false);
   const [challengeBusy, setChallengeBusy] = useState(false);
   const [groupBusy, setGroupBusy] = useState(false);
+  const busyRef = useRef(false); // synchronous double-click guard (state lags a render)
   const [chatText, setChatText] = useState("");
   const [chatMsgs, setChatMsgs] = useState(() => loadSocial().groupChat || []);
 
@@ -45,8 +48,10 @@ function FriendsPage() {
   useEffect(() => {
     const code = loadSocial().group?.code;
     if (!code) return;
-    cloudSelect("group_messages", { group_code: code }).then((rows) => {
-      if (rows?.length) setChatMsgs(rows.slice(-50).map((r) => ({ nickname: r.nickname, body: r.body })));
+    fetchGroupMessages(code).then((rows) => {
+      if (rows?.length) setChatMsgs(rows.slice(-50)
+        .filter((r) => typeof r?.nickname === "string" && typeof r?.body === "string")
+        .map((r) => ({ nickname: r.nickname.slice(0, 32), body: r.body.slice(0, 300) })));
     }).catch(() => {});
   }, []);
 
@@ -59,10 +64,18 @@ function FriendsPage() {
   const isVerified = (nick) => Boolean(nick && verifiedNicks.has(nick.toLowerCase()));
 
   const refreshQueue = async () => { if (profile) setQueue(await fetchQueue(profile.nickname)); };
-  useEffect(() => { refreshQueue(); const t = window.setInterval(refreshQueue, 12000); return () => window.clearInterval(t); }, [profile?.nickname]);
+  useEffect(() => {
+    refreshQueue();
+    const t = window.setInterval(() => { if (!document.hidden) refreshQueue(); }, 12000);
+    return () => window.clearInterval(t);
+  }, [profile?.nickname]);
 
   const enterQueue = async () => {
-    if (!profile || queueBusy) return;
+    if (!profile || queueBusy || busyRef.current || myQueue) return;
+    busyRef.current = true;
+    try { await enterQueueInner(); } finally { busyRef.current = false; }
+  };
+  const enterQueueInner = async () => {
     const lastQ = Number(loadSocial().lastQueueAt || 0);
     if (Date.now() - lastQ < 30000) { toast.error(t2(lang, "slowDown")); return; }
     saveSocial({ lastQueueAt: Date.now() });
@@ -80,17 +93,28 @@ function FriendsPage() {
     refreshQueue();
   };
   const exitQueue = async () => {
-    if (!myQueue) return;
+    if (!myQueue || busyRef.current) return;
+    busyRef.current = true;
+    try { await exitQueueInner(); } finally { busyRef.current = false; }
+  };
+  const exitQueueInner = async () => {
     // Refund ONLY if the queue row was really deleted. If someone already
     // matched, the stake is in play — refunding would mint coins.
     const deleted = await leaveQueue(myQueue.code);
     if (!deleted) { toast.error(t2(lang, "alreadyMatched")); refreshQueue(); return; }
-    await addCurrency({ coins: myQueue.stake });
+    await addCurrency({ coins: Math.max(0, Math.min(500, Math.floor(Number(myQueue.stake) || 0))) });
     setMyQueue(null); saveSocial({ myQueue: null });
     toast(t2(lang, "leftQueueRefund"));
   };
   const acceptQueued = async (ch) => {
-    if (!profile || queueBusy) return;
+    if (!profile || queueBusy || busyRef.current) return;
+    ch = { ...ch, stake: Math.max(0, Math.min(500, Math.floor(Number(ch.stake) || 0))),
+      target: Math.max(0, Math.min(20000, Math.floor(Number(ch.target) || 0))) };
+    if (!ch.stake || typeof ch.code !== "string") return;
+    busyRef.current = true;
+    try { await acceptQueuedInner(ch); } finally { busyRef.current = false; }
+  };
+  const acceptQueuedInner = async (ch) => {
     if (hasPlayedChallenge(ch.code)) { toast.error(t2(lang, "challengePlayed")); refreshQueue(); return; }
     if ((ch.from || "").toLowerCase() === profile.nickname.toLowerCase()) { toast.error(t2(lang, "ownChallenge")); return; }
     setQueueBusy(true);
@@ -111,7 +135,11 @@ function FriendsPage() {
   };
 
   const createChallenge = async () => {
-    if (!profile || challengeBusy) return;
+    if (!profile || challengeBusy || busyRef.current) return;
+    busyRef.current = true;
+    try { await createChallengeInner(); } finally { busyRef.current = false; }
+  };
+  const createChallengeInner = async () => {
     setChallengeBusy(true);
     const target = Math.max(300, profile.best_score || 0);
     const ok = await spend({ coins: stake });
@@ -135,7 +163,11 @@ function FriendsPage() {
   };
 
   const acceptChallenge = async (ch) => {
-    if (!profile || challengeBusy) return;
+    if (!profile || challengeBusy || busyRef.current) return;
+    busyRef.current = true;
+    try { await acceptChallengeInner(ch); } finally { busyRef.current = false; }
+  };
+  const acceptChallengeInner = async (ch) => {
     // Single-use, device layer: a code accepted/played here is dead here.
     if (hasPlayedChallenge(ch.code)) { toast.error(t2(lang, "challengePlayed")); return; }
     setChallengeBusy(true);
@@ -174,37 +206,61 @@ function FriendsPage() {
   };
 
   const createGroup = async () => {
-    if (!profile || groupName.trim().length < 2) { toast.error(t2(lang, "pickGroupName")); return; }
-    const group = { code: makeCode("GRP"), name: groupName.trim(), emoji: "🏰", owner: profile.nickname,
-      members: [{ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 }] };
-    cloudInsert("groups",
-      { code: group.code, name: group.name, emoji: group.emoji, owner: group.owner, owner_user_id: profile.user_id || null },
-      { code: group.code, name: group.name, emoji: group.emoji, owner: group.owner });
-    cloudInsert("group_members",
-      { group_code: group.code, nickname: profile.nickname, user_id: profile.user_id || null, score: profile.best_score || 0 },
-      { group_code: group.code, nickname: profile.nickname, score: profile.best_score || 0 });
-    setSocial(saveSocial({ group }));
-    await setPref("group_code", group.code);
-    copy(t2(lang, "groupInviteText", { name: group.name, url: groupLink(group) }), t2(lang, "groupCreatedCopied"));
+    if (!profile || busyRef.current) return;
+    const name = normalizeNick(groupName).slice(0, 24);
+    if (name.length < 2) { toast.error(t2(lang, "pickGroupName")); return; }
+    if (!profile.user_id) { toast.error(t4(lang, "group_needRegister")); return; }
+    busyRef.current = true;
+    setGroupBusy(true);
+    try {
+      const group = { code: makeCode("GRP"), name, emoji: "🏰", owner: profile.nickname,
+        members: [{ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 }] };
+      const inserted = await cloudInsert("groups",
+        { code: group.code, name: group.name, emoji: group.emoji, owner: group.owner, owner_user_id: profile.user_id },
+        { code: group.code, name: group.name, emoji: group.emoji, owner: group.owner });
+      if (!inserted) { toast.error(t4(lang, "group_needRegister")); return; }
+      await cloudInsert("group_members",
+        { group_code: group.code, nickname: profile.nickname, user_id: profile.user_id, score: profile.best_score || 0 },
+        { group_code: group.code, nickname: profile.nickname, score: profile.best_score || 0 });
+      setSocial(saveSocial({ group }));
+      await setPref("group_code", group.code);
+      copy(t2(lang, "groupInviteText", { name: group.name, url: groupLink(group) }), t2(lang, "groupCreatedCopied"));
+    } finally { setGroupBusy(false); busyRef.current = false; }
   };
 
   const joinGroup = async () => {
-    if (!profile || !joinCode.trim()) return;
+    if (!profile || !joinCode.trim() || busyRef.current) return;
     const code = joinCode.trim().toUpperCase();
-    const group = social.group?.code === code ? social.group
-      : { code, name: t2(lang, "friendGroup"), emoji: "🏰", members: [{ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 }] };
-    if (!group.members.some((m) => m.nickname === profile.nickname))
-      group.members.push({ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 });
-    cloudInsert("group_members",
-      { group_code: code, nickname: profile.nickname, user_id: profile.user_id || null, score: profile.best_score || 0 },
-      { group_code: code, nickname: profile.nickname, score: profile.best_score || 0 });
-    setSocial(saveSocial({ group }));
-    await setPref("group_code", code);
-    toast.success(t2(lang, "welcomeGroup"));
+    if (!/^GRP-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/.test(code)) {
+      toast.error(t4(lang, "group_notFound")); return;
+    }
+    if (!profile.user_id) { toast.error(t4(lang, "group_needRegister")); return; }
+    busyRef.current = true;
+    setGroupBusy(true);
+    try {
+      // A made-up code must not grant group benefits (Team Banner coin
+      // multiplier, team box): the group has to exist in the cloud.
+      const found = social.group?.code === code
+        ? { code, name: social.group.name, emoji: social.group.emoji }
+        : await lookupGroup(code);
+      if (!found) { toast.error(t4(lang, "group_notFound")); return; }
+      const group = social.group?.code === code ? social.group
+        : { code, name: found.name || t2(lang, "friendGroup"), emoji: found.emoji || "🏰",
+            members: [{ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 }] };
+      if (!group.members.some((m) => m.nickname === profile.nickname))
+        group.members.push({ nickname: profile.nickname, score: profile.best_score || 0, donated: 0 });
+      await cloudInsert("group_members",
+        { group_code: code, nickname: profile.nickname, user_id: profile.user_id, score: profile.best_score || 0 },
+        { group_code: code, nickname: profile.nickname, score: profile.best_score || 0 });
+      setSocial(saveSocial({ group }));
+      await setPref("group_code", code);
+      toast.success(t2(lang, "welcomeGroup"));
+    } finally { setGroupBusy(false); busyRef.current = false; }
   };
 
   const donate = async (amount) => {
-    if (!profile || !social.group || groupBusy) return;
+    if (!profile || !social.group || groupBusy || busyRef.current) return;
+    busyRef.current = true;
     setGroupBusy(true);
     try {
       const ok = await spend({ coins: amount });
@@ -217,23 +273,27 @@ function FriendsPage() {
       const teamBox = social.group.teamBox?.week === week
         ? social.group.teamBox
         : { week, base: donatedBefore };
+      const members = (social.group.members || []).some((m) => m.nickname === profile.nickname)
+        ? social.group.members
+        : [...(social.group.members || []), { nickname: profile.nickname, score: profile.best_score || 0, donated: 0 }];
       const group = { ...social.group, bank: (social.group.bank || 0) + amount, teamBox,
-        members: social.group.members.map((m) => m.nickname === profile.nickname ? { ...m, donated: (m.donated || 0) + amount } : m) };
+        members: members.map((m) => m.nickname === profile.nickname ? { ...m, donated: (m.donated || 0) + amount } : m) };
       setSocial(saveSocial({ group }));
       toast.success(t2(lang, "donatedToast", { n: amount }));
-    } finally { setGroupBusy(false); }
+    } finally { setGroupBusy(false); busyRef.current = false; }
   };
 
   const claimBank = async () => {
-    const bank = social.group?.bank || 0;
-    if (!bank || groupBusy) { if (!bank) toast(t2(lang, "bankEmpty")); return; }
+    const bank = Math.max(0, Math.min(100000, Math.floor(Number(social.group?.bank) || 0)));
+    if (!bank || groupBusy || busyRef.current) { if (!bank) toast(t2(lang, "bankEmpty")); return; }
+    busyRef.current = true;
     setGroupBusy(true);
     try {
       // Zero the bank first so a double-tap can never pay it out twice.
       setSocial(saveSocial({ group: { ...social.group, bank: 0 } }));
       await addCurrency({ coins: bank });
       toast.success(t2(lang, "bankClaimed", { n: bank }));
-    } finally { setGroupBusy(false); }
+    } finally { setGroupBusy(false); busyRef.current = false; }
   };
 
   const group = social.group;
@@ -319,7 +379,7 @@ function FriendsPage() {
         {!group ? (
           <>
             <div className="mt-3 flex gap-2">
-              <input value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder={t2(lang, "groupNamePh")}
+              <input value={groupName} maxLength={24} onChange={(e) => setGroupName(e.target.value)} placeholder={t2(lang, "groupNamePh")}
                 className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-white placeholder:text-white/30" />
               <button onClick={createGroup} className="rounded-xl bg-emerald-400 px-4 font-black text-black active:scale-95">{t2(lang, "create")}</button>
             </div>
@@ -387,12 +447,14 @@ function FriendsPage() {
                   </div>
                   <button disabled={donated < 1000 || claimed || groupBusy}
                     onClick={async () => {
+                      if (busyRef.current) return;
+                      busyRef.current = true;
                       setGroupBusy(true);
                       try {
                         await setPref("team_box_claimed", [...(profile?.team_box_claimed || []), week]);
                         await addCurrency({ coins: 300, gems: 3 });
                         toast.success(t2(lang, "teamBoxOpened"));
-                      } finally { setGroupBusy(false); }
+                      } finally { setGroupBusy(false); busyRef.current = false; }
                     }}
                     className="btn-3d btn-gold mt-2 w-full py-2.5 disabled:opacity-50">
                     {claimed ? t2(lang, "claimedWeek") : donated >= 1000 ? t2(lang, "openTeamBox") : t2(lang, "donateTogether")}

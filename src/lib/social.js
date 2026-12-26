@@ -83,6 +83,37 @@ export async function cloudSelect(table, match) {
   } catch { return null; }
 }
 
+/** Latest group messages, newest first from the server (the old
+ *  unordered limit(50) froze chat at the first 50 messages forever). */
+export async function fetchGroupMessages(code) {
+  try {
+    const { data, error } = await supabase.from("group_messages").select("*")
+      .eq("group_code", code).order("created_at", { ascending: false }).limit(50);
+    if (!error && Array.isArray(data)) return data.reverse();
+  } catch { /* fall through */ }
+  return cloudSelect("group_messages", { group_code: code });
+}
+
+/** Exact-code group lookup. Returns {code,name,emoji}, null when the
+ *  group does not exist, or undefined when it cannot be verified
+ *  (offline / pre-v21 without public select). */
+export async function lookupGroup(code) {
+  try {
+    const rpc = await supabase.rpc("group_lookup", { p_code: code });
+    if (!rpc.error) {
+      const row = Array.isArray(rpc.data) ? rpc.data[0] : rpc.data;
+      return row ? { code: row.code, name: String(row.name || "").slice(0, 40), emoji: String(row.emoji || "🏰").slice(0, 4) } : null;
+    }
+    if (["PGRST202", "42883"].includes(rpc.error.code) || /group_lookup/.test(rpc.error.message || "")) {
+      const rows = await cloudSelect("groups", { code });
+      if (rows === null) return undefined;
+      const row = rows[0];
+      return row ? { code: row.code, name: String(row.name || "").slice(0, 40), emoji: String(row.emoji || "🏰").slice(0, 4) } : null;
+    }
+    return undefined;
+  } catch { return undefined; }
+}
+
 export function challengeLink(ch) {
   const p = new URLSearchParams({ ch: ch.code, from: ch.from, stake: ch.stake, target: ch.target });
   return `${window.location.origin}${window.location.pathname}#/friends?${p}`;

@@ -66,7 +66,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
     <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l2Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))}>
     <TimerBar timer={timer} className="mb-3" />
       <div className="flex items-center justify-center gap-1.5">
-        {Array.from({length:NEEDED}).map((i) => (
+        {Array.from({length:NEEDED}).map((_, i) => (
           <span
             key={i}
             className={cn(

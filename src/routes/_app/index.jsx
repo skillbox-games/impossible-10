@@ -16,11 +16,11 @@ import { MissionsCard } from "@/components/home/MissionsCard";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
-import { normalizeNick, todayKey } from "@/lib/gameLogic";
+import { normalizeNick, randomGuestNick, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
 import { TROPHY_ROAD, fetchQueue, leagueFor } from "@/lib/tournaments";
-import { activeEvent, dailyQuests } from "@/lib/economy";
-import { cn } from "@/lib/utils";
+import { activeEvent, dailyQuests, nextPassTier } from "@/lib/economy";
+import { BOTS, botSnapshot } from "@/lib/bots";
 import { t, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/")({
@@ -73,11 +73,10 @@ function HomePage() {
   const begin = async () => {
     if (!ready) return;
     if (profile) return goPlay({ nick: profile.nickname, map: profile.current_map || 1 });
-    const clean = normalizeNick(nick);
-    if (clean.length < 2) {
-      toast.error(t(lang, "home_nickShort"));
-      return;
-    }
+    // First-run quick play: an empty/short nickname never blocks PLAY —
+    // auto-pick a fun guest name (registration can claim a real one later).
+    let clean = normalizeNick(nick);
+    if (clean.length < 2) { clean = randomGuestNick(); setNick(clean); }
     setBusy(true);
     try {
       const p = await startProfile(clean);
@@ -93,6 +92,9 @@ function HomePage() {
       toast.success(t(lang, "home_dayClaimed").replace("{n}", res.day), {
         description: `+${res.reward.coins || 0} ${t(lang, "cur_coins")}${res.reward.gems ? ` · +${res.reward.gems} ${t(lang, "cur_gems")}` : ""}${res.reward.freeze ? ` · +${res.reward.freeze} 🧊` : ""}${res.usedFreeze ? ` · ${t(lang, "home_freezeUsed")}` : ""}`,
       });
+      if (res.comeback > 0) {
+        toast.success(t4(lang, "comeback_toast", { coins: res.comeback }));
+      }
       if (res.milestone) {
         toast.success(t4(lang, "streak_milestone", {
           n: res.streak, coins: res.milestone.coins,
@@ -122,6 +124,17 @@ function HomePage() {
   // Badge on the Daily Challenge button = today's challenge not played yet
   // (not the daily reward claim, which has its own card below).
   const dailyReady = !!profile && profile.daily_run_date !== today?.key;
+  // Next rival to beat: the weakest labeled bot rival still above the
+  // player's best run — a concrete chase target on the home screen.
+  const rival = (() => {
+    if (!profile || !(profile.games_played > 0)) return null;
+    const bestLevel = profile.best_level || 0;
+    const bestScore = profile.best_score || 0;
+    const above = BOTS.map((b) => botSnapshot(b))
+      .filter((b) => b.level > bestLevel || (b.level === bestLevel && b.score > bestScore))
+      .sort((a, b) => a.level - b.level || a.score - b.score);
+    return above[0] || "top";
+  })();
 
   return (
     <div>
@@ -256,6 +269,18 @@ function HomePage() {
         </Link>
       </section>
 
+      {rival && (
+        <Link to="/leaderboard" className="panel-dark mx-auto mt-4 flex max-w-md items-center gap-3 p-3.5">
+          <span className="text-3xl">{rival === "top" ? "👑" : "🎯"}</span>
+          <span className="min-w-0 flex-1 text-sm font-black leading-snug text-white">
+            {rival === "top"
+              ? t4(lang, "rival_top")
+              : t4(lang, "rival_next", { emoji: rival.emoji, name: rival.nickname, level: rival.level, score: rival.score.toLocaleString("en-US") })}
+          </span>
+          <span className="text-2xl text-white">›</span>
+        </Link>
+      )}
+
       {profile && (() => {
         const next = TROPHY_ROAD.find((r) => (profile.trophies || 0) < r.at);
         if (!next) return null;
@@ -315,6 +340,15 @@ function HomePage() {
               <span className="block h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500 transition-all"
                 style={{ width: Math.min(100, ((profile.xp || 0) / 2000) * 100) + "%" }} />
             </span>
+            {nextPassTier(profile.xp || 0) && (
+              <span className="mt-1.5 block text-center text-xs font-black text-cyan-200">
+                {t4(lang, "pass_toGo", {
+                  n: nextPassTier(profile.xp || 0).xp - (profile.xp || 0),
+                  tier: nextPassTier(profile.xp || 0).tier,
+                  coins: nextPassTier(profile.xp || 0).coins,
+                })}
+              </span>
+            )}
           </Link>
 
           <div className="mx-auto mt-4 max-w-md">

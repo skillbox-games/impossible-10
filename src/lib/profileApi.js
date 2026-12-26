@@ -1,5 +1,7 @@
 import { readStore, writeStore, newId } from "./storage.js";
 import { normalizeNick } from "./gameLogic.js";
+import { ACHIEVEMENTS, MISSIONS, SKINS, FRAMES, EFFECTS } from "./economy.js";
+import { CARDS } from "./cards.js";
 
 export function defaultProfile(nickname, refBy = "") {
   return {
@@ -14,6 +16,7 @@ export function defaultProfile(nickname, refBy = "") {
     current_map: 1,
     map_progress: {},
     wheel_last_at: "",
+    wheel_ad_date: "",
     invites_count: 0,
     invite_claimed: [],
     ad_coins_date: "",
@@ -77,62 +80,117 @@ const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements
 const OBJECT_FIELDS = ["map_progress","cards"];
 const NUMBER_FIELDS = ["coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days","xp"];
 const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code","daily_run_date","daily_best_date"];
-/** Migrate any old/corrupt profile shape to the current one. Never throws. */
+// Sane ceilings: a corrupt/edited save (or a hostile cloud row) must not
+// mint fractional/huge balances or break rendering with Infinity.
+const NUMBER_CAPS = { coins: 100000000, gems: 1000000, trophies: 1000000, xp: 10000000,
+  streak_freezes: 9999, skip_tokens: 9999, extra_lives: 9999, plus5s: 9999, shields: 9999, hints: 9999,
+  daily_streak: 3650, best_streak_days: 3650, ad_coins_today: 100000, rewarded_hearts_today: 100 };
+const STRING_CAPS = { user_id: 64, email: 254, group_code: 32 };
+const KNOWN = {
+  owned_skins: new Set(SKINS.map((x) => x.id)),
+  owned_frames: new Set(FRAMES.map((x) => x.id)),
+  owned_effects: new Set(EFFECTS.map((x) => x.id)),
+  achievements: new Set(ACHIEVEMENTS.map((x) => x.id)),
+  missions_claimed: new Set(MISSIONS.map((x) => x.id)),
+  cards: new Set(CARDS.map((x) => x.id)),
+};
+const clampNum = (v, cap) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.min(cap, Math.max(0, n)) : 0;
+};
+/** Migrate any old/corrupt profile shape to the current one. Never throws.
+ *  Only known fields survive; unknown ids/fields are dropped so they
+ *  cannot inflate metrics (achievements %, collector counts) forever. */
 export function normalizeProfile(raw, nicknameHint = "") {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  const nickname = normalizeNick(typeof src.nickname === "string" && src.nickname ? src.nickname : nicknameHint);
-  const out = { ...defaultProfile(nickname || "Player"), ...src, nickname: nickname || "Player" };
-  for (const f of ARRAY_FIELDS) out[f] = Array.isArray(src[f]) ? src[f].filter((x) => typeof x === "string" || typeof x === "number") : [...(defaultProfile("x")[f] || [])];
+  const nickname = normalizeNick(typeof src.nickname === "string" && src.nickname ? src.nickname : nicknameHint) || "Player";
+  const defaults = defaultProfile(nickname);
+  const out = { ...defaults, nickname };
+  for (const f of ARRAY_FIELDS) {
+    out[f] = Array.isArray(src[f]) ? src[f].filter((x) => typeof x === "string" || typeof x === "number") : [...defaults[f]];
+  }
   for (const f of OBJECT_FIELDS) {
     if (Array.isArray(src[f])) { // old shape: list of ids -> count map
       out[f] = {}; for (const id of src[f]) if (typeof id === "string") out[f][id] = (out[f][id] || 0) + 1;
     } else out[f] = src[f] && typeof src[f] === "object" ? { ...src[f] } : {};
   }
-  for (const f of NUMBER_FIELDS) { const n = Number(src[f]); out[f] = Number.isFinite(n) ? n : (defaultProfile("x")[f] ?? 0); }
-  for (const f of STRING_FIELDS) out[f] = typeof src[f] === "string" ? src[f] : "";
+  for (const f of NUMBER_FIELDS) {
+    // Missing field -> default; present-but-invalid -> 0 (never resurrect
+    // the 100-coin starter balance from a corrupt "abc" value).
+    out[f] = src[f] === undefined ? defaults[f] : clampNum(src[f], NUMBER_CAPS[f] ?? 1000000);
+  }
+  for (const f of STRING_FIELDS) {
+    out[f] = typeof src[f] === "string" ? src[f].slice(0, STRING_CAPS[f] ?? 40) : "";
+  }
   out.registered = Boolean(src.registered); out.marketing_opt_in = Boolean(src.marketing_opt_in);
   out.daily_best_won = Boolean(src.daily_best_won);
   out.ref_bonus_claimed = Boolean(src.ref_bonus_claimed); out.referral_claimed = Boolean(src.referral_claimed);
   out.mascot_on = src.mascot_on !== false; out.animations_on = src.animations_on !== false;
   out.sound_on = src.sound_on !== false;
+  out.ref_by = normalizeNick(out.ref_by);
+  // Only real group codes keep group benefits (Team Banner multiplier).
+  if (!/^GRP-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/.test(out.group_code)) out.group_code = "";
+  // Catalogue-known ids only; starters always owned; equipped must be owned.
+  for (const f of ["owned_skins", "owned_frames", "owned_effects", "achievements", "missions_claimed"]) {
+    out[f] = [...new Set(out[f].filter((x) => typeof x === "string" && KNOWN[f].has(x)))];
+  }
+  if (!out.owned_skins.includes("neon")) out.owned_skins.push("neon");
+  if (!out.owned_frames.includes("frame_none")) out.owned_frames.push("frame_none");
+  if (!out.owned_effects.includes("effect_none")) out.owned_effects.push("effect_none");
+  if (!out.owned_skins.includes(out.equipped_skin)) out.equipped_skin = "neon";
+  if (!out.owned_frames.includes(out.equipped_frame)) out.equipped_frame = "frame_none";
+  if (!out.owned_effects.includes(out.equipped_effect)) out.equipped_effect = "effect_none";
+  // Claim lists: dedupe + type/range filter (stale/duplicate claims must
+  // not block or double-pay).
+  out.invite_claimed = [...new Set(out.invite_claimed.filter((x) => Number.isInteger(x) && x >= 1 && x <= 10))];
+  out.pass_claimed = [...new Set(out.pass_claimed.filter((x) => Number.isInteger(x) && x >= 1 && x <= 20))];
+  out.trophy_road_claimed = [...new Set(out.trophy_road_claimed.filter((x) => Number.isInteger(x) && x >= 0 && x <= 100000))];
+  out.tourney_claimed = [...new Set(out.tourney_claimed.filter((x) => typeof x === "string" && x.length <= 40))].slice(-100);
+  out.team_box_claimed = [...new Set(out.team_box_claimed.filter((x) => typeof x === "string" && x.length <= 40))].slice(-100);
+  out.unlocked_map = Math.min(10, Math.max(1, out.unlocked_map || 1));
+  out.current_map = Math.min(out.unlocked_map, Math.max(1, out.current_map || 1));
+  out.max_hearts = Math.min(5, Math.max(3, out.max_hearts || 3));
+  out.best_level = Math.min(10, out.best_level);
+  out.daily_best_level = Math.min(10, out.daily_best_level);
+  out.best_score = Math.min(20000, out.best_score);
+  out.daily_best_score = Math.min(20000, out.daily_best_score);
+  out.invites_count = Math.min(10, out.invites_count);
+  for (const [k, v] of Object.entries(out.cards)) {
+    const n = clampNum(v, 5);
+    if (!KNOWN.cards.has(k) || n < 1) delete out.cards[k];
+    else out.cards[k] = n;
+  }
   // Dedupe equipped cards: the same card listed twice would double-count
   // its effect in cardEffects.
-  out.equipped_cards = [...new Set(out.equipped_cards.filter((x) => typeof x === "string"))].slice(0, 3);
-  for (const f of ["owned_skins", "owned_frames", "owned_effects", "achievements", "missions_claimed"]) {
-    out[f] = [...new Set(out[f].filter((x) => typeof x === "string"))];
-  }
-  // Clamp numeric fields to sane ranges (corrupt/edited saves).
-  for (const f of NUMBER_FIELDS) out[f] = Math.max(0, out[f]);
-  out.unlocked_map = Math.min(10, Math.max(1, Math.floor(out.unlocked_map) || 1));
-  out.current_map = Math.min(out.unlocked_map, Math.max(1, Math.floor(out.current_map) || 1));
-  out.max_hearts = Math.min(5, Math.max(3, Math.floor(out.max_hearts) || 3));
-  out.best_level = Math.min(10, Math.floor(out.best_level));
-  out.daily_best_level = Math.min(10, Math.floor(out.daily_best_level));
-  out.best_score = Math.min(20000, Math.floor(out.best_score));
-  out.daily_best_score = Math.min(20000, Math.floor(out.daily_best_score));
-  out.invites_count = Math.min(10, Math.floor(out.invites_count));
-  for (const [k, v] of Object.entries(out.cards)) {
-    const n = Math.floor(Number(v));
-    if (!Number.isFinite(n) || n < 1) delete out.cards[k];
-    else out.cards[k] = Math.min(5, n);
-  }
-  out.equipped_cards = out.equipped_cards.filter((id) => out.cards[id]);
+  out.equipped_cards = [...new Set(out.equipped_cards.filter((x) => typeof x === "string" && out.cards[x]))].slice(0, 3);
+  const mapProgress = {};
   for (const [k, v] of Object.entries(out.map_progress)) {
-    const n = Math.floor(Number(v));
-    out.map_progress[k] = Number.isFinite(n) ? Math.min(10, Math.max(0, n)) : 0;
+    const mapNo = Number(k);
+    if (Number.isInteger(mapNo) && mapNo >= 1 && mapNo <= 10) mapProgress[mapNo] = Math.min(10, clampNum(v, 10));
   }
+  out.map_progress = mapProgress;
   const dq = src.daily_quests;
   out.daily_quests = dq && typeof dq === "object" && !Array.isArray(dq)
-    ? { date: typeof dq.date === "string" ? dq.date : "", runs: Number(dq.runs) || 0, levels: Number(dq.levels) || 0, bestScore: Number(dq.bestScore) || 0, bestLevel: Number(dq.bestLevel) || 0, claimed: Array.isArray(dq.claimed) ? dq.claimed : [] }
+    ? { date: typeof dq.date === "string" ? dq.date.slice(0, 20) : "",
+        runs: clampNum(dq.runs, 100000), levels: clampNum(dq.levels, 100000),
+        bestScore: Math.min(20000, clampNum(dq.bestScore, 20000)), bestLevel: Math.min(10, clampNum(dq.bestLevel, 10)),
+        claimed: Array.isArray(dq.claimed) ? [...new Set(dq.claimed.filter((x) => typeof x === "string" && x.length <= 40))] : [] }
     : null;
-  if (!out.id || typeof out.id !== "string") out.id = newId();
+  out.id = typeof src.id === "string" && src.id ? src.id.slice(0, 64) : newId();
   return out;
 }
 
-function profiles() { const raw = readStore("profiles", {}); return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}; }
+function profiles() {
+  const raw = readStore("profiles", {});
+  const all = Object.create(null);
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [k, v] of Object.entries(raw)) if (v && typeof v === "object") all[k] = v;
+  }
+  return all;
+}
 
 function profileKey(all, nickname) {
-  if (all[nickname]) return nickname;
+  if (Object.prototype.hasOwnProperty.call(all, nickname)) return nickname;
   const lower = (nickname || "").toLowerCase();
   return Object.keys(all).find((k) => k.toLowerCase() === lower) || null;
 }

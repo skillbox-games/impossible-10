@@ -58,6 +58,15 @@ export function tournamentDefs(now = new Date()) {
 // Anything above is clamped before it is stored or compared (anti-cheat).
 export const MAX_SCORE = 20000;
 export const clampScore = (s) => Math.max(0, Math.min(MAX_SCORE, Math.round(Number(s) || 0)));
+export const clampStake = (s) => Math.max(0, Math.min(500, Math.floor(Number(s) || 0)));
+const cleanNick = (n) => (typeof n === "string" ? n.slice(0, 32) : "");
+const cleanScores = (scores) => {
+  const out = {};
+  if (scores && typeof scores === "object") {
+    for (const r of ["qf", "sf", "f"]) if (scores[r] != null) out[r] = clampScore(scores[r]);
+  }
+  return out;
+};
 
 const LOCAL_KEY = "imp10_tournaments";
 function loadLocal() {
@@ -80,11 +89,13 @@ export async function fetchEntries(key) {
   const local = loadLocal()[key]?.entries || [];
   const byNick = new Map();
   for (const e of [...local, ...(cloud || [])]) {
-    const prev = byNick.get(e.nickname);
-    byNick.set(e.nickname, {
-      nickname: e.nickname,
-      scores: { ...(prev?.scores || {}), ...(e.scores || {}) },
-      joined_at: prev?.joined_at || e.joined_at || new Date().toISOString(),
+    const nickname = cleanNick(e?.nickname);
+    if (!nickname) continue;
+    const prev = byNick.get(nickname);
+    byNick.set(nickname, {
+      nickname,
+      scores: { ...(prev?.scores || {}), ...cleanScores(e.scores) },
+      joined_at: prev?.joined_at || (typeof e.joined_at === "string" ? e.joined_at : new Date().toISOString()),
     });
   }
   return { entries: [...byNick.values()].sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at))), cloud: !!cloud };
@@ -104,22 +115,43 @@ export async function joinTournament(key, nickname, userId) {
   } catch { /* local fallback already saved */ }
 }
 
-export async function submitTourneyScore(key, nickname, round, score) {
+export async function submitTourneyScore(key, nickname, round, score, userId) {
+  if (!["qf", "sf", "f"].includes(round)) return 0;
   const clean = clampScore(score);
   const local = loadLocal();
   const slot = local[key] || { entries: [] };
   let mine = slot.entries.find((e) => e.nickname === nickname);
   if (!mine) { mine = { nickname, scores: {}, joined_at: new Date().toISOString() }; slot.entries.push(mine); }
+  mine.scores = cleanScores(mine.scores);
   // First submitted score per round counts — no re-rolling a bad run.
   if (mine.scores[round] == null) mine.scores[round] = clean;
   saveLocal({ [key]: slot });
   try {
     const { data } = await supabase.from("tournament_entries").select("scores")
       .eq("tournament_key", key).eq("nickname", nickname).maybeSingle();
-    const scores = { ...(data?.scores || {}) };
-    if (scores[round] == null) scores[round] = clean;
-    await supabase.from("tournament_entries")
-      .upsert({ tournament_key: key, nickname, scores }, { onConflict: "tournament_key,nickname" });
+    const scores = cleanScores(data?.scores);
+    if (scores[round] == null) {
+      scores[round] = clean;
+      if (data) {
+        await supabase.from("tournament_entries").update({ scores })
+          .eq("tournament_key", key).eq("nickname", nickname);
+      } else {
+        // Insert an empty entry first, then set the score: the v21 guard
+        // trigger forces scores={} on insert so nobody can join with a
+        // preset bracket. (Pre-v21 this works too.)
+        const row = userId
+          ? { tournament_key: key, nickname, user_id: userId, scores: {} }
+          : { tournament_key: key, nickname, scores: {} };
+        const { error } = await supabase.from("tournament_entries").insert(row);
+        if (!error) {
+          await supabase.from("tournament_entries").update({ scores })
+            .eq("tournament_key", key).eq("nickname", nickname);
+        } else {
+          await supabase.from("tournament_entries")
+            .upsert({ tournament_key: key, nickname, scores }, { onConflict: "tournament_key,nickname" });
+        }
+      }
+    }
   } catch { /* local mirror kept */ }
   return mine.scores[round];
 }
@@ -218,11 +250,12 @@ export async function fetchQueue(myNick) {
       .eq("status", "queue").order("created_at", { ascending: false }).limit(20);
     if (error || !data) return null;
     return data.filter((c) => c.from_nick !== myNick)
-      .map((c) => ({ code: c.code, from: c.from_nick, stake: c.stake, target: clampScore(c.target) }));
+      .map((c) => ({ code: c.code, from: cleanNick(c.from_nick), stake: clampStake(c.stake), target: clampScore(c.target) }))
+      .filter((c) => c.from && c.stake >= 1 && typeof c.code === "string" && c.code.length <= 20);
   } catch { return null; }
 }
 export async function joinQueue(code, nickname, stake, target, userId) {
-  const row = { code, from_nick: nickname, stake, target: clampScore(target), status: "queue" };
+  const row = { code, from_nick: nickname, stake: clampStake(stake), target: clampScore(target), status: "queue" };
   try {
     let { error } = await supabase.from("challenges")
       .insert(userId ? { ...row, from_user_id: userId } : row);
@@ -264,11 +297,20 @@ export async function acceptQueue(code, nickname, userId) {
  *  still enforces the on-device single-use list). */
 export async function verifyChallenge(code) {
   try {
-    const { data, error } = await supabase.from("challenges").select("*").eq("code", code).maybeSingle();
-    if (error) return { ok: null };
+    // v21: exact-code RPC only (open friend challenges are not listable).
+    // Fall back to direct select only when the RPC is not installed yet.
+    let data = null;
+    const rpc = await supabase.rpc("verify_challenge", { p_code: code });
+    if (!rpc.error) {
+      data = Array.isArray(rpc.data) ? rpc.data[0] || null : rpc.data;
+    } else if (["PGRST202", "42883"].includes(rpc.error.code) || /verify_challenge/.test(rpc.error.message || "")) {
+      const direct = await supabase.from("challenges").select("*").eq("code", code).maybeSingle();
+      if (direct.error) return { ok: null };
+      data = direct.data;
+    } else return { ok: null };
     if (!data) return { ok: false, reason: "missing" };
     const ch = { code: data.code, from: data.from_nick,
-      stake: Math.max(0, Math.min(500, data.stake | 0)), target: clampScore(data.target) };
+      stake: clampStake(data.stake), target: clampScore(data.target) };
     if (data.expires_at && Date.parse(data.expires_at) <= Date.now()) return { ok: false, reason: "expired", ch };
     if (data.status && data.status !== "open") return { ok: false, reason: "played", ch };
     return { ok: true, ch };
@@ -314,9 +356,16 @@ export async function settleChallenge(code, { nickname, score, won, from }) {
 export async function leaveTournament(key, nickname) {
   const local = loadLocal();
   const slot = local[key];
-  if (slot) { slot.entries = slot.entries.filter((e) => e.nickname !== nickname); saveLocal({ [key]: slot }); }
+  let removed = false;
+  if (slot?.entries?.some((e) => e.nickname === nickname)) {
+    slot.entries = slot.entries.filter((e) => e.nickname !== nickname);
+    saveLocal({ [key]: slot });
+    removed = true;
+  }
   try {
-    await supabase.from("tournament_entries").delete()
-      .eq("tournament_key", key).eq("nickname", nickname);
+    const { data } = await supabase.from("tournament_entries").delete()
+      .eq("tournament_key", key).eq("nickname", nickname).select();
+    if (data?.length) removed = true;
   } catch { /* local removed */ }
+  return removed;
 }

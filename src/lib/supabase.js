@@ -43,12 +43,13 @@ export const magicLinkPromise = (async () => {
     const authError = params.get("error_description") || params.get("error");
     if (authError && (hash.includes("error=") || hash.includes("error_description="))) {
       cleanUrl();
-      try { window.sessionStorage.setItem("imp10_auth_error", authError); } catch { /* ignore */ }
+      void authError; // raw URL text is never shown; use a translated key
+      try { window.sessionStorage.setItem("imp10_auth_error", "auth_expired"); } catch { /* ignore */ }
       return false;
     }
     const query = new URLSearchParams(window.location.search);
     const code = query.get("code");
-    if (code) {
+    if (code && /^[A-Za-z0-9._-]{16,}$/.test(code)) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       query.delete("code");
       const qs = query.toString();
@@ -60,7 +61,7 @@ export const magicLinkPromise = (async () => {
     }
   } catch (e) {
     console.error("magic link sign-in failed", e);
-    try { window.sessionStorage.setItem("imp10_auth_error", "That sign-in link expired. Request a new one."); } catch { /* ignore */ }
+    try { window.sessionStorage.setItem("imp10_auth_error", "auth_expired"); } catch { /* ignore */ }
   }
   return false;
 })();

@@ -59,7 +59,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const freeSkips = useRef(null); if (freeSkips.current === null) freeSkips.current = fx.freeSkips;
   const navigate = useNavigate();
 
-  const maxHearts = Math.max(3, profile?.max_hearts || 3) + fx.hearts;
+  const maxHearts = Math.min(9, Math.min(5, Math.max(3, profile?.max_hearts || 3)) + fx.hearts);
 
   const [level, setLevel] = useState(1);
   const [lives, setLives] = useState(maxHearts);
@@ -84,6 +84,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const [flash, setFlash] = useState(false);
   const runSeed = useRef(Math.floor(Math.random() * 1e9));
   const savedRef = useRef(false);
+  const actionRef = useRef(false); // synchronous double-click guard for item actions
   const rewardedRef = useRef(false); // run bonus already paid (revive must not double-pay)
   const startedAt = useRef(Date.now());
   const prevBest = useRef(null); if (prevBest.current === null) prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
@@ -151,9 +152,11 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     if (won) fireConfetti();
     try {
       const tourney = loadSocial().pendingTourney;
-      if (tourney && profile?.nickname) {
+      const tourneyMine = tourney && profile?.nickname
+        && (!tourney.nickname || tourney.nickname.toLowerCase() === profile.nickname.toLowerCase());
+      if (tourneyMine) {
         saveSocial({ pendingTourney: null });
-        const submitted = await submitTourneyScore(tourney.key, profile.nickname, tourney.round, finalScore);
+        const submitted = await submitTourneyScore(tourney.key, profile.nickname, tourney.round, finalScore, profile.user_id || undefined);
         if (!quit) {
           const roundName = t3(lang, tourney.round === "qf" ? "roundQf" : tourney.round === "sf" ? "roundSf" : "roundF");
           toast.success(t3(lang, "tourneySubmitted").replace("{round}", roundName).replace("{n}", submitted), {
@@ -324,21 +327,34 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
   /** Optional: rewarded video gives one heart back after a run ends. */
   const reviveWithVideo = async () => {
-    const res = await claimRewardedRevive();
-    if (res?.ok) resumeRun(1);
-    return res;
+    if (actionRef.current) return { ok: false, reason: "busy" };
+    actionRef.current = true;
+    try {
+      const res = await claimRewardedRevive();
+      if (res?.ok) resumeRun(1);
+      return res;
+    } finally { actionRef.current = false; }
   };
 
   const reviveWithItem = async () => {
+    if (actionRef.current) return;
+    actionRef.current = true;
     setBusy(true);
-    const ok = await consumeItem("extra_lives");
-    setBusy(false);
-    if (!ok) return;
-    resumeRun(1);
-    toast.success(t3(lang, "revivedHeart"));
+    try {
+      const ok = await consumeItem("extra_lives");
+      if (!ok) return;
+      resumeRun(1);
+      toast.success(t3(lang, "revivedHeart"));
+    } finally { setBusy(false); actionRef.current = false; }
   };
 
   const skipLevel = async () => {
+    if (actionRef.current) return;
+    actionRef.current = true;
+    try { await skipLevelInner(); } finally { actionRef.current = false; }
+  };
+
+  const skipLevelInner = async () => {
     if (level >= 10) {
       toast.error(t3(lang, "bossNoSkip"));
       return;
@@ -378,27 +394,35 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   };
 
   const usePlus5 = async () => {
+    if (actionRef.current) return;
     if ((profile?.plus5s || 0) < 1) {
       toast.error(t3(lang, "noPlus5"), { description: t3(lang, "buyShop") });
       return;
     }
-    const ok = await consumeItem("plus5s");
-    if (ok) {
-      setBoost((b) => b + 1);
-      toast.success(t3(lang, "plus5sec"));
-    }
+    actionRef.current = true;
+    try {
+      const ok = await consumeItem("plus5s");
+      if (ok) {
+        setBoost((b) => b + 1);
+        toast.success(t3(lang, "plus5sec"));
+      }
+    } finally { actionRef.current = false; }
   };
 
   const useHint = async () => {
+    if (actionRef.current || hint > 0) return; // hint benefit does not stack
     if ((profile?.hints || 0) < 1) {
       toast.error(t3(lang, "noHints"), { description: t3(lang, "buyShop") });
       return;
     }
-    const ok = await consumeItem("hints");
-    if (ok) {
-      setHint((h) => h + 1);
-      toast.success(t3(lang, "hintRevealed"));
-    }
+    actionRef.current = true;
+    try {
+      const ok = await consumeItem("hints");
+      if (ok) {
+        setHint((h) => h + 1);
+        toast.success(t3(lang, "hintRevealed"));
+      }
+    } finally { actionRef.current = false; }
   };
 
   const exitRun = async () => {
@@ -452,18 +476,20 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
   // Keyboard: Space/Enter skips the intro, retries after a fail, and
   // restarts from the end screen. Never hijack typing or focused buttons.
+  const keyHandlerRef = useRef(null);
+  keyHandlerRef.current = (e) => {
+    if (e.code !== "Space" && e.code !== "Enter") return;
+    const tag = e.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return;
+    if (phase === "intro") { e.preventDefault(); setPhase("play"); }
+    else if (phase === "fail" && !busy) { e.preventDefault(); retry(); }
+    else if (phase === "end" && !busy) { e.preventDefault(); playAgain(); }
+  };
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.code !== "Space" && e.code !== "Enter") return;
-      const tag = e.target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return;
-      if (phase === "intro") { e.preventDefault(); setPhase("play"); }
-      else if (phase === "fail" && !busy) { e.preventDefault(); retry(); }
-      else if (phase === "end" && !busy) { e.preventDefault(); playAgain(); }
-    };
+    const onKey = (e) => keyHandlerRef.current?.(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const LevelComponent = LEVEL_COMPONENTS[level - 1];
   const roast = t3(lang, `roast${roastIdx}`).replace("{n}", level);
@@ -508,7 +534,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           )}
         </div>
 
-        {phase !== "intro" && (
+        {phase === "play" && (
           <div key={`${level}-${attempt}-${runId}`} className="animate-level-in flex min-h-0 flex-1 flex-col">
             <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} />
           </div>

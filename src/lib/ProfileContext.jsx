@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey } from "@/lib/gameLogic";
-import { DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
+import { DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
   createProfile,
@@ -13,12 +13,13 @@ import {
   submitTournament,
   updateProfile,
   restoreProfileSnapshot,
+  normalizeProfile,
 } from "@/lib/profileApi";
 import { isoWeekKey } from "@/lib/week";
 import { saveRun } from "@/lib/leaderboard";
 import { REWARDED_DAILY_CAP, AD_COIN_REWARD, AD_COIN_DAILY_CAP } from "@/lib/rewardedAds";
 import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
-import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud, loadPendingRegistration, clearPendingRegistration, nicknameTaken, claimReferral, myReferralCount, isNicknameConflict } from "@/lib/account";
+import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, deleteCloudSocialData, signOutCloud, loadPendingRegistration, clearPendingRegistration, nicknameTaken, claimReferral, myReferralCount, isNicknameConflict } from "@/lib/account";
 import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
 import { getLang, t } from "@/lib/i18n";
@@ -48,11 +49,17 @@ export function ProfileProvider({ children }) {
     if (patchObj.nickname && cur.nickname && patchObj.nickname.toLowerCase() !== cur.nickname.toLowerCase()) {
       patchObj = { ...patchObj }; delete patchObj.nickname;
     }
-    const next = { ...cur, ...patchObj };
+    if (cur.user_id && patchObj.user_id && patchObj.user_id !== cur.user_id) {
+      patchObj = { ...patchObj }; delete patchObj.user_id;
+    }
+    // Normalize the merged profile: in-memory, localStorage and the cloud
+    // copy must never diverge (negative/fractional/huge/unknown values
+    // used to live on in memory and sync to the cloud).
+    const next = { ...normalizeProfile({ ...cur, ...patchObj, nickname: cur.nickname }, cur.nickname), id: cur.id };
     ref.current = next;
     setProfile(next);
     try {
-      await updateProfile(cur.id, patchObj);
+      await updateProfile(cur.id, next);
     } catch (e) {
       console.error("profile save failed", e);
     }
@@ -200,16 +207,22 @@ export function ProfileProvider({ children }) {
           const local = ref.current;
           // Merge: never lose newer local progress (coins/best) on restore.
           const merged = { ...cloud.progress };
-          if (local && local.nickname === cloud.nickname) {
+          const sameLocal = local && local.nickname.toLowerCase() === String(cloud.nickname).toLowerCase();
+          if (sameLocal) {
             for (const f of ["coins","gems","best_level","best_score","games_played","trophies","invites_count"]) merged[f]=Math.min(f==="invites_count"?10:Infinity,Math.max(Number(merged[f]||0),Number(local[f]||0)));
           }
-          const discountUntil = [merged.shop_discount_until, (local && local.nickname===cloud.nickname) ? local.shop_discount_until : null].filter(Boolean).sort().pop() || new Date(Date.now() + DISCOUNT_MS).toISOString();
+          const discountTimes = [merged.shop_discount_until, sameLocal ? local.shop_discount_until : null]
+            .map((v) => Date.parse(v || "")).filter(Number.isFinite);
+          const discountUntil = discountTimes.length
+            ? new Date(Math.max(...discountTimes)).toISOString()
+            : new Date(Date.now() + DISCOUNT_MS).toISOString();
           const restored = { ...merged, shop_discount_until: discountUntil, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
           const p = await restoreProfileSnapshot(restored);
-          if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); }
+          if (!p) { cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
+          window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p);
           clearPendingRegistration();
           cloudLoadedFor.current = user.id;
-          upsertCloudProfile(user, restored).catch(()=>{});
+          upsertCloudProfile(user, p).catch(()=>{});
           syncReferral(user.id);
           return;
         }
@@ -297,6 +310,8 @@ export function ProfileProvider({ children }) {
     ({ coins = 0, gems = 0 } = {}) => {
       const cur = ref.current;
       if (!cur) return;
+      coins = Math.min(1000000, Math.max(0, Math.floor(Number(coins) || 0)));
+      gems = Math.min(100000, Math.max(0, Math.floor(Number(gems) || 0)));
       const patchObj = { coins: (cur.coins || 0) + coins };
       if (gems) {
         patchObj.gems = (cur.gems || 0) + gems;
@@ -319,10 +334,11 @@ export function ProfileProvider({ children }) {
     [patch],
   );
 
+  const ITEM_FIELDS = ["skip_tokens", "extra_lives", "plus5s", "shields", "hints", "streak_freezes"];
   const consumeItem = useCallback(
     async (field, qty = 1) => {
       const cur = ref.current; qty = Math.max(1, Math.floor(Number(qty) || 1));
-      if (!cur || (cur[field] || 0) < qty) return false;
+      if (!cur || !ITEM_FIELDS.includes(field) || (cur[field] || 0) < qty) return false;
       await patch({ [field]: (cur[field] || 0) - qty });
       return true;
     },
@@ -332,7 +348,8 @@ export function ProfileProvider({ children }) {
   const addItem = useCallback(
     (field, qty = 1) => {
       const cur = ref.current;
-      if (!cur) return;
+      if (!cur || !ITEM_FIELDS.includes(field)) return;
+      qty = Math.min(9999, Math.max(0, Math.floor(Number(qty) || 0)));
       return patch({ [field]: (cur[field] || 0) + qty });
     },
     [patch],
@@ -404,22 +421,14 @@ export function ProfileProvider({ children }) {
     async (id) => {
       const cur = ref.current;
       if (!cur) return { ok: false };
-      const list = id.startsWith("frame_")
-        ? cur.owned_frames
-        : id.startsWith("effect_")
-          ? cur.owned_effects
-          : cur.owned_skins;
-      if ((list || []).includes(id)) {
+      const item = SHOP_INDEX[id];
+      if (!item || !["skin", "frame", "effect"].includes(item.kind)) return { ok: false };
+      const field = item.kind === "frame" ? "owned_frames" : item.kind === "effect" ? "owned_effects" : "owned_skins";
+      if ((cur[field] || []).includes(item.id)) {
         await addCurrency({ coins: 150 });
         return { ok: true, converted: true };
       }
-      if (id.startsWith("frame_")) {
-        await patch({ owned_frames: [...(cur.owned_frames || []), id] });
-      } else if (id.startsWith("effect_")) {
-        await patch({ owned_effects: [...(cur.owned_effects || []), id] });
-      } else {
-        await patch({ owned_skins: [...(cur.owned_skins || []), id] });
-      }
+      await patch({ [field]: [...(cur[field] || []), item.id] });
       return { ok: true };
     },
     [patch, addCurrency],
@@ -454,7 +463,10 @@ export function ProfileProvider({ children }) {
     const day = ((streak - 1) % 7) + 1;
     const reward = DAILY_REWARDS[day - 1];
     const milestone = streakMilestone(streak);
-    const coins = (reward.coins || 0) + (milestone?.coins || 0);
+    // Streak died (away too long / not enough freezes): welcome-back
+    // payout instead of a bare reset — same number the card promised.
+    const comeback = usedFreeze ? 0 : comebackBonus(gap, cur.daily_streak || 0);
+    const coins = (reward.coins || 0) + (milestone?.coins || 0) + comeback;
     const gems = (reward.gems || 0) + (milestone?.gems || 0);
     const patchObj = {
       last_daily_claim: today,
@@ -470,7 +482,7 @@ export function ProfileProvider({ children }) {
     if (usedFreeze) patchObj.streak_freezes = Math.max(0, (patchObj.streak_freezes ?? freezes) - freezesUsed);
     const merged = await patch(patchObj);
     await syncAchievementsNow(merged);
-    return { ok: true, reward, day, usedFreeze, streak, milestone };
+    return { ok: true, reward, day, usedFreeze, streak, milestone, comeback };
   }, [patch, syncAchievementsNow]);
 
   const claimMission = useCallback(
@@ -504,7 +516,14 @@ export function ProfileProvider({ children }) {
       // Quitting grants nothing: no coins/gems/bonus/daily/quests/achievements,
       // no games-played or levels-passed credit to farm missions with.
       if (run.quit) return { coins: 0, gems: 0, unlocked: [] };
-      const map = Math.min(10, Math.max(1, run.map || 1));
+      run = { ...run,
+        level: Math.min(10, Math.max(0, Math.floor(Number(run.level) || 0))),
+        score: Math.min(20000, Math.max(0, Math.floor(Number(run.score) || 0))),
+        levelsPassed: Math.min(10, Math.max(0, Math.floor(Number(run.levelsPassed) || 0))),
+        coinsEarned: Math.min(10000, Math.max(0, Math.floor(Number(run.coinsEarned) || 0))),
+        bestStreak: Math.min(10, Math.max(0, Math.floor(Number(run.bestStreak) || 0))),
+      };
+      const map = Math.min(10, Math.max(1, Math.floor(Number(run.map) || 1)));
       const ev = activeEvent();
       // Revive after the end screen: the first finish already paid the run
       // bonus / bot bonus / daily bonus, so the resumed segment only earns
@@ -689,7 +708,7 @@ export function ProfileProvider({ children }) {
 
   const setCurrentMap = useCallback((m) => {
     const cur = ref.current; if (!cur) return;
-    const map = Math.min(cur.unlocked_map || 1, Math.max(1, m));
+    const map = Math.min(cur.unlocked_map || 1, Math.max(1, Math.floor(Number(m) || 1)));
     return patch({ current_map: map });
   }, [patch]);
 
@@ -701,6 +720,12 @@ export function ProfileProvider({ children }) {
     fresh.referral_claimed = Boolean(cur.referral_claimed);
     fresh.invites_count = Math.min(10, cur.invites_count || 0);
     fresh.invite_claimed = [...(cur.invite_claimed || [])];
+    // Resetting progress is not withdrawing consent or preferences.
+    fresh.marketing_opt_in = Boolean(cur.marketing_opt_in);
+    fresh.mascot_on = cur.mascot_on !== false;
+    fresh.animations_on = cur.animations_on !== false;
+    fresh.sound_on = cur.sound_on !== false;
+    fresh.group_code = cur.group_code || "";
     if (cur.user_id) {
       fresh.user_id = cur.user_id;
       fresh.email = cur.email;
@@ -710,32 +735,87 @@ export function ProfileProvider({ children }) {
     await patch(fresh);
   }, [patch]);
 
-  const setPref = useCallback((key, value) => patch({ [key]: value }), [patch]);
+  const PREF_FIELDS = ["cards", "equipped_cards", "trophies", "tourney_claimed",
+    "trophy_road_claimed", "group_code", "team_box_claimed",
+    "mascot_on", "animations_on", "sound_on"];
+  const setPref = useCallback((key, value) => {
+    if (!PREF_FIELDS.includes(key)) return null;
+    return patch({ [key]: value });
+  }, [patch]);
 
-  /** Data deletion on request: removes the stored profile and clears this device. */
+  // Atomic claims: read the LATEST profile from ref so two rapid claims
+  // cannot overwrite each other's claimed-list (double-pay on reload).
+  const claimTrophyRoad = useCallback(async (step) => {
+    const cur = ref.current;
+    if (!cur || !step || (cur.trophy_road_claimed || []).includes(step.at)) return { ok: false };
+    if ((cur.trophies || 0) < step.at) return { ok: false };
+    const coins = Math.max(0, Math.floor(Number(step.coins) || 0));
+    const gems = Math.max(0, Math.floor(Number(step.gems) || 0));
+    const merged = await patch({
+      trophy_road_claimed: [...(cur.trophy_road_claimed || []), step.at],
+      coins: (cur.coins || 0) + coins,
+      gems: (cur.gems || 0) + gems,
+      gems_earned_total: (cur.gems_earned_total || 0) + gems,
+    });
+    return { ok: true, merged };
+  }, [patch]);
+
+  const claimTournamentPrize = useCallback(async (key, prize) => {
+    const cur = ref.current;
+    if (!cur || !key || !prize || (cur.tourney_claimed || []).includes(key)) return { ok: false };
+    const coins = Math.max(0, Math.floor(Number(prize.coins) || 0));
+    const gems = Math.max(0, Math.floor(Number(prize.gems) || 0));
+    const trophies = Math.max(0, Math.floor(Number(prize.trophies) || 0));
+    const merged = await patch({
+      tourney_claimed: [...(cur.tourney_claimed || []), key],
+      trophies: (cur.trophies || 0) + trophies,
+      coins: (cur.coins || 0) + coins,
+      gems: (cur.gems || 0) + gems,
+      gems_earned_total: (cur.gems_earned_total || 0) + gems,
+    });
+    return { ok: true, merged };
+  }, [patch]);
+
+  /** Data deletion on request: cloud row first (abort if that fails so
+   *  the UI never claims "deleted" while the account can still restore),
+   *  then local traces. */
   const deleteProfile = useCallback(async () => {
     const cur = ref.current;
     if (!cur) return false;
+    if (cur.user_id) {
+      try {
+        await deleteCloudSocialData(cur.user_id);
+        await deleteCloudProfile(cur.user_id);
+      } catch (e) {
+        console.error("cloud delete failed", e);
+        return false;
+      }
+    }
     try {
       await deleteProfileRecord(cur.id);
     } catch (e) {
       console.error("profile delete failed", e);
       return false;
     }
-    try {
-      window.localStorage.removeItem(NICK_KEY);
-    } catch {
-      /* storage unavailable */
-    }
-    // Delete the cloud profile row + sign out. (Removing the underlying
-    // auth identity itself requires a server admin key; see Privacy/Deletion
-    // pages - the email record can be erased on request to the contact.)
-    try { if (cur.user_id) await deleteCloudProfile(cur.user_id); } catch (e) { console.error("cloud delete failed", e); }
     await signOutCloud();
     // NOTE: imp10_device_id / imp10_device_nicks / imp10_ref_bonus_device /
     // played-challenge list intentionally survive deletion, so deleting a
-    // profile cannot reset invite bonuses or replay challenges.
-    try{ ["imp10_account","imp10_marketing_opt_in","imp10_registered_email","imp10_pending_reg"].forEach(k=>window.localStorage.removeItem(k)); }catch{ /* ignore */ }
+    // profile cannot reset invite bonuses or replay challenges. Language
+    // and cookie-consent preferences also stay (not personal progress).
+    try {
+      let played = [];
+      try {
+        const social = JSON.parse(window.localStorage.getItem("imp10_social") || "{}");
+        if (Array.isArray(social?.playedChallenges)) played = social.playedChallenges;
+      } catch { /* ignore */ }
+      ["imp10_account", "imp10_marketing_opt_in", "imp10_registered_email",
+       "imp10_pending_reg", "imp10_db_leaderboard", "imp10_db_tournament",
+       "imp10_db_hall_of_fame", "imp10_tournaments", "imp10_best",
+       "imp10_invite_popup", "imp10_streak_popup", "imp10_wheel_popup",
+       "imp10_tour_done", "imp10_otp_last", NICK_KEY,
+      ].forEach((k) => window.localStorage.removeItem(k));
+      window.localStorage.setItem("imp10_social", JSON.stringify({ playedChallenges: played }));
+    } catch { /* ignore */ }
     ref.current = null;
     setProfile(null);
     return true;
@@ -763,7 +843,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
+    setPref, claimTrophyRoad, claimTournamentPrize, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

@@ -10,7 +10,7 @@
       var u = new URL(location.href);
       u.searchParams.set("v", String(Date.now()));
       location.replace(u.toString());
-    } catch (e) { /* ignore */ }
+    } catch { /* ignore */ }
   }
   window.addEventListener("vite:preloadError", function (e) {
     e.preventDefault();
@@ -19,13 +19,13 @@
   window.addEventListener("error", function (e) {
     var m = String((e && e.message) || "");
     if (/dynamically imported module|ChunkLoadError|Importing a module script failed/i.test(m)) {
-      reloadOnce(m.slice(0, 80));
+      reloadOnce("chunk");
     }
   }, true);
   window.addEventListener("unhandledrejection", function (e) {
     var m = String((e && e.reason && e.reason.message) || (e && e.reason) || "");
-    if (/dynamically imported module|Failed to fetch|ChunkLoadError/i.test(m)) {
-      reloadOnce(m.slice(0, 80));
+    if (/dynamically imported module|ChunkLoadError|Importing a module script failed/i.test(m)) {
+      reloadOnce("chunk");
     }
   });
 })();

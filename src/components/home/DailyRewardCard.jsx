@@ -1,4 +1,4 @@
-import { DAILY_REWARDS, nextStreakMilestone } from "@/lib/economy";
+import { DAILY_REWARDS, comebackBonus, nextStreakMilestone } from "@/lib/economy";
 import { t4 } from "@/lib/i18n4";
 import { todayKey } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,9 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
     ? ((streak - 1) % 7) + 1
     : ((alive ? streak : 0) % 7) + 1;
   const nextMilestone = nextStreakMilestone(shownStreak);
+  // Returning after the streak died: promise the exact comeback payout
+  // claimDaily will pay (shared comebackBonus), never a different number.
+  const comeback = !claimedToday && !alive ? comebackBonus(gap, streak) : 0;
 
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
@@ -78,6 +81,12 @@ export function DailyRewardCard({ profile, onClaim, busy }) {
             coins: nextMilestone.coins,
             gems: nextMilestone.gems ? ` +${nextMilestone.gems} 💎` : "",
           })}
+        </p>
+      )}
+
+      {comeback > 0 && (
+        <p className="mt-2.5 rounded-xl border border-pink-400/40 bg-pink-400/10 px-3 py-2 text-center text-sm font-black text-pink-200">
+          {t4(lang, "comeback_card", { coins: comeback })}
         </p>
       )}
 

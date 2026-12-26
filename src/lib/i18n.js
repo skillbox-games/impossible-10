@@ -15,9 +15,13 @@ export const LANGS = [
 ];
 const KEY = "imp10_lang";
 export const getLang = () => {
-  try { return localStorage.getItem(KEY) || ""; } catch { return ""; }
+  try {
+    const v = localStorage.getItem(KEY) || "";
+    return LANGS.some((l) => l.code === v) ? v : "";
+  } catch { return ""; }
 };
 export function setLang(code) {
+  if (!LANGS.some((l) => l.code === code)) code = "en";
   try { localStorage.setItem(KEY, code); } catch { /* ignore */ }
   applyDir(code);
   window.dispatchEvent(new CustomEvent("imp10-lang", { detail: code }));

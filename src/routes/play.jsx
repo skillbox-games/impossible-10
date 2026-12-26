@@ -22,7 +22,7 @@ export const Route = createFileRoute("/play")({
 
 function PlayPage() {
   const lang = useLang();
-  const { profile } = useProfile();
+  const { profile, ready } = useProfile();
   const { nick, daily, bot, map } = Route.useSearch();
   const [storedNick, setStoredNick] = useState("");
 
@@ -30,7 +30,7 @@ function PlayPage() {
     setStoredNick(window.localStorage.getItem(NICK_KEY) || "");
   }, []);
 
-  const name = normalizeNick(nick) || normalizeNick(storedNick) || t3(lang, "anonymous");
+  const name = profile?.nickname || normalizeNick(nick) || normalizeNick(storedNick) || t3(lang, "anonymous");
   const isDaily = Boolean(daily) && daily === todayKey();
   const dateKey = todayKey();
   const unlockedMap = Math.min(10, Math.max(1, profile?.unlocked_map || 1));
@@ -48,14 +48,20 @@ function PlayPage() {
           {isDaily ? t3(lang, "dailyDate").replace("{date}", dateKey) : t3(lang, "classicRun")}
         </span>
       </div>
-      <GameEngine
-        key={`${isDaily ? dateKey : "classic"}-${bot || "solo"}`}
-        nick={name}
-        daily={isDaily}
-        dateKey={dateKey}
-        bot={bot}
-        map={Math.min(unlockedMap, Math.max(1, map || 1))}
-      />
+      {ready ? (
+        <GameEngine
+          key={`${isDaily ? dateKey : "classic"}-${bot || "solo"}-${Math.min(unlockedMap, Math.max(1, map || 1))}-${name}`}
+          nick={name}
+          daily={isDaily}
+          dateKey={dateKey}
+          bot={bot.slice(0, 32)}
+          map={Math.min(unlockedMap, Math.max(1, map || 1))}
+        />
+      ) : (
+        <div className="flex flex-1 items-center justify-center" aria-busy="true">
+          <span className="animate-bounce-soft text-6xl">🦊</span>
+        </div>
+      )}
       <Starfield />
     </div>
   );

@@ -67,7 +67,7 @@ export function useCountdown(totalMs, onExpire, running = true, resetKey = 0, bo
         timeout = window.setTimeout(expire, left + 30);
         return;
       }
-      s.expired = true;
+      s.expired = true; s.running = false;
       s.remaining = 0;
       cbRef.current?.();
     };

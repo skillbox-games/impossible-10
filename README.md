@@ -23,7 +23,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 27 static checks: version sync, odds vs rolls,
+npm run audit   # 36 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks
 npm run lint
 npm run build   # -> dist/, pushed to the gh-pages branch
@@ -33,5 +33,8 @@ Version lives in `src/lib/version.js` + `<meta name="version">` in
 
 SQL setup files: `supabase-setup.sql`, `supabase-social.sql`,
 `supabase-tournaments.sql`, `supabase-security-v16.sql`,
-`supabase-no-duplicate-signup.sql`, `supabase-stats.sql`.
+`supabase-no-duplicate-signup.sql`, `supabase-stats.sql`,
+then `supabase-security-v21.sql` (owner-run; closes challenge/group
+enumeration and tournament score forgery). Do not re-run
+`supabase-grants-fix.sql` / `supabase-security-v15.sql` after v16/v21.
 Security notes: `SECURITY.md`.

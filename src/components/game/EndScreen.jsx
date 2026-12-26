@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  Check,
   Crown,
   Heart,
   Play,
@@ -53,7 +52,6 @@ export function EndScreen({
   const lang = useLang();
   const [cardOpen, setCardOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
-  const [shareState, setShareState] = useState("");
   const [sheet, setSheet] = useState(false);
 
   const rank = won ? RANKS[0] : level >= 10 ? BOSS_VICTIM : rankFor(level);
@@ -171,8 +169,8 @@ export function EndScreen({
 
         <div className="mt-4 grid gap-2.5">
           <NeonButton onClick={share} size="lg" className="w-full">
-            {shareState ? <Check className="h-5 w-5" /> : <Share2 className="h-5 w-5" />}
-            {shareState || (won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult"))}
+            <Share2 className="h-5 w-5" />
+            {won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult")}
           </NeonButton>
 
           {!won && (

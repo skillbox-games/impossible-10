@@ -3,6 +3,7 @@ import { supabase, magicLinkPromise } from "@/lib/supabase";
 import { toast } from "sonner";
 import { signOutCloud, rememberRegisteredEmail } from "@/lib/account";
 import { getLang, t } from "@/lib/i18n";
+import { t4 } from "@/lib/i18n4";
 
 const AuthContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -23,7 +24,7 @@ export function AuthProvider({ children }) {
         if (viaLink) toast.success(t(getLang()||"en","wg_welcomeBackToast"));
         try {
           const err = window.sessionStorage.getItem("imp10_auth_error");
-          if (err) { window.sessionStorage.removeItem("imp10_auth_error"); toast.error(err); }
+          if (err) { window.sessionStorage.removeItem("imp10_auth_error"); toast.error(t4(getLang() || "en", "auth_expired")); }
         } catch { /* ignore */ }
         return supabase.auth.getSession();
       })

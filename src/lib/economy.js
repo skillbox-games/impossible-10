@@ -77,6 +77,18 @@ export function nextStreakMilestone(streak) {
   return STREAK_MILESTONES.find((m) => m.at > streak) || null;
 }
 
+// Comeback bonus: a returning player whose streak died (missed days,
+// not enough freezes) gets a welcome-back payout instead of a bare
+// reset to Day 1. Scales with days away + the streak they lost, capped
+// well below what claiming daily would have paid — waiting never profits.
+// Single source of truth: DailyRewardCard promises exactly this number
+// and claimDaily pays exactly this number.
+export function comebackBonus(gap, prevStreak) {
+  if (!Number.isFinite(gap) || gap <= 1 || !(prevStreak > 0)) return 0;
+  const missed = gap - 1;
+  return Math.min(240, 60 + missed * 20 + Math.min(prevStreak, 14) * 5);
+}
+
 export const POWER_UPS = [
   { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 1800, currency: "coins", icon: "⏭", rarity: "rare" },
   { id: "extra_life", kind: "powerup", field: "extra_lives", name: "Extra Life", desc: "Revive once when your lives run out.", price: 7000, currency: "coins", icon: "❤️", rarity: "rare" },
