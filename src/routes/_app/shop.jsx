@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ShopItemCard, ChestCard } from "@/components/shop/ShopItemCard";
 import { ChestModal } from "@/components/shop/ChestModal";
 import { DiscountBanner } from "@/components/shop/DiscountBanner";
+import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
 import {
   CHEST_PRICE,
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_app/shop")({
 const TABS = [
   { id: "power", label: "Power-Ups" },
   { id: "style", label: "Skins & Style" },
+  { id: "cards", label: "🎴 Cards" },
   { id: "premium", label: "Premium" },
 ];
 
@@ -146,6 +148,10 @@ function ShopPage() {
             />
           ))}
         </div>
+      )}
+
+      {tab === "cards" && (
+        <div className="mt-4"><CardsSection /></div>
       )}
 
       {tab === "style" && (

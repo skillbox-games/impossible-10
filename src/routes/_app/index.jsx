@@ -220,6 +220,9 @@ function HomePage() {
             <MissionsCard profile={profile} onClaim={onClaimMission} compact />
           </div>
           <div className="mt-4"><PromoButtons /></div>
+        <Link to="/friends" className="mt-3 flex items-center justify-center gap-2 rounded-2xl border border-rose-400/40 bg-rose-400/10 py-3 text-base font-black text-white active:scale-95">
+          ⚔️ Friends 1v1 · 🏰 Groups · 🎴 Battle Cards
+        </Link>
           <Link
             to="/achievements"
             className="mt-2 flex items-center justify-center gap-1 text-sm font-bold uppercase tracking-wider text-white/40"

@@ -16,6 +16,8 @@ import Level3Memory from "@/components/levels/Level3Memory";
 import Level4MissingShape from "@/components/levels/Level4MissingShape";
 import Level5StarCatch from "@/components/levels/Level5StarCatch";
 import { playTone } from "@/lib/sound";
+import { cardEffects } from "@/lib/cards";
+import { loadSocial, saveSocial } from "@/lib/social";
 import Level6GreenLight from "@/components/levels/Level6GreenLight";
 import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
 import Level8HigherLower from "@/components/levels/Level8HigherLower";
@@ -45,10 +47,14 @@ const BREATHER_AFTER = new Set([5, 6, 7, 8, 9]);
 
 export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const theme = mapMeta(map);
-  const { profile, consumeItem, spend, recordRun, claimRewardedRevive } = useProfile();
+  const { profile, consumeItem, spend, recordRun, claimRewardedRevive, addCurrency } = useProfile();
+  const fx = cardEffects(profile);
+  const cardShields = useRef(null); if (cardShields.current === null) cardShields.current = fx.shields;
+  const cardRevives = useRef(null); if (cardRevives.current === null) cardRevives.current = fx.revive;
+  const freeSkips = useRef(null); if (freeSkips.current === null) freeSkips.current = fx.freeSkips;
   const navigate = useNavigate();
 
-  const maxHearts = Math.max(3, profile?.max_hearts || 3);
+  const maxHearts = Math.max(3, profile?.max_hearts || 3) + fx.hearts;
 
   const [level, setLevel] = useState(1);
   const [lives, setLives] = useState(maxHearts);
@@ -132,6 +138,21 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     });
     setPhase("end");
     if (won) fireConfetti();
+    try {
+      const pending = loadSocial().pendingChallenge;
+      if (pending) {
+        saveSocial({ pendingChallenge: null });
+        if (finalScore > pending.target) {
+          const pot = pending.stake * 2;
+          const steal = Math.round(pot * fx.stealPct / 100);
+          addCurrency({ coins: pot + steal });
+          toast.success(`⚔️ YOU BEAT ${pending.from}! +${pot + steal} coins${steal ? " (incl. pirate steal 🏴‍☠️)" : ""}`);
+          fireConfetti();
+        } else {
+          toast.error(`⚔️ ${pending.from} wins this time — ${finalScore} vs ${pending.target}`);
+        }
+      }
+    } catch { /* ignore */ }
     if (botBeaten) toast.success(`You beat ${botTarget.nickname}`, { description: "+200 coins" });
     const res = await recordRun({
       level: levelReached,
@@ -162,7 +183,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       const newScore = score + gained;
       const newBest = Math.max(bestStreak, newStreak);
       const passed = levelsPassed + 1;
-      const coins = runCoins + LEVEL_COINS(level, map);
+      const coins = runCoins + Math.round(LEVEL_COINS(level, map) * fx.coinMult * (profile?.group_code ? fx.groupMult : 1));
       setScore(newScore);
       setStreak(newStreak);
       setBestStreak(newBest);
@@ -188,6 +209,13 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setFlash(true);
     window.setTimeout(() => setFlash(false), 420);
 
+    if (cardShields.current > 0) {
+      cardShields.current -= 1;
+      setShielded(true);
+      setPhase("fail");
+      toast.success("🛡️ Battle card shield absorbed the fail!");
+      return;
+    }
     if ((profile?.shields || 0) > 0) {
       setBusy(true);
       consumeItem("shields").finally(() => setBusy(false));
@@ -201,6 +229,14 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setLives(newLives);
     setStreak(0);
     setShielded(false);
+    if (newLives <= 0 && cardRevives.current > 0) {
+      cardRevives.current -= 1;
+      setLives(1);
+      setShielded(true);
+      setPhase("fail");
+      toast.success("🪶 Phoenix card revived you with 1 heart!");
+      return;
+    }
     if (newLives <= 0) {
       finishRun({
         won: false,
@@ -258,6 +294,13 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     }
     if (skipsUsed >= MAX_SKIPS) {
       toast.error("Max 2 skips per run");
+      return;
+    }
+    if (freeSkips.current > 0) {
+      freeSkips.current -= 1;
+      setSkipsUsed((s) => s + 1); setStreak(0); setShielded(false); setBreather(false);
+      setAttempt(0); setPhase("intro"); setLevel((l) => l + 1);
+      toast("🪂 Trap Skipper card used — free skip!");
       return;
     }
     setBusy(true);
@@ -383,7 +426,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
 
         {phase !== "intro" && (
           <div key={`${level}-${attempt}-${runId}`} className="mt-6 animate-level-in">
-            <LevelComponent rng={rng} onDone={handleDone} boost={boost} hint={hint} map={map} soundOn={soundOn} />
+            <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} />
           </div>
         )}
       </div>
