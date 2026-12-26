@@ -98,7 +98,7 @@ function PackOpening({ pack, ids, owned, onClose }) {
 }
 
 export function CardsSection() {
-  const { profile, spend, setPref } = useProfile();
+  const { profile, spend, setPref, addCurrency } = useProfile();
   const [opening, setOpening] = useState(null);
   const [busy, setBusy] = useState(false);
   const owned = profile?.cards || {};
@@ -113,8 +113,13 @@ export function CardsSection() {
     if (!ok) { toast.error(pack.currency === "gems" ? "Not enough gems 💎" : "Not enough coins 🪙"); return; }
     const ids = rollPack(pack);
     const cards = { ...owned };
-    ids.forEach((id) => { cards[id] = Math.min(5, (cards[id] || 0) + 1); });
+    let refund = 0;
+    ids.forEach((id) => {
+      if ((cards[id] || 0) >= 5) refund += { common: 40, rare: 90, epic: 200, legendary: 450, mythic: 1000 }[CARD_INDEX[id]?.rarity] || 40;
+      else cards[id] = (cards[id] || 0) + 1;
+    });
     await setPref("cards", cards);
+    if (refund) { await addCurrency({ coins: refund }); toast(`MAX duplicates converted: +${refund} 🪙`); }
     setOpening({ pack, ids });
   };
 
