@@ -7,6 +7,7 @@ import { normalizeNick, randomGuestNick, todayKey } from "@/lib/gameLogic";
 import { useLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
 import { playTone } from "@/lib/sound";
+import { currentBeatTarget } from "@/lib/share";
 
 // Shared PLAY logic (v37): the home hero button, the daily button and
 // the bottom-nav PLAY button all start a run through here, so they can
@@ -63,9 +64,17 @@ export function useBeginRun({ nick = "", setNick } = {}) {
   const beginRun = async (dailyKey = "") => {
     if (busyRef.current) return;
     playTone("click", profileRef.current?.sound_on !== false);
-    const searchFor = (name, map) => (dailyKey
-      ? { nick: name, daily: dailyKey }
-      : { nick: name, ...(map ? { map } : {}) });
+    // Beat-me link landing: carry the display-only duel target into the
+    // run. A daily target from today starts today's seeded Daily
+    // Challenge (same traps = fair duel); an older daily target falls
+    // back to a classic run chasing the same score.
+    const beat = currentBeatTarget(profileRef.current?.nickname || nick);
+    const effectiveDaily = dailyKey || (beat?.daily === todayKey() ? beat.daily : "");
+    const searchFor = (name, map) => ({
+      nick: name,
+      ...(effectiveDaily ? { daily: effectiveDaily } : map ? { map } : {}),
+      ...(beat ? { rival: beat.nick, beat: beat.score, lvl: beat.level } : {}),
+    });
     if (profileRef.current) {
       goPlay(searchFor(profileRef.current.nickname, profileRef.current.current_map || 1));
       return;

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey, validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
-import { BOT_BONUS, BOT_BONUS_DAILY_CAP, BOSS_GEMS_FIRST, BOSS_GEMS_REPEAT, DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, streakMilestone, syncAchievements } from "@/lib/economy";
+import { BOT_BONUS, BOT_BONUS_DAILY_CAP, BOSS_GEMS_FIRST, BOSS_GEMS_REPEAT, DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, retentionStrip, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
   createProfile,
@@ -28,6 +28,7 @@ import { consumeEquippedCards } from "@/lib/cards";
 import { TROPHY_ROAD } from "@/lib/tournaments";
 import { getLang, t } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
 
 const ProfileContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -513,8 +514,16 @@ export function ProfileProvider({ children }) {
     if (reward.freeze) patchObj.streak_freezes = freezes + reward.freeze;
     if (usedFreeze) patchObj.streak_freezes = Math.max(0, (patchObj.streak_freezes ?? freezes) - freezesUsed);
     const merged = await patch(patchObj);
-    await syncAchievementsNow(merged);
-    return { ok: true, reward, day, usedFreeze, streak, milestone, comeback };
+    const beforeAch = (merged?.achievements || []).length;
+    const synced = await syncAchievementsNow(merged);
+    const unlocked = (synced?.achievements || []).slice(beforeAch);
+    // A claimed daily reward is proven engagement: the PWA install card
+    // may show from now on (PwaPrompt gates on this flag / profile).
+    try { window.localStorage.setItem("imp10_pwa_eligible", "1"); } catch { /* ignore */ }
+    return {
+      ok: true, reward, day, usedFreeze, streak, milestone, comeback,
+      coins, gems, unlocked, tomorrow: DAILY_REWARDS[day % 7],
+    };
   }, [patch, syncAchievementsNow]);
 
   const claimMission = useCallback(
@@ -548,6 +557,7 @@ export function ProfileProvider({ children }) {
       // Quitting grants nothing: no coins/gems/bonus/daily/quests/achievements,
       // no games-played or levels-passed credit to farm missions with.
       if (run.quit) return { coins: 0, gems: 0, unlocked: [] };
+      const beforeProfile = cur;
       run = { ...run,
         level: Math.min(10, Math.max(0, Math.floor(Number(run.level) || 0))),
         score: Math.min(20000, Math.max(0, Math.floor(Number(run.score) || 0))),
@@ -640,7 +650,30 @@ export function ProfileProvider({ children }) {
       let merged = await patch(patchObj);
       const beforeAch = (merged?.achievements || []).length;
       merged = await syncAchievementsNow(merged);
-      const newAch = (merged?.achievements || []).slice(beforeAch);
+      let newAch = (merged?.achievements || []).slice(beforeAch);
+
+      // Playing protects the streak (v40): the first finished run of the
+      // day auto-claims the daily reward with the exact claimDaily math,
+      // so bookmarking straight into /play (or only playing the Daily
+      // Challenge) can never lose the streak by accident. claimDaily
+      // no-ops when today is already claimed; the home card stays for
+      // players who visit home first.
+      let dailyClaim = null;
+      const claimRes = await claimDaily();
+      if (claimRes?.ok) {
+        dailyClaim = claimRes;
+        newAch = [...newAch, ...(claimRes.unlocked || [])];
+        const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
+        const hoursLeft = Math.max(1, Math.ceil((midnight.getTime() - Date.now()) / 3600000));
+        toast.success(t4(getLang() || "en", "streak_claimedTomorrow", {
+          n: claimRes.streak, coins: claimRes.coins,
+          tomorrow: claimRes.tomorrow?.coins || 0, h: hoursLeft,
+        }));
+      }
+      // Claim strip: newly-claimable quest/mission/pass tier from this
+      // run (diffed before/after, auto-claim included), else the single
+      // nearest incomplete goal. Display + canonical claim fns only.
+      const claimStrip = retentionStrip(beforeProfile, ref.current, todayKey());
 
       // Tournaments are for registered players only. A revived run already
       // submitted its first score; never submit twice.
@@ -665,9 +698,9 @@ export function ProfileProvider({ children }) {
         console.error("leaderboard save failed", e);
       }
 
-      return { coins: coinsGained + dailyBonus, gems: gemsGained, xp: xpGained, unlocked: newAch, botBonus };
+      return { coins: coinsGained + dailyBonus, gems: gemsGained, xp: xpGained, unlocked: newAch, botBonus, dailyClaim, claimStrip };
     },
-    [patch, syncAchievementsNow],
+    [patch, syncAchievementsNow, claimDaily],
   );
 
   const spinWheel = useCallback(async (viaAd = false) => {
@@ -988,7 +1021,7 @@ export function ProfileProvider({ children }) {
        "imp10_pending_reg", "imp10_db_leaderboard", "imp10_db_tournament",
        "imp10_db_hall_of_fame", "imp10_tournaments", "imp10_best",
        "imp10_invite_popup", "imp10_streak_popup", "imp10_wheel_popup",
-       "imp10_tour_done", "imp10_otp_last", NICK_KEY,
+       "imp10_tour_done", "imp10_otp_last", "imp10_pwa_eligible", NICK_KEY,
       ].forEach((k) => window.localStorage.removeItem(k));
       window.localStorage.setItem("imp10_social", JSON.stringify({ playedChallenges: played }));
     } catch { /* ignore */ }

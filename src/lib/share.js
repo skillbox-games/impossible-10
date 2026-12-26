@@ -1,6 +1,6 @@
 // Result sharing: emoji progress grid, share text, native share + clipboard fallback.
 
-import { copyToClipboard } from "./gameLogic.js";
+import { copyToClipboard, normalizeNick } from "./gameLogic.js";
 import { getLang } from "./i18n.js";
 import { t2 } from "./i18n2.js";
 import { t4 } from "./i18n4.js";
@@ -32,6 +32,7 @@ export function resultShareText({
   won = false,
   roast = "",
   nickname = "",
+  daily = "",
   lang = getLang() || "en",
 }) {
   const lines = [];
@@ -52,14 +53,18 @@ export function resultShareText({
       ? t4(lang, "share_challengeWon")
       : t4(lang, "share_challenge", { n: level, score: Number(score || 0).toLocaleString("en-US") }));
   } else if (!won) lines.push(t2(lang, "shareCanYou"));
-  lines.push(inviteUrl(nickname));
+  // Beat-me deep link: the target travels with the link so the friend
+  // lands on a named duel, not the generic home. Display-only — the
+  // beat/lvl values are never trusted for any payout (the 250🪙 is the
+  // separate ?ref= invite gift, gated in ProfileContext).
+  lines.push(inviteUrl(nickname, { score, level, daily }));
   return lines.join("\n");
 }
 
 // The invite link inside share text carries ?ref=<nick>. Stripping only
 // GAME_URL would leave a dangling "?ref=..." line and lose the referral,
 // so match the whole link and hand it to the share sheet as the URL.
-const GAME_LINK_RE = /https:\/\/skillbox-games\.github\.io\/trap-town-10\/(\?ref=[^\s]+)?/g;
+const GAME_LINK_RE = /https:\/\/skillbox-games\.github\.io\/trap-town-10\/(\?[^\s]+)?/g;
 export function splitShareLink(text) {
   const match = String(text || "").match(GAME_LINK_RE);
   return {
@@ -83,7 +88,53 @@ export async function shareResult(text, title = GAME_TITLE) {
   const copied = await copyToClipboard(text);
   return { ok: copied, method: copied ? "copy" : "failed" };
 }
-export const inviteUrl = (nickname) => GAME_URL + (nickname ? `?ref=${encodeURIComponent(nickname)}` : "");
+const clampInt = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.floor(Number(v) || 0)));
+const validDateKey = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "")
+  && Number.isFinite(Date.parse(`${v}T00:00:00Z`)) ? v : "");
+
+/** Invite link, optionally carrying a display-only beat-me target:
+ *  ?ref=<nick>&beat=<score>&lvl=<level>[&daily=<date>]. */
+export function inviteUrl(nickname, target = null) {
+  const params = new URLSearchParams();
+  const nick = normalizeNick(nickname || "");
+  if (nick) params.set("ref", nick);
+  if (target && (Number(target.score) > 0 || Number(target.level) > 0)) {
+    params.set("beat", String(clampInt(target.score, 0, 20000)));
+    params.set("lvl", String(clampInt(target.level, 1, 10)));
+    const daily = validDateKey(target.daily);
+    if (daily) params.set("daily", daily);
+  }
+  const qs = params.toString();
+  return GAME_URL + (qs ? `?${qs}` : "");
+}
+
+/** Parse a beat-me target from URL params (search and/or hash query).
+ *  Values are clamped and the nick is sanitized; the result is for
+ *  display/chase only — nothing here may ever pay out. Returns null
+ *  when no beat target is present. */
+export function parseBeatTarget(search = "", hash = "") {
+  const fromSearch = new URLSearchParams(String(search || "").replace(/^\?/, ""));
+  const fromHash = new URLSearchParams(String(hash || "").split("?")[1] || "");
+  const get = (k) => fromSearch.get(k) ?? fromHash.get(k);
+  if (get("beat") == null && get("lvl") == null) return null;
+  return {
+    nick: normalizeNick(get("ref") || ""),
+    score: clampInt(get("beat"), 0, 20000),
+    level: clampInt(get("lvl") || 1, 1, 10),
+    daily: validDateKey(get("daily") || ""),
+  };
+}
+
+/** The beat-me target in the current page URL, or null. A target naming
+ *  the player themselves (own link) is not a duel. */
+export function currentBeatTarget(ownNick = "") {
+  if (typeof window === "undefined") return null;
+  const target = parseBeatTarget(window.location.search, window.location.hash);
+  if (!target) return null;
+  if (target.nick && ownNick
+      && target.nick.toLowerCase() === String(ownNick).toLowerCase()) return null;
+  return target;
+}
 export function inviteText(profile, lang = getLang() || "en") {
   const nick = profile?.nickname || "";
   const best = profile?.best_level || 0;
@@ -112,6 +163,6 @@ export function dailyShareText({ dateKey = "", level = 0, score = 0, won = false
     nickname
       ? t4(lang, "share_challenge", { n: level, score: Number(score || 0).toLocaleString("en-US") })
       : t2(lang, "shareCanYou"),
-    inviteUrl(nickname),
+    inviteUrl(nickname, { score, level, daily: dateKey }),
   ].join("\n");
 }

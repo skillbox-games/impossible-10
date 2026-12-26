@@ -58,7 +58,7 @@ function drawCard(canvas, { nickname, level, score, rank, streak, won }, lang) {
 
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.font = "500 30px 'Space Grotesk', sans-serif";
-  ctx.fillText(nickname, w / 2, 712);
+  ctx.fillText(nickname || t3(lang, "player"), w / 2, 712);
   ctx.fillStyle = "rgba(255,255,255,0.35)";
   ctx.font = "500 24px 'Space Grotesk', sans-serif";
   ctx.fillText(t3(lang, "bestStreakX").replace("{n}", streak), w / 2, 752);

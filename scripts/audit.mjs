@@ -701,7 +701,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && pwa.includes("display-mode: standalone"),
     "explains free/no-store/full-screen, iOS steps, 14-day snooze");
   check("pwa: early capture + home card, no bare button",
-    main.includes("__ttInstallEvt") && home.includes("<InstallPrompt />")
+    main.includes("__ttInstallEvt") && home.includes("<InstallPrompt eligible=")
     && !home.includes("installEvt"),
     "beforeinstallprompt captured in main.jsx before home mounts");
   check("offline: global banner incl. /play + back-online",
@@ -1317,6 +1317,57 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && modal.includes('aria-label={t3(lang, "close")}')
     && profileApi.includes("].slice(-20)"),
     "trophy step canonical; cloud nicks bidi-stripped; quest claims capped");
+}
+
+// v40: retention 1-3 — beat-me deep link, end-screen claim strip,
+// streak auto-claim + tomorrow appointment, gated install card.
+{
+  const { inviteUrl, parseBeatTarget, splitShareLink, resultShareText, dailyShareText } =
+    await import("../src/lib/share.js");
+  const { retentionStrip } = await import("../src/lib/economy.js");
+  const link = inviteUrl("Bob", { score: 99999, level: 99, daily: "2026-12-26" });
+  const parsed = parseBeatTarget("?ref=Bob&beat=99999&lvl=99&daily=nope", "");
+  const split = splitShareLink(resultShareText({ level: 7, score: 1234, nickname: "Bob", daily: "2026-12-26", lang: "en" }));
+  const dailySplit = splitShareLink(dailyShareText({ dateKey: "2026-12-26", level: 6, score: 900, nickname: "Bob", lang: "en" }));
+  check("v40 beat-me link: clamped, daily carried, split keeps full URL",
+    link.includes("ref=Bob&beat=20000&lvl=10&daily=2026-12-26")
+    && parsed.score === 20000 && parsed.level === 10 && parsed.daily === ""
+    && parseBeatTarget("?ref=Bob", "") === null
+    && split.url.includes("beat=1234&lvl=7&daily=2026-12-26") && !split.text.includes("http")
+    && dailySplit.url.includes("beat=900&lvl=6&daily=2026-12-26"),
+    link);
+  const readSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const ctx = readSrc("lib/ProfileContext.jsx");
+  check("v40 beat target is display-only (no payout path reads it)",
+    !ctx.includes('get("beat")') && !ctx.includes("beatTarget"),
+    "ProfileContext never reads beat/lvl params");
+  const dateKey = "2026-12-26";
+  const quests = dailyQuests(dateKey);
+  const dqBase = { date: dateKey, runs: 0, levels: 0, bestScore: 0, bestLevel: 0, claimed: [] };
+  const before = { daily_quests: { ...dqBase }, missions_claimed: [], pass_claimed: [], xp: 90, games_played: 2 };
+  const questDone = { ...before, daily_quests: { ...dqBase, runs: 99, levels: 99, bestScore: 9999, bestLevel: 10 } };
+  const strip1 = retentionStrip(before, questDone, dateKey);
+  const strip2 = retentionStrip(before, { ...before, xp: 100 }, dateKey);
+  const strip3 = retentionStrip(before, { ...before, games_played: 3 }, dateKey);
+  const strip4 = retentionStrip(before, before, dateKey);
+  check("v40 claim strip: newly-claimable quest/pass/mission, else nearest",
+    strip1?.claimable === true && strip1.kind === "quest" && quests.some((q) => q.id === strip1.id)
+    && strip2?.claimable === true && strip2.kind === "pass" && strip2.id === 1
+    && strip3?.claimable === true && strip3.kind === "mission" && strip3.id === "play_3"
+    && strip4?.claimable === false && strip4.progress < strip4.target,
+    JSON.stringify([strip1, strip2, strip3, strip4].map((x) => x && `${x.kind}:${x.id}:${x.claimable}`)));
+  const end = readSrc("components/game/EndScreen.jsx");
+  const pwa = readSrc("components/game/PwaPrompt.jsx");
+  const home = readSrc("routes/_app/index.jsx");
+  check("v40 streak auto-claim + strip + tomorrow + gated install",
+    ctx.includes("const claimRes = await claimDaily();")
+    && ctx.includes("dailyClaim, claimStrip")
+    && ctx.includes("retentionStrip(beforeProfile, ref.current, todayKey())")
+    && end.includes("strip_done") && end.includes("streak_claimedTomorrow")
+    && end.includes("end_beatWon") && end.includes("claimDailyQuest")
+    && pwa.includes("imp10_pwa_eligible") && pwa.includes("!eligible && !flagged")
+    && home.includes("<InstallPrompt eligible=") && home.includes("beat_banner"),
+    "recordRun auto-claims, EndScreen strip/verdict/tomorrow, install gated");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

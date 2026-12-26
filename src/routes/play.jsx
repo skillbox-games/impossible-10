@@ -15,6 +15,10 @@ export const Route = createFileRoute("/play")({
     daily: typeof search.daily === "string" ? search.daily : "",
     bot: typeof search.bot === "string" ? search.bot : "",
     map: Number(search.map) || 0,
+    // Beat-me duel target (display-only, clamped again in GameEngine).
+    rival: typeof search.rival === "string" ? search.rival : "",
+    beat: Number(search.beat) || 0,
+    lvl: Number(search.lvl) || 0,
   }),
   head: () => ({ meta: [{ title: `${t3(getLang() || "en", "playing")} — TRAP TOWN 10` }] }),
   component: PlayPage,
@@ -23,7 +27,7 @@ export const Route = createFileRoute("/play")({
 function PlayPage() {
   const lang = useLang();
   const { profile, ready } = useProfile();
-  const { nick, daily, bot, map } = Route.useSearch();
+  const { nick, daily, bot, map, rival, beat, lvl } = Route.useSearch();
   const [storedNick, setStoredNick] = useState("");
 
   useEffect(() => {
@@ -50,11 +54,12 @@ function PlayPage() {
       </div>
       {ready ? (
         <GameEngine
-          key={`${isDaily ? dateKey : "classic"}-${bot || "solo"}-${Math.min(unlockedMap, Math.max(1, map || 1))}-${name}`}
+          key={`${isDaily ? dateKey : "classic"}-${bot || "solo"}-${Math.min(unlockedMap, Math.max(1, map || 1))}-${name}-${rival}-${beat}-${lvl}`}
           nick={name}
           daily={isDaily}
           dateKey={dateKey}
           bot={bot.slice(0, 32)}
+          beatTarget={lvl > 0 ? { nick: rival, score: beat, level: lvl, daily: isDaily ? dateKey : "" } : null}
           map={Math.min(unlockedMap, Math.max(1, map || 1))}
         />
       ) : (

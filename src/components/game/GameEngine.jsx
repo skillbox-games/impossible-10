@@ -26,7 +26,7 @@ import Level8SecretNumber from "@/components/levels/Level8SecretNumber";
 import Level9Backwards from "@/components/levels/Level9Backwards";
 import Level10Boss from "@/components/levels/Level10Boss";
 import { BEST_KEY, FAIL_ROASTS, LEVEL_META } from "@/lib/gameData";
-import { levelPoints, makeRng } from "@/lib/gameLogic";
+import { levelPoints, makeRng, normalizeNick } from "@/lib/gameLogic";
 import { LEVEL_COINS, MAX_COIN_MULT, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { mapMeta } from "@/lib/maps";
@@ -53,7 +53,7 @@ const LEVEL_COMPONENTS = [
 // Hard traps get a breather beat before the next level starts.
 const BREATHER_AFTER = new Set([5, 6, 7, 8, 9]);
 
-export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
+export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: rawBeatTarget = null }) {
   const lang = useLang();
   const theme = mapMeta(map);
   const { profile, consumeItem, consumeEquippedCardsForRun, spend, recordRun, claimRewardedRevive, addCurrency, setPref } = useProfile();
@@ -131,6 +131,20 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     const found = BOTS.find((b) => b.nickname === bot || b.id === bot || `bot-${b.id}` === bot);
     return found ? botSnapshot(found) : null;
   }, [bot]);
+
+  // Beat-me duel target: display/chase only, clamped, never paid out.
+  // A target naming the player themselves is not a duel.
+  const beatTarget = useMemo(() => {
+    if (!rawBeatTarget || !(Number(rawBeatTarget.level) > 0)) return null;
+    const rival = normalizeNick(rawBeatTarget.nick || "");
+    if (rival && nick && rival.toLowerCase() === String(nick).toLowerCase()) return null;
+    return {
+      nick: rival,
+      score: Math.min(20000, Math.max(0, Math.floor(Number(rawBeatTarget.score) || 0))),
+      level: Math.min(10, Math.max(1, Math.floor(Number(rawBeatTarget.level) || 1))),
+      daily: rawBeatTarget.daily || "",
+    };
+  }, [rawBeatTarget, nick]);
 
   const meta = LEVEL_META[level - 1];
 
@@ -282,6 +296,10 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     if (quit) return; // no best-score / progress credit for a quit run
     try {
       const prev = JSON.parse(window.localStorage.getItem(BEST_KEY) || "null");
+      if (prev && finalScore > (prev.score || 0)) {
+        // First new-best = proven engagement: install card may show.
+        try { window.localStorage.setItem("imp10_pwa_eligible", "1"); } catch { /* ignore */ }
+      }
       if (!prev || levelReached > prev.level || (levelReached === prev.level && finalScore > prev.score)) {
         window.localStorage.setItem(BEST_KEY, JSON.stringify({ level: levelReached, score: finalScore }));
       }
@@ -682,6 +700,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
             runCoins={runCoins}
             maxLives={maxHearts}
             bestLevel={prevBest.current.level}
+            beatTarget={beatTarget}
           />
         </div>
 
@@ -739,6 +758,11 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
               {t3(lang, "beatBot").replace("{n}", botTarget.level).replace("{name}", () => botTarget.nickname).replace("{score}", botTarget.score.toLocaleString("en-US"))}
             </div>
           )}
+          {beatTarget && (
+            <div className={`fixed ${botTarget ? "bottom-20" : "bottom-8"} left-1/2 z-40 max-w-[92vw] -translate-x-1/2 truncate rounded-full border border-amber-300/50 bg-amber-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-200`}>
+              {t4(lang, "beat_intro", { name: beatTarget.nick || "🎯", level: beatTarget.level, score: beatTarget.score.toLocaleString("en-US") })}
+            </div>
+          )}
         </>
       )}
 
@@ -763,6 +787,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           busy={busy}
           profile={profile}
           firstRun={firstRun}
+          isDaily={Boolean(daily)}
+          dateKey={dateKey}
         />
       )}
 
@@ -785,6 +811,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           onPlayAgain={playAgain}
           busy={busy}
           isDaily={Boolean(daily)}
+          dateKey={dateKey}
+          beatTarget={beatTarget}
           firstRun={firstRun}
         />
       )}

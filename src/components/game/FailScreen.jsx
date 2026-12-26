@@ -30,12 +30,14 @@ export function FailScreen({
   busy,
   profile,
   firstRun = false,
+  isDaily = false,
+  dateKey = "",
 }) {
   const lang = useLang();
   const [sheet, setSheet] = useState(false);
 
   const shareRoast = () => setSheet(true);
-  const shareText = resultShareText({ level, score, streak: 0, dailyStreak: 0, roast, nickname: profile?.nickname || "" });
+  const shareText = resultShareText({ level, score, streak: 0, dailyStreak: 0, roast, nickname: profile?.nickname || "", daily: isDaily ? dateKey : "" });
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-[#160409]/96 backdrop-blur">
@@ -143,7 +145,7 @@ export function FailScreen({
           )}
         </div>
       </div>
-      <ShareSheet open={sheet} onClose={() => setSheet(false)} text={shareText} url={inviteUrl(profile?.nickname || "")} />
+      <ShareSheet open={sheet} onClose={() => setSheet(false)} text={shareText} url={inviteUrl(profile?.nickname || "", { score, level, daily: isDaily ? dateKey : "" })} />
     </div>
   );
 }

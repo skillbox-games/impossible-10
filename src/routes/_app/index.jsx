@@ -27,6 +27,7 @@ import { DAILY_REWARDS, MISSIONS, activeEvent, dailyQuests, missionProgress, nex
 import { BOTS, botSnapshot } from "@/lib/bots";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
+import { currentBeatTarget } from "@/lib/share";
 import confetti from "canvas-confetti";
 import { playTone } from "@/lib/sound";
 
@@ -211,6 +212,17 @@ function HomePage() {
 
       {/* PLAY — the one clear hero action */}
       <div className="mx-auto mt-4 max-w-sm">
+        {(() => {
+          const beat = currentBeatTarget(profile?.nickname || "");
+          if (!beat) return null;
+          return (
+            <p role="status" className="mb-3 rounded-2xl border-2 border-amber-300/70 bg-indigo-950/70 px-3 py-2.5 text-center text-sm font-black leading-snug text-amber-200">
+              {beat.nick
+                ? t4(lang, "beat_banner", { name: beat.nick, level: beat.level, score: beat.score.toLocaleString("en-US") })
+                : t4(lang, "beat_bannerNoNick", { level: beat.level, score: beat.score.toLocaleString("en-US") })}
+            </p>
+          );
+        })()}
         <button onClick={begin} disabled={busy}
           className="btn-3d btn-green animate-play h-[84px] w-full text-4xl">
           ▶ {t(lang, "play")}
@@ -459,7 +471,11 @@ function HomePage() {
 
           <div className="mt-3">
             <DailyChallengeCard profile={profile}
-              onPlay={() => goPlay({ daily: today?.key || todayKey() })} />
+              onPlay={() => {
+                const beat = currentBeatTarget(profile?.nickname || "");
+                goPlay({ daily: today?.key || todayKey(),
+                  ...(beat ? { rival: beat.nick, beat: beat.score, lvl: beat.level } : {}) });
+              }} />
           </div>
           {!dailyClaimable && (
             <div className="mt-3">
@@ -512,7 +528,10 @@ function HomePage() {
         </div>
       )}
 
-      <InstallPrompt />
+      {/* Install card only after proven engagement (daily claim / streak),
+          never on a first home visit — see PwaPrompt. */}
+      <InstallPrompt eligible={!!profile && ((profile.games_played || 0) >= 1
+        && profile.last_daily_claim === today?.key || (profile.daily_streak || 0) > 0)} />
 
       {registered && (
         <div className="panel-cartoon mx-auto mt-4 flex max-w-md items-center gap-2.5 px-4 py-3">

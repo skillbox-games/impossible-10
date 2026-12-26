@@ -300,3 +300,71 @@ export function passTierForXp(xp = 0) {
 export function nextPassTier(xp = 0) {
   return PASS_TIERS.find((t) => xp < t.xp) || null;
 }
+
+// End-of-run claim strip (v40): diff claimable daily quest / mission /
+// pass tier before vs after a run, so the EndScreen can offer the claim
+// (or the single nearest incomplete goal) at peak intent instead of
+// burying it in the collapsed home rewards section. Pure + testable;
+// claiming still goes through the canonical claim fns in ProfileContext.
+function claimableGoals(profile, dateKey) {
+  if (!profile) return [];
+  const out = [];
+  const dq = profile.daily_quests?.date === dateKey ? profile.daily_quests : null;
+  for (const q of dailyQuests(dateKey)) {
+    const progress = dq?.[q.metric] || 0;
+    if (progress >= q.target && !(dq?.claimed || []).includes(q.id)) {
+      out.push({ kind: "quest", id: q.id, coins: q.coins || 0, gems: q.gems || 0, progress, target: q.target, metric: q.metric });
+    }
+  }
+  for (const m of MISSIONS) {
+    const progress = metricValue(profile, m.metric);
+    if (progress >= m.target && !(profile.missions_claimed || []).includes(m.id)) {
+      out.push({ kind: "mission", id: m.id, coins: m.coins || 0, gems: m.gems || 0, progress, target: m.target, metric: m.metric });
+    }
+  }
+  for (const tier of PASS_TIERS) {
+    if ((profile.xp || 0) >= tier.xp && !(profile.pass_claimed || []).includes(tier.tier)) {
+      out.push({ kind: "pass", id: tier.tier, coins: tier.coins || 0, gems: tier.gems || 0, progress: profile.xp || 0, target: tier.xp, metric: "xp" });
+    }
+  }
+  return out;
+}
+
+function nearestGoal(profile, dateKey) {
+  if (!profile) return null;
+  const candidates = [];
+  const dq = profile.daily_quests?.date === dateKey ? profile.daily_quests : null;
+  for (const q of dailyQuests(dateKey)) {
+    const progress = dq?.[q.metric] || 0;
+    if (progress < q.target && !(dq?.claimed || []).includes(q.id)) {
+      candidates.push({ kind: "quest", id: q.id, coins: q.coins || 0, gems: q.gems || 0, progress, target: q.target, metric: q.metric });
+    }
+  }
+  for (const m of MISSIONS) {
+    const progress = metricValue(profile, m.metric);
+    if (progress < m.target && !(profile.missions_claimed || []).includes(m.id)) {
+      candidates.push({ kind: "mission", id: m.id, coins: m.coins || 0, gems: m.gems || 0, progress, target: m.target, metric: m.metric });
+    }
+  }
+  const next = nextPassTier(profile.xp || 0);
+  if (next && !(profile.pass_claimed || []).includes(next.tier)) {
+    candidates.push({ kind: "pass", id: next.tier, coins: next.coins || 0, gems: next.gems || 0, progress: profile.xp || 0, target: next.xp, metric: "xp" });
+  }
+  if (!candidates.length) return null;
+  // Closest by completion ratio; ties go to the bigger coin payout.
+  candidates.sort((a, b) => (b.progress / b.target - a.progress / a.target) || (b.coins - a.coins));
+  return { ...candidates[0], claimable: false };
+}
+
+/** { claimable:true, kind, id, coins, gems, progress, target, metric }
+ *  for a newly-claimable (else any claimable) goal, else the nearest
+ *  incomplete goal with claimable:false, else null. */
+export function retentionStrip(before, after, dateKey) {
+  if (!after) return null;
+  const beforeKeys = new Set(claimableGoals(before, dateKey).map((g) => `${g.kind}:${g.id}`));
+  const claimable = claimableGoals(after, dateKey);
+  const fresh = claimable.find((g) => !beforeKeys.has(`${g.kind}:${g.id}`));
+  const pick = fresh || claimable[0];
+  if (pick) return { ...pick, claimable: true };
+  return nearestGoal(after, dateKey);
+}

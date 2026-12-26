@@ -5,10 +5,12 @@ import { Mail, Trophy, Percent, Save, Play, KeyRound, RotateCcw } from "lucide-r
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
-import { normalizeNick, randomGuestNick } from "@/lib/gameLogic";
+import { normalizeNick, randomGuestNick, todayKey } from "@/lib/gameLogic";
 import { useNavigate } from "@tanstack/react-router";
 import { requestMagicLink, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
 import { t2 } from "@/lib/i18n2";
+import { t4 } from "@/lib/i18n4";
+import { currentBeatTarget } from "@/lib/share";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
 const SEEN_KEY = "imp10_welcome_seen_v32";
@@ -39,11 +41,17 @@ export function WelcomeGate() {
   // no nickname typing. A typed nickname is honored; otherwise a fun
   // guest name is auto-picked (retrying if it collides). Registration
   // stays available later and keeps all progress.
+  // Beat-me duel landing: banner above guest PLAY + target carried in.
+  const beat = currentBeatTarget(profile?.nickname || "");
+  const beatSearch = beat
+    ? { rival: beat.nick, beat: beat.score, lvl: beat.level,
+        ...(beat.daily === todayKey() ? { daily: beat.daily } : {}) }
+    : {};
   const quickPlay = async () => {
     if (busy) return;
     if (profile?.nickname) {
       close();
-      navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1 } });
+      navigate({ to: "/play", search: { nick: profile.nickname, map: profile.current_map || 1, ...beatSearch } });
       return;
     }
     const typed = normalizeNick(nick);
@@ -54,7 +62,7 @@ export function WelcomeGate() {
         const p = await startProfile(name);
         if (p) {
           close();
-          navigate({ to: "/play", search: { nick: p.nickname, map: p.current_map || 1 } });
+          navigate({ to: "/play", search: { nick: p.nickname, map: p.current_map || 1, ...beatSearch } });
           return;
         }
       }
@@ -95,6 +103,13 @@ export function WelcomeGate() {
   const guestFirst = step === "form";
   const guestBlock = (
     <>
+      {beat && (
+        <p role="status" className="mt-4 rounded-2xl border-2 border-amber-300/60 bg-amber-400/15 px-3 py-2.5 text-center text-sm font-black leading-snug text-amber-200">
+          {beat.nick
+            ? t4(lang, "beat_banner", { name: beat.nick, level: beat.level, score: beat.score.toLocaleString("en-US") })
+            : t4(lang, "beat_bannerNoNick", { level: beat.level, score: beat.score.toLocaleString("en-US") })}
+        </p>
+      )}
       <button type="button" onClick={quickPlay} disabled={busy}
         className={guestFirst
           ? "font-heading mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 text-xl text-[#0a0714] shadow-[0_6px_0_#065f46] active:translate-y-1 active:shadow-none disabled:opacity-60"

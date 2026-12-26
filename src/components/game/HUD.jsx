@@ -6,7 +6,7 @@ import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
 
-export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3, bestLevel = 0 }) {
+export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3, bestLevel = 0, beatTarget = null }) {
   const lang = useLang();
   const meta = LEVEL_META[Math.min(level, 10) - 1];
   const heartSlots = Math.max(maxLives, lives, 3);
@@ -40,6 +40,13 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
           )}
           {bestLevel > 1 && level === bestLevel && (
             <span className="animate-tick-in rounded-full bg-rose-600 px-2 py-0.5 text-white">{t4(lang, "hud_bestChase", { n: bestLevel })}</span>
+          )}
+          {beatTarget && (
+            <span className={`animate-tick-in max-w-[11rem] truncate rounded-full px-2 py-0.5 text-white ${score > beatTarget.score ? "bg-emerald-600" : "bg-cyan-700"}`}>
+              {score > beatTarget.score
+                ? t4(lang, "hud_beatAhead", { name: beatTarget.nick || "🎯" })
+                : t4(lang, "hud_beatChase", { name: beatTarget.nick || "🎯", score: Number(score || 0).toLocaleString("en-US"), target: Number(beatTarget.score || 0).toLocaleString("en-US") })}
+            </span>
           )}
           <span className="rounded-full bg-black/25 px-2 py-0.5 text-white">{t3(lang, "lvl")} {level}/10</span>
         </div>

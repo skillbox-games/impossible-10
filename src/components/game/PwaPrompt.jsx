@@ -109,7 +109,7 @@ const snoozed = () => {
   catch { return false; }
 };
 
-export function InstallPrompt() {
+export function InstallPrompt({ eligible = false }) {
   const lang = useLang();
   const s = L[lang] || L.en;
   // main.jsx captures beforeinstallprompt early (it can fire before the
@@ -137,7 +137,13 @@ export function InstallPrompt() {
       </p>
     );
   }
-  if (hidden || (!evt && !ios)) return null;
+  // Engagement gate (v40): the card appears only after a first new-best
+  // or daily claim (flag set in GameEngine/ProfileContext), or when the
+  // home passes eligible for an already-engaged profile — never on a
+  // bare first home visit. The 14-day snooze is unchanged.
+  let flagged = false;
+  try { flagged = window.localStorage.getItem("imp10_pwa_eligible") === "1"; } catch { /* ignore */ }
+  if (hidden || (!evt && !ios) || (!eligible && !flagged)) return null;
 
   const snooze = () => {
     try { window.localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS)); } catch { /* ignore */ }

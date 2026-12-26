@@ -23,7 +23,10 @@ import { emojiGrid, formatDuration, inviteUrl, resultShareText } from "@/lib/sha
 import { ShareSheet } from "@/components/game/ShareSheet";
 import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
-import { useLang } from "@/lib/i18n";
+import { t, useLang } from "@/lib/i18n";
+import { useProfile } from "@/lib/ProfileContext";
+import { DAILY_REWARDS } from "@/lib/economy";
+import { toast } from "sonner";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
@@ -49,12 +52,17 @@ export function EndScreen({
   onPlayAgain,
   busy,
   isDaily = false,
+  dateKey = "",
+  beatTarget = null,
   firstRun = false,
 }) {
   const lang = useLang();
   const [cardOpen, setCardOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [stripClaimed, setStripClaimed] = useState(false);
+  const [stripBusy, setStripBusy] = useState(false);
+  const { claimDailyQuest, claimMission, claimPassTier } = useProfile();
 
   const rank = won ? RANKS[0] : level >= 10 ? BOSS_VICTIM : rankFor(level);
   const rankTitle = rank.min < 0 ? t3(lang, "bossVictimTitle") : t3(lang, `rank${rank.min}Title`);
@@ -63,7 +71,37 @@ export function EndScreen({
   const videoLeft = rewardedRemaining(profile, todayKey());
 
   const share = () => setSheet(true);
-  const shareText = resultShareText({ level, score, streak: bestStreak, dailyStreak: profile?.daily_streak || 0, won, roast, nickname: profile?.nickname || "" });
+  // Rematch share: the link now carries MY result as the new target.
+  const shareText = resultShareText({ level, score, streak: bestStreak, dailyStreak: profile?.daily_streak || 0, won, roast, nickname: profile?.nickname || "", daily: isDaily ? dateKey : "" });
+  const strip = rewards?.claimStrip || null;
+  const stripName = strip
+    ? strip.kind === "pass"
+      ? t4(lang, "pass_tier", { n: strip.id })
+      : (() => { const k = (strip.kind === "quest" ? "quest_" : "mission_") + strip.id; const v = t(lang, k); return v === k ? strip.id : v; })()
+    : "";
+  const claimStrip = async () => {
+    if (!strip?.claimable || stripBusy || stripClaimed) return;
+    setStripBusy(true);
+    try {
+      const res = strip.kind === "quest" ? await claimDailyQuest({ id: strip.id })
+        : strip.kind === "mission" ? await claimMission({ id: strip.id })
+        : await claimPassTier(strip.id);
+      if (res?.ok) {
+        setStripClaimed(true);
+        toast.success(t4(lang, "strip_claimed", { coins: strip.coins }) + (strip.gems ? ` +${strip.gems} 💎` : ""));
+      }
+    } finally { setStripBusy(false); }
+  };
+  const beatVerdict = beatTarget ? (() => {
+    const name = beatTarget.nick || "🎯";
+    if (score > beatTarget.score) return { won: true, text: t4(lang, "end_beatWon", { name, n: (score - beatTarget.score).toLocaleString("en-US") }) };
+    if (level > beatTarget.level) return { won: true, text: t4(lang, "end_beatWonLevel", { name, level }) };
+    if (score === beatTarget.score && level >= beatTarget.level) return { won: false, text: t4(lang, "end_beatTie", { name }) };
+    return { won: false, text: t4(lang, "end_beatLost", { name, n: (beatTarget.score - score + 1).toLocaleString("en-US") }) };
+  })() : null;
+  const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
+  const hoursLeft = Math.max(1, Math.ceil((midnight.getTime() - Date.now()) / 3600000));
+  const tomorrowReward = DAILY_REWARDS[(profile?.daily_streak || 0) % 7];
 
   return (
     <div
@@ -149,6 +187,13 @@ export function EndScreen({
           </div>
         </div>
 
+        {beatVerdict && (
+          <p role="status" className={cn("mt-3 rounded-2xl border-2 px-3 py-2.5 text-base font-black leading-snug",
+            beatVerdict.won ? "border-emerald-300/60 bg-emerald-400/15 text-emerald-100" : "border-amber-300/50 bg-amber-400/10 text-amber-100")}>
+            {beatVerdict.text}
+          </p>
+        )}
+
         {!won && !(typeof sessionStorage!=="undefined" && sessionStorage.getItem("imp10_competitive")==="1") && (
           <div className="mt-3">
             <ResultStats
@@ -165,6 +210,7 @@ export function EndScreen({
             {rewards.coins > 0 && <Chip tone="amber">+{rewards.coins} 🪙</Chip>}
             {rewards.gems > 0 && <Chip tone="cyan">+{rewards.gems} 💎</Chip>}
             {rewards.xp > 0 && <Chip tone="cyan">+{rewards.xp} ⭐ XP</Chip>}
+            {rewards.dailyClaim && <Chip tone="amber">🔥 {rewards.dailyClaim.streak} · +{rewards.dailyClaim.coins} 🪙</Chip>}
             {rewards.unlocked?.map((a) => (
               <Chip key={a.id} tone="fuchsia">
                 🏅 {t2(lang, "ach_" + a.id + "_title")}
@@ -194,6 +240,36 @@ export function EndScreen({
             <NeonButton onClick={onPlayAgain} variant="accent" size="lg" className="w-full">
               <RotateCcw className="h-5 w-5" /> {t3(lang, "playAgain")}
             </NeonButton>
+          )}
+          {strip && (
+            <div className="rounded-2xl border-2 border-amber-300/50 bg-amber-400/[0.09] p-3 text-left">
+              {strip.claimable ? (
+                <div className="flex items-center gap-2">
+                  <p className="min-w-0 flex-1 text-sm font-black leading-snug text-amber-100">
+                    {stripClaimed
+                      ? `✅ ${stripName}`
+                      : t4(lang, "strip_done", { name: stripName, coins: strip.coins }) + (strip.gems ? ` +${strip.gems} 💎` : "")}
+                  </p>
+                  <button onClick={claimStrip} disabled={stripBusy || stripClaimed}
+                    className="btn-3d btn-gold shrink-0 px-4 py-2 text-sm disabled:opacity-45">
+                    {stripClaimed ? t(lang, "doneBtn") : t(lang, "claimBtn").toUpperCase()}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm font-black leading-snug text-amber-100">
+                    {strip.kind === "quest" && strip.metric === "runs" && strip.target - strip.progress === 1
+                      ? t4(lang, "strip_oneRun", { name: stripName, coins: strip.coins })
+                      : t4(lang, "strip_near", { name: stripName, progress: Math.min(strip.progress, strip.target).toLocaleString("en-US"), target: strip.target.toLocaleString("en-US"), coins: strip.coins }) + (strip.gems ? ` +${strip.gems} 💎` : "")}
+                  </p>
+                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar"
+                    aria-valuenow={Math.min(100, Math.round((strip.progress / strip.target) * 100))} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
+                      style={{ width: `${Math.min(100, (strip.progress / strip.target) * 100)}%` }} />
+                  </div>
+                </>
+              )}
+            </div>
           )}
           <NeonButton onClick={share} className="w-full">
             <Share2 className="h-5 w-5" />
@@ -253,9 +329,13 @@ export function EndScreen({
         </div>
 
         <p className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/[0.08] px-3 py-2.5 text-sm font-black text-amber-200">
-          {(profile?.daily_streak || 0) > 0
-            ? t4(lang, "end_keepStreak", { n: profile.daily_streak })
-            : t4(lang, "end_tomorrow")}
+          {rewards?.dailyClaim
+            ? t4(lang, "streak_claimedTomorrow", { n: rewards.dailyClaim.streak, coins: rewards.dailyClaim.coins, tomorrow: rewards.dailyClaim.tomorrow?.coins || tomorrowReward.coins, h: hoursLeft })
+            : profile?.last_daily_claim === todayKey() && (profile?.daily_streak || 0) > 0
+              ? t4(lang, "streak_tomorrowOnly", { n: profile.daily_streak, tomorrow: tomorrowReward.coins, h: hoursLeft })
+              : (profile?.daily_streak || 0) > 0
+                ? t4(lang, "end_keepStreak", { n: profile.daily_streak })
+                : t4(lang, "end_tomorrow")}
         </p>
 
         {!registered && (
@@ -287,17 +367,18 @@ export function EndScreen({
           </button>
         </div>
       </div>
-      <ShareSheet open={sheet} onClose={() => setSheet(false)} text={shareText} url={inviteUrl(profile?.nickname || "")} />
+      <ShareSheet open={sheet} onClose={() => setSheet(false)} text={shareText} url={inviteUrl(profile?.nickname || "", { score, level, daily: isDaily ? dateKey : "" })} />
       <ShareCard
         open={cardOpen}
         onClose={() => setCardOpen(false)}
         data={{
-          nickname: profile?.nickname || t3(lang, "player"),
+          nickname: profile?.nickname || "",
           level,
           score,
           rank: rankTitle,
           streak: bestStreak,
           dailyStreak: profile?.daily_streak || 0,
+          daily: isDaily ? dateKey : "",
           won,
         }}
       />

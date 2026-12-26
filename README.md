@@ -28,7 +28,7 @@ chunk-guard reload, so deploys never strand cached pages).
 
 ## Develop / deploy
 ```bash
-npm run audit   # 109 static checks: version sync, odds vs rolls,
+npm run audit   # 113 static checks: version sync, odds vs rolls,
                 # i18n parity x10 languages, catalogues, RNG, weeks,
                 # routes/links, no white-on-pale, overflow guards,
                 # PWA/offline, magic-link-only, top-bar RTL (v25)
@@ -56,6 +56,28 @@ runs). Do not re-run
 Security notes: `SECURITY.md`.
 
 ## Changelog
+
+### v40 — 2026-12-26
+- Retention 1: every result/daily share link is now a personal beat-me
+  duel (`?ref=<nick>&beat=<score>&lvl=<level>[&daily=<date>]`,
+  display-only — clamped, never trusted for payouts; the 250🪙 stays
+  the separate invite gift). Landing shows a "Beat <nick>" banner above
+  guest PLAY and on home; the target rides into the run (intro pill +
+  HUD chase chip; a same-day daily target starts today's seeded Daily
+  Challenge), EndScreen gives the verdict, and the rematch share swaps
+  in your result as the new target.
+- Retention 2: end-of-run claim strip. `recordRun` diffs claimable
+  daily quest / mission / pass tier before vs after the run and
+  EndScreen offers the one-tap claim above Share (canonical claim
+  fns), or the single nearest incomplete goal with a progress bar
+  ("1 more run = +90🪙").
+- Retention 3: playing protects the streak — the first finished run of
+  the day auto-claims the daily reward (same `claimDaily` math, toast
+  + EndScreen chip), and every EndScreen ends with tomorrow's reward +
+  Daily Challenge reset countdown. The PWA install card now waits for
+  proven engagement (first new-best / daily claim) instead of any home
+  visit; 14-day snooze unchanged. 15 new strings ×10 languages.
+  Audit: 113 checks.
 
 ### v39 — 2026-12-26
 - Creator payout double-pay fixed: claimed challenge codes accumulate
