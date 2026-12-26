@@ -544,6 +544,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           canSkip={level < 10 && skipsUsed < MAX_SKIPS}
           skipsLeft={MAX_SKIPS - skipsUsed}
           skipTokens={profile?.skip_tokens || 0}
+          freeSkips={freeSkips.current}
           busy={busy}
           profile={profile}
         />

@@ -6,5 +6,17 @@ export async function saveRun({ nickname, level, score, bestStreak, mode, runDat
   return row;
 }
 export async function fetchTop(limit = 100) {
-  return readStore("leaderboard", []).slice().sort((a, b) => b.level - a.level || b.score - a.score).slice(0, Math.min(limit, 20));
+  // One row per player (their best run) — otherwise a single active
+  // player fills the whole Top 20 with their own runs.
+  const bestByNick = new Map();
+  for (const row of readStore("leaderboard", [])) {
+    const key = (row.nickname || "Anonymous").toLowerCase();
+    const prev = bestByNick.get(key);
+    if (!prev || row.level > prev.level || (row.level === prev.level && row.score > prev.score)) {
+      bestByNick.set(key, row);
+    }
+  }
+  return [...bestByNick.values()]
+    .sort((a, b) => b.level - a.level || b.score - a.score)
+    .slice(0, Math.min(limit, 20));
 }

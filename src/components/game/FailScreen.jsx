@@ -5,7 +5,7 @@ import { ResultStats } from "@/components/game/ResultStats";
 import { inviteUrl, resultShareText } from "@/lib/share";
 import { ShareSheet } from "@/components/game/ShareSheet";
 import { cn } from "@/lib/utils";
-import { useLang } from "@/lib/i18n";
+import { t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 
 export function FailScreen({
@@ -24,6 +24,7 @@ export function FailScreen({
   canSkip,
   skipsLeft,
   skipTokens,
+  freeSkips = 0,
   busy,
   profile,
 }) {
@@ -123,7 +124,7 @@ export function FailScreen({
                 )}
               >
                 <SkipForward className="h-4 w-4" />
-                {t3(lang, "skipLevel")} · {skipTokens > 0 ? t3(lang, "oneToken") : `${skipPrice} 🪙`}
+                {t3(lang, "skipLevel")} · {freeSkips > 0 ? t(lang, "freeBadge") : skipTokens > 0 ? t3(lang, "oneToken") : `${skipPrice} 🪙`}
               </button>
               <p className="mt-1.5 text-xs text-white/30">
                 {skipsLeft === 1 ? t3(lang, "skipsLeft1") : t3(lang, "skipsLeftN").replace("{n}", skipsLeft)}
