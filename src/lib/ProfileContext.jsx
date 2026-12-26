@@ -387,6 +387,11 @@ export function ProfileProvider({ children }) {
         patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gemsGained;
       }
 
+      if (run.mode === "daily" && cur.daily_run_date !== todayKey()) {
+        patchObj.daily_run_date = todayKey();
+        patchObj.coins = (patchObj.coins || cur.coins || 0) + 100;
+        toast.success("📅 Daily challenge bonus: +100 🪙");
+      }
       const dq = cur.daily_quests?.date === todayKey() ? cur.daily_quests
         : { date: todayKey(), runs: 0, levels: 0, bestScore: 0, bestLevel: 0, claimed: [] };
       patchObj.daily_quests = {
