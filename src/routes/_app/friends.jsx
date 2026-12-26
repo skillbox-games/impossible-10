@@ -36,6 +36,14 @@ function FriendsPage() {
     if (q.get("group")) setJoinCode(q.get("group"));
   }, []);
 
+  useEffect(() => {
+    const code = loadSocial().group?.code;
+    if (!code) return;
+    cloudSelect("group_messages", { group_code: code }).then((rows) => {
+      if (rows?.length) setChatMsgs(rows.slice(-50).map((r) => ({ nickname: r.nickname, body: r.body })));
+    }).catch(() => {});
+  }, []);
+
   const refreshQueue = async () => { if (profile) setQueue(await fetchQueue(profile.nickname)); };
   useEffect(() => { refreshQueue(); const t = window.setInterval(refreshQueue, 12000); return () => window.clearInterval(t); }, [profile?.nickname]);
 
