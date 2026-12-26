@@ -12,6 +12,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Closest badge", ach_allDone: "👑 Every badge unlocked. Legend!",
     ach_pct: "{n}% complete",
     shop_dupConverted: "Already owned — converted to coins",
+    auth_rate: "Too many links requested. Wait a minute and try again.", auth_expired: "That link/code expired. Request a new one.", auth_wrongCode: "Wrong code. Check your email and try again.", auth_badEmail: "That email address was not accepted. Check it and try again.", auth_waitMinute: "Wait a minute before requesting another link.",
   },
   he: {
     dc_share: "📤 שתף תוצאה", dc_shareTitle: "🔥 האתגר היומי של TRAP TOWN 10 · {date}",
@@ -24,6 +25,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 התג הקרוב ביותר", ach_allDone: "👑 כל התגים נפתחו. אגדה!",
     ach_pct: "הושלם {n}%",
     shop_dupConverted: "כבר יש לך את זה — הומר למטבעות",
+    auth_rate: "ביקשת יותר מדי קישורים. חכה דקה ונסה שוב.", auth_expired: "הקישור/הקוד פג תוקף. בקש חדש.", auth_wrongCode: "קוד שגוי. בדוק את המייל ונסה שוב.", auth_badEmail: "כתובת המייל לא התקבלה. בדוק ונסה שוב.", auth_waitMinute: "חכה דקה לפני בקשת קישור נוסף.",
   },
   ar: {
     dc_share: "📤 شارك النتيجة", dc_shareTitle: "🔥 تحدي TRAP TOWN 10 اليومي · {date}",
@@ -36,6 +38,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 أقرب وسام", ach_allDone: "👑 كل الأوسمة مفتوحة. أسطورة!",
     ach_pct: "اكتمل {n}%",
     shop_dupConverted: "لديك هذا بالفعل — تم تحويله إلى عملات",
+    auth_rate: "طلبت روابط كثيرة. انتظر دقيقة وحاول مجددًا.", auth_expired: "انتهت صلاحية الرابط/الرمز. اطلب واحدًا جديدًا.", auth_wrongCode: "رمز خاطئ. تحقق من بريدك وحاول مجددًا.", auth_badEmail: "لم يتم قبول عنوان البريد. تحقق وحاول مجددًا.", auth_waitMinute: "انتظر دقيقة قبل طلب رابط آخر.",
   },
   ru: {
     dc_share: "📤 ПОДЕЛИТЬСЯ", dc_shareTitle: "🔥 Ежедневный вызов TRAP TOWN 10 · {date}",
@@ -48,6 +51,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Ближайший значок", ach_allDone: "👑 Все значки открыты. Легенда!",
     ach_pct: "Готово на {n}%",
     shop_dupConverted: "Уже есть — превращено в монеты",
+    auth_rate: "Слишком много запросов. Подожди минуту и попробуй снова.", auth_expired: "Ссылка/код истекли. Запроси новые.", auth_wrongCode: "Неверный код. Проверь почту и попробуй снова.", auth_badEmail: "Адрес почты не принят. Проверь и попробуй снова.", auth_waitMinute: "Подожди минуту перед новым запросом ссылки.",
   },
   es: {
     dc_share: "📤 COMPARTIR", dc_shareTitle: "🔥 Reto diario de TRAP TOWN 10 · {date}",
@@ -60,6 +64,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Insignia más cercana", ach_allDone: "👑 Todas las insignias. ¡Leyenda!",
     ach_pct: "{n}% completado",
     shop_dupConverted: "Ya lo tienes — convertido en monedas",
+    auth_rate: "Demasiados enlaces pedidos. Espera un minuto e inténtalo otra vez.", auth_expired: "Ese enlace/código caducó. Pide uno nuevo.", auth_wrongCode: "Código incorrecto. Revisa tu correo e inténtalo otra vez.", auth_badEmail: "Ese correo no fue aceptado. Revísalo e inténtalo otra vez.", auth_waitMinute: "Espera un minuto antes de pedir otro enlace.",
   },
   pt: {
     dc_share: "📤 COMPARTILHAR", dc_shareTitle: "🔥 Desafio diário do TRAP TOWN 10 · {date}",
@@ -72,6 +77,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Emblema mais próximo", ach_allDone: "👑 Todos os emblemas. Lenda!",
     ach_pct: "{n}% completo",
     shop_dupConverted: "Você já tem — convertido em moedas",
+    auth_rate: "Muitos links pedidos. Espere um minuto e tente de novo.", auth_expired: "Esse link/código expirou. Peça um novo.", auth_wrongCode: "Código errado. Confira seu e-mail e tente de novo.", auth_badEmail: "Esse e-mail não foi aceito. Confira e tente de novo.", auth_waitMinute: "Espere um minuto antes de pedir outro link.",
   },
   fr: {
     dc_share: "📤 PARTAGER", dc_shareTitle: "🔥 Défi du jour TRAP TOWN 10 · {date}",
@@ -84,6 +90,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Badge le plus proche", ach_allDone: "👑 Tous les badges débloqués. Légende !",
     ach_pct: "{n} % terminé",
     shop_dupConverted: "Déjà possédé — converti en pièces",
+    auth_rate: "Trop de liens demandés. Attends une minute et réessaie.", auth_expired: "Ce lien/code a expiré. Demandes-en un nouveau.", auth_wrongCode: "Code incorrect. Vérifie ton e-mail et réessaie.", auth_badEmail: "Cette adresse e-mail a été refusée. Vérifie-la et réessaie.", auth_waitMinute: "Attends une minute avant de demander un autre lien.",
   },
   de: {
     dc_share: "📤 TEILEN", dc_shareTitle: "🔥 TRAP TOWN 10 Tages-Challenge · {date}",
@@ -96,6 +103,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Nächstes Abzeichen", ach_allDone: "👑 Alle Abzeichen frei. Legende!",
     ach_pct: "{n}% geschafft",
     shop_dupConverted: "Schon vorhanden — in Münzen umgewandelt",
+    auth_rate: "Zu viele Links angefordert. Warte eine Minute und versuch es erneut.", auth_expired: "Dieser Link/Code ist abgelaufen. Fordere einen neuen an.", auth_wrongCode: "Falscher Code. Prüfe deine E-Mail und versuch es erneut.", auth_badEmail: "Diese E-Mail-Adresse wurde nicht akzeptiert. Prüfe sie und versuch es erneut.", auth_waitMinute: "Warte eine Minute, bevor du einen neuen Link anforderst.",
   },
   hi: {
     dc_share: "📤 रिज़ल्ट शेयर करो", dc_shareTitle: "🔥 TRAP TOWN 10 रोज़ की चुनौती · {date}",
@@ -108,6 +116,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 सबसे करीब बैज", ach_allDone: "👑 सारे बैज खुल गए। लेजेंड!",
     ach_pct: "{n}% पूरा",
     shop_dupConverted: "पहले से है — सिक्कों में बदला गया",
+    auth_rate: "बहुत ज़्यादा लिंक मांगे। एक मिनट रुको और फिर कोशिश करो।", auth_expired: "वह लिंक/कोड खत्म हो गया। नया मांगो।", auth_wrongCode: "गलत कोड। ईमेल देखो और फिर कोशिश करो।", auth_badEmail: "वह ईमेल स्वीकार नहीं हुआ। जांचो और फिर कोशिश करो।", auth_waitMinute: "दूसरा लिंक मांगने से पहले एक मिनट रुको।",
   },
   tr: {
     dc_share: "📤 SONUCU PAYLAŞ", dc_shareTitle: "🔥 TRAP TOWN 10 Günlük Meydan Okuma · {date}",
@@ -120,6 +129,7 @@ const D = {
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 En yakın rozet", ach_allDone: "👑 Bütün rozetler açıldı. Efsane!",
     ach_pct: "%{n} tamamlandı",
     shop_dupConverted: "Zaten sende var — paraya çevrildi",
+    auth_rate: "Çok fazla bağlantı istendi. Bir dakika bekleyip tekrar dene.", auth_expired: "Bu bağlantı/kodun süresi doldu. Yenisini iste.", auth_wrongCode: "Yanlış kod. E-postanı kontrol edip tekrar dene.", auth_badEmail: "Bu e-posta kabul edilmedi. Kontrol edip tekrar dene.", auth_waitMinute: "Yeni bağlantı istemeden önce bir dakika bekle.",
   },
 };
 

@@ -3,6 +3,9 @@
 // (row-level security: each player only sees their own row), so signing in
 // with the same email on ANY device restores coins/gems/skins/streak/etc.
 import { supabase } from "@/lib/supabase";
+import { getLang } from "@/lib/i18n";
+import { t4 } from "@/lib/i18n4";
+const at = (key) => t4(getLang() || "en", key);
 
 export const normEmail = (e) => (e || "").trim().toLowerCase();
 
@@ -93,7 +96,7 @@ export async function requestCode({ email, mode = "register" }) {
   // Client-side rate limit on top of Supabase's own: one link per minute.
   try {
     const last = Number(window.localStorage.getItem("imp10_otp_last") || 0);
-    if (Date.now() - last < 60000) throw new Error("Wait a minute before requesting another link.");
+    if (Date.now() - last < 60000) throw new Error(at("auth_waitMinute"));
     window.localStorage.setItem("imp10_otp_last", String(Date.now()));
   } catch (e) { if (e.message?.startsWith("Wait")) throw e; }
   const { error } = await supabase.auth.signInWithOtp({
@@ -119,7 +122,7 @@ export async function verifyCode(email, code) {
     type: "email",
   });
   if (error || !data?.user) {
-    return { ok: false, error: friendlyAuthError(error) || "Wrong code. Check your email and try again." };
+    return { ok: false, error: friendlyAuthError(error) || at("auth_wrongCode") };
   }
   rememberRegisteredEmail(data.user.email || email);
   return { ok: true, user: { id: data.user.id, email: data.user.email || normEmail(email) } };
@@ -128,10 +131,10 @@ export async function verifyCode(email, code) {
 function friendlyAuthError(error) {
   const msg = (error?.message || "").toLowerCase();
   if (msg.includes("rate") || msg.includes("too many") || error?.status === 429)
-    return "Too many links requested. Wait a minute and try again.";
-  if (msg.includes("expired")) return "That link/code expired. Request a new one.";
-  if (msg.includes("invalid") || msg.includes("token")) return "Wrong code. Check your email and try again.";
-  if (msg.includes("email")) return "That email address was not accepted. Check it and try again.";
+    return at("auth_rate");
+  if (msg.includes("expired")) return at("auth_expired");
+  if (msg.includes("invalid") || msg.includes("token")) return at("auth_wrongCode");
+  if (msg.includes("email")) return at("auth_badEmail");
   return error?.message || "";
 }
 

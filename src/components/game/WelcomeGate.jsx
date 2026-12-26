@@ -75,7 +75,7 @@ export function WelcomeGate() {
       } else {
         const cleanNick = normalizeNick(nick) || profile?.nickname || "Player";
         const base = profile?.nickname === cleanNick ? profile : await startProfile(cleanNick);
-        if (!base) { setError("That nickname belongs to a registered player. Pick another."); return; }
+        if (!base) { setError(t2(lang, "nickBelongsRegistered")); return; }
         const full = { ...(base || {}), nickname: cleanNick, email: cleanEmail, user_id: r.user.id, registered: true, marketing_opt_in: optIn,
           shop_discount_until: base?.shop_discount_until || new Date(Date.now() + DISCOUNT_MS).toISOString() };
         await restoreAccount(full);
