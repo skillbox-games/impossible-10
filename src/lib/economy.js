@@ -206,3 +206,19 @@ export function activeEvent(now = new Date()) {
     desc: "Double run coins all weekend!" };
   return null;
 }
+
+const QUEST_POOL = [
+  { id: "runs3", title: "Play 3 runs today", metric: "runs", target: 3, coins: 90 },
+  { id: "levels8", title: "Pass 8 levels today", metric: "levels", target: 8, coins: 120 },
+  { id: "score1500", title: "Score 1,500 in one run", metric: "bestScore", target: 1500, coins: 150, gems: 1 },
+  { id: "level6", title: "Reach Level 6 today", metric: "bestLevel", target: 6, coins: 130 },
+  { id: "runs5", title: "Play 5 runs today", metric: "runs", target: 5, coins: 160, gems: 1 },
+  { id: "levels15", title: "Pass 15 levels today", metric: "levels", target: 15, coins: 220, gems: 2 },
+];
+export function dailyQuests(dateKey) {
+  let h = 0; for (const c of dateKey) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const pool = [...QUEST_POOL];
+  const out = [];
+  for (let i = 0; i < 3; i++) out.push(pool.splice(h % pool.length, 1)[0]), h = (h * 1103515245 + 12345) >>> 0;
+  return out;
+}

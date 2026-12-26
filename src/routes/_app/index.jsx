@@ -16,7 +16,7 @@ import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, prettyDate, todayKey } from "@/lib/gameLogic";
 import { isRegistered } from "@/lib/discount";
 import { leagueFor } from "@/lib/tournaments";
-import { activeEvent } from "@/lib/economy";
+import { activeEvent, dailyQuests } from "@/lib/economy";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/")({
@@ -41,7 +41,7 @@ const LINES = [
 ];
 
 function HomePage() {
-  const { profile, ready, startProfile, claimDaily, claimMission, claimAdCoins } = useProfile();
+  const { profile, ready, startProfile, claimDaily, claimMission, claimAdCoins, claimDailyQuest } = useProfile();
   const { user } = useAuth();
   const [nick, setNick] = useState("");
   const [busy, setBusy] = useState(false);
@@ -271,6 +271,32 @@ function HomePage() {
           <div className="panel-dark mx-auto mt-4 max-w-md p-3">
             <MissionsCard profile={profile} onClaim={onClaimMission} compact />
           </div>
+
+          <section className="panel-dark mx-auto mt-4 max-w-md p-4" aria-label="Daily quests">
+            <p className="font-heading text-lg font-extrabold text-white text-outline-sm">📜 DAILY QUESTS</p>
+            <div className="mt-2 space-y-2">
+              {dailyQuests(today?.key || "").map((q) => {
+                const dq = profile.daily_quests?.date === today?.key ? profile.daily_quests : null;
+                const val = dq?.[q.metric] || 0;
+                const claimed = (dq?.claimed || []).includes(q.id);
+                const done = val >= q.target;
+                return (
+                  <div key={q.id} className="flex items-center gap-2 rounded-2xl border-2 border-white/30 bg-black/25 px-3 py-2">
+                    <span className="text-xl">{claimed ? "✅" : done ? "🎁" : "🎯"}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-black text-white">{q.title}</span>
+                      <span className="block text-xs font-bold text-white/65">{Math.min(val, q.target)}/{q.target} · +{q.coins} 🪙{q.gems ? ` +${q.gems} 💎` : ""}</span>
+                    </span>
+                    <button disabled={!done || claimed}
+                      onClick={async () => { const r = await claimDailyQuest(q); if (r?.ok) toast.success(`Quest done: +${q.coins} 🪙`); }}
+                      className="btn-3d btn-gold shrink-0 px-3 py-1.5 text-sm disabled:opacity-45">
+                      {claimed ? "DONE" : "CLAIM"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
 
           <div className="mx-auto mt-4 grid max-w-md grid-cols-2 gap-3">
             <button onClick={() => setInvite(true)} className="btn-3d btn-purple h-14 text-base">

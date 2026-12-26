@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey } from "@/lib/gameLogic";
-import { DAILY_REWARDS, RUN_BONUS, activeEvent, syncAchievements } from "@/lib/economy";
+import { DAILY_REWARDS, RUN_BONUS, activeEvent, dailyQuests, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
   createProfile,
@@ -387,6 +387,12 @@ export function ProfileProvider({ children }) {
         patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gemsGained;
       }
 
+      const dq = cur.daily_quests?.date === todayKey() ? cur.daily_quests
+        : { date: todayKey(), runs: 0, levels: 0, bestScore: 0, bestLevel: 0, claimed: [] };
+      patchObj.daily_quests = {
+        ...dq, runs: dq.runs + 1, levels: dq.levels + (run.levelsPassed || 0),
+        bestScore: Math.max(dq.bestScore, run.score || 0), bestLevel: Math.max(dq.bestLevel, run.level || 0),
+      };
       let merged = await patch(patchObj);
       const sync = syncAchievements(merged);
       if (sync) {
@@ -459,6 +465,19 @@ export function ProfileProvider({ children }) {
     return { ok: true, reward: AD_COIN_REWARD, remaining: AD_COIN_DAILY_CAP - used - 1 };
   }, [patch]);
 
+  const claimDailyQuest = useCallback(async (quest) => {
+    const cur = ref.current; if (!cur) return { ok: false };
+    const dq = cur.daily_quests;
+    if (!dq || dq.date !== todayKey() || (dq.claimed || []).includes(quest.id)) return { ok: false };
+    if ((dq[quest.metric] || 0) < quest.target) return { ok: false, reason: "progress" };
+    await patch({
+      daily_quests: { ...dq, claimed: [...(dq.claimed || []), quest.id] },
+      coins: (cur.coins || 0) + (quest.coins || 0),
+      gems: (cur.gems || 0) + (quest.gems || 0),
+    });
+    return { ok: true };
+  }, [patch]);
+
   const setCurrentMap = useCallback((m) => {
     const cur = ref.current; if (!cur) return;
     const map = Math.min(cur.unlocked_map || 1, Math.max(1, m));
@@ -528,7 +547,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap,
+    setPref, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
