@@ -20,6 +20,7 @@ import {
 import { discountedPrice, isDiscountActive } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
+import { t4 } from "@/lib/i18n4";
 
 export const Route = createFileRoute("/_app/shop")({
   head: () => ({ meta: [{ title: "Shop — TRAP TOWN 10" }] }),
@@ -88,7 +89,10 @@ function ShopPage() {
       await addItem(item.field, 1);
       return { icon: item.icon, title: itemName(item), sub: t(lang, "shop_addedInventory") };
     }
-    await grantCosmetic(r.id);
+    const granted = await grantCosmetic(r.id);
+    if (granted?.converted) {
+      return { icon: "🪙", title: t(lang, "shop_plusCoins").replace("{n}", 150), sub: t4(lang, "shop_dupConverted") };
+    }
     return { icon: "🎨", title: tr("item_" + r.id, r.name), sub: t(lang, "shop_newCosmetic") };
   };
 

@@ -11,6 +11,7 @@ const D = {
     streak_milestone: "🔥 {n}-day streak bonus: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Closest badge", ach_allDone: "👑 Every badge unlocked. Legend!",
     ach_pct: "{n}% complete",
+    shop_dupConverted: "Already owned — converted to coins",
   },
   he: {
     dc_share: "📤 שתף תוצאה", dc_shareTitle: "🔥 האתגר היומי של TRAP TOWN 10 · {date}",
@@ -22,6 +23,7 @@ const D = {
     streak_milestone: "🔥 בונוס רצף {n} ימים: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 התג הקרוב ביותר", ach_allDone: "👑 כל התגים נפתחו. אגדה!",
     ach_pct: "הושלם {n}%",
+    shop_dupConverted: "כבר יש לך את זה — הומר למטבעות",
   },
   ar: {
     dc_share: "📤 شارك النتيجة", dc_shareTitle: "🔥 تحدي TRAP TOWN 10 اليومي · {date}",
@@ -33,6 +35,7 @@ const D = {
     streak_milestone: "🔥 مكافأة سلسلة {n} يوم: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 أقرب وسام", ach_allDone: "👑 كل الأوسمة مفتوحة. أسطورة!",
     ach_pct: "اكتمل {n}%",
+    shop_dupConverted: "لديك هذا بالفعل — تم تحويله إلى عملات",
   },
   ru: {
     dc_share: "📤 ПОДЕЛИТЬСЯ", dc_shareTitle: "🔥 Ежедневный вызов TRAP TOWN 10 · {date}",
@@ -44,6 +47,7 @@ const D = {
     streak_milestone: "🔥 Бонус за серию {n} дней: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Ближайший значок", ach_allDone: "👑 Все значки открыты. Легенда!",
     ach_pct: "Готово на {n}%",
+    shop_dupConverted: "Уже есть — превращено в монеты",
   },
   es: {
     dc_share: "📤 COMPARTIR", dc_shareTitle: "🔥 Reto diario de TRAP TOWN 10 · {date}",
@@ -55,6 +59,7 @@ const D = {
     streak_milestone: "🔥 Bono por racha de {n} días: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Insignia más cercana", ach_allDone: "👑 Todas las insignias. ¡Leyenda!",
     ach_pct: "{n}% completado",
+    shop_dupConverted: "Ya lo tienes — convertido en monedas",
   },
   pt: {
     dc_share: "📤 COMPARTILHAR", dc_shareTitle: "🔥 Desafio diário do TRAP TOWN 10 · {date}",
@@ -66,6 +71,7 @@ const D = {
     streak_milestone: "🔥 Bônus de sequência de {n} dias: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Emblema mais próximo", ach_allDone: "👑 Todos os emblemas. Lenda!",
     ach_pct: "{n}% completo",
+    shop_dupConverted: "Você já tem — convertido em moedas",
   },
   fr: {
     dc_share: "📤 PARTAGER", dc_shareTitle: "🔥 Défi du jour TRAP TOWN 10 · {date}",
@@ -77,6 +83,7 @@ const D = {
     streak_milestone: "🔥 Bonus de série de {n} jours : +{coins} 🪙{gems} !",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Badge le plus proche", ach_allDone: "👑 Tous les badges débloqués. Légende !",
     ach_pct: "{n} % terminé",
+    shop_dupConverted: "Déjà possédé — converti en pièces",
   },
   de: {
     dc_share: "📤 TEILEN", dc_shareTitle: "🔥 TRAP TOWN 10 Tages-Challenge · {date}",
@@ -88,6 +95,7 @@ const D = {
     streak_milestone: "🔥 {n}-Tage-Serien-Bonus: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 Nächstes Abzeichen", ach_allDone: "👑 Alle Abzeichen frei. Legende!",
     ach_pct: "{n}% geschafft",
+    shop_dupConverted: "Schon vorhanden — in Münzen umgewandelt",
   },
   hi: {
     dc_share: "📤 रिज़ल्ट शेयर करो", dc_shareTitle: "🔥 TRAP TOWN 10 रोज़ की चुनौती · {date}",
@@ -99,6 +107,7 @@ const D = {
     streak_milestone: "🔥 {n} दिन स्ट्रीक बोनस: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 सबसे करीब बैज", ach_allDone: "👑 सारे बैज खुल गए। लेजेंड!",
     ach_pct: "{n}% पूरा",
+    shop_dupConverted: "पहले से है — सिक्कों में बदला गया",
   },
   tr: {
     dc_share: "📤 SONUCU PAYLAŞ", dc_shareTitle: "🔥 TRAP TOWN 10 Günlük Meydan Okuma · {date}",
@@ -110,6 +119,7 @@ const D = {
     streak_milestone: "🔥 {n} günlük seri bonusu: +{coins} 🪙{gems}!",
     ach_progress: "{a}/{b}", ach_nextUp: "🎯 En yakın rozet", ach_allDone: "👑 Bütün rozetler açıldı. Efsane!",
     ach_pct: "%{n} tamamlandı",
+    shop_dupConverted: "Zaten sende var — paraya çevrildi",
   },
 };
 

@@ -9,9 +9,9 @@ export const CHEST_PRICE = 1200;
 export const CHEST_ODDS = [
   { label: "Coins", chance: 60, color: "text-amber-300" },
   { label: "Power-up", chance: 25, color: "text-emerald-300" },
-  { label: "Gems", chance: 10, color: "text-cyan-300" },
-  { label: "Rare skin", chance: 4, color: "text-fuchsia-300" },
-  { label: "Legendary skin", chance: 1, color: "text-amber-400" },
+  { label: "Gems", chance: 8, color: "text-cyan-300" },
+  { label: "Rare skin", chance: 5.5, color: "text-fuchsia-300" },
+  { label: "Legendary skin", chance: 1.5, color: "text-amber-400" },
 ];
 
 export const RARITY = {
