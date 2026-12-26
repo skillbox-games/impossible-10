@@ -1,0 +1,36 @@
+{
+  "name": "TournamentScore",
+  "type": "object",
+  "properties": {
+    "nickname": {
+      "type": "string"
+    },
+    "week_key": {
+      "type": "string",
+      "description": "ISO week key, e.g. 2026-W52"
+    },
+    "score": {
+      "type": "number"
+    },
+    "level": {
+      "type": "number"
+    },
+    "run_date": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nickname",
+    "week_key"
+  ],
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {},
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

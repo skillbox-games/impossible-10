@@ -1,0 +1,63 @@
+import { Heart } from "lucide-react";
+import { CountUp } from "./CountUp";
+import { LEVEL_META } from "@/lib/gameData";
+import { cn } from "@/lib/utils";
+
+export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3 }) {
+  const meta = LEVEL_META[Math.min(level, 10) - 1];
+  const heartSlots = Math.max(maxLives, lives, 3);
+  return (
+    <div className="w-full">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-0.5">
+          {Array.from({ length: heartSlots }).map((_, i) => (
+            <Heart
+              key={i}
+              className={cn(
+                "h-4 w-4 transition-all duration-300",
+                i < lives
+                  ? "fill-rose-500 text-rose-500 drop-shadow-[0_0_8px_rgba(255,59,92,0.7)]"
+                  : "scale-90 text-white/15",
+              )}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em]">
+          {daily && (
+            <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-fuchsia-300">
+              Daily
+            </span>
+          )}
+          {streak > 1 && (
+            <span className="animate-tick-in rounded-full bg-amber-400/20 px-2 py-0.5 text-amber-300">
+              ×{streak}
+            </span>
+          )}
+          <span className="text-white/40">Lvl {level}/10</span>
+        </div>
+
+        <div className="text-right">
+          <p className="font-heading text-lg leading-none text-emerald-300 tabular-nums">
+            <CountUp value={score} />
+          </p>
+          <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+            {runCoins > 0 ? `+${runCoins} 🪙` : "score"}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-500"
+          style={{ width: `${(level / 10) * 100}%` }}
+        />
+      </div>
+      <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.24em] text-white/30">
+        {meta ? meta.name : ""}
+      </p>
+    </div>
+  );
+}
+
+export default HUD;

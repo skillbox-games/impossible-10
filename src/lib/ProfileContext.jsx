@@ -1,0 +1,434 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useAuth } from "@/lib/AuthContext";
+import { NICK_KEY } from "@/lib/gameData";
+import { normalizeNick, todayKey } from "@/lib/gameLogic";
+import { DAILY_REWARDS, RUN_BONUS, syncAchievements } from "@/lib/economy";
+import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
+import {
+  createProfile,
+  defaultProfile,
+  deleteProfileRecord,
+  findProfile,
+  submitTournament,
+  updateProfile,
+} from "@/lib/profileApi";
+import { isoWeekKey } from "@/lib/week";
+import { saveRun } from "@/lib/leaderboard";
+import { REWARDED_DAILY_CAP } from "@/lib/rewardedAds";
+
+const ProfileContext = createContext(null);
+const MARKETING_KEY = "imp10_marketing_opt_in";
+
+function daysBetween(fromKey, toKey) {
+  const from = Date.parse(`${fromKey}T00:00:00Z`);
+  const to = Date.parse(`${toKey}T00:00:00Z`);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
+  return Math.round((to - from) / 86400000);
+}
+
+export function ProfileProvider({ children }) {
+  const { user } = useAuth();
+  const [profile, setProfile] = useState(null);
+  const [ready, setReady] = useState(false);
+  const ref = useRef(null);
+
+  const patch = useCallback(async (patchObj) => {
+    const cur = ref.current;
+    if (!cur) return null;
+    const next = { ...cur, ...patchObj };
+    ref.current = next;
+    setProfile(next);
+    try {
+      await updateProfile(cur.id, patchObj);
+    } catch (e) {
+      console.error("profile save failed", e);
+    }
+    return next;
+  }, []);
+
+  const load = useCallback(async (name, refBy) => {
+    const clean = normalizeNick(name);
+    if (clean.length < 2) return null;
+    let p = await findProfile(clean);
+    if (!p) p = await createProfile(clean, refBy || "");
+    ref.current = p;
+    setProfile(p);
+    return p;
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const stored = normalizeNick(window.localStorage.getItem(NICK_KEY) || "");
+      if (stored) {
+        try {
+          await load(stored);
+        } catch (e) {
+          console.error("profile load failed", e);
+        }
+      }
+      setReady(true);
+    })();
+  }, [load]);
+
+  const startProfile = useCallback(
+    async (name) => {
+      const clean = normalizeNick(name);
+      if (clean.length < 2) return null;
+      window.localStorage.setItem(NICK_KEY, clean);
+      const params = new URLSearchParams(window.location.search);
+      const refBy = normalizeNick(params.get("ref") || "");
+      const validRef = refBy && refBy !== clean ? refBy : "";
+      const p = await load(clean, validRef);
+      if (p && validRef && !p.ref_by) {
+        await patch({ ref_by: validRef, coins: (p.coins || 0) + 100 });
+        try {
+          const inviter = await findProfile(validRef);
+          if (inviter) {
+            await updateProfile(inviter.id, { coins: (inviter.coins || 0) + 200 });
+          }
+        } catch (e) {
+          console.error(e);
+        }
+        toast("Invite bonus: +100 coins");
+      }
+      return p;
+    },
+    [load, patch],
+  );
+
+  // Signed-in player: attach the account to the profile and start the 48h shop discount.
+  useEffect(() => {
+    const cur = ref.current;
+    if (!user || !cur || cur.user_id === user.id) return;
+    let optIn = false;
+    try {
+      optIn = window.localStorage.getItem(MARKETING_KEY) === "1";
+    } catch {
+      /* storage unavailable */
+    }
+    const patchObj = {
+      user_id: user.id,
+      email: user.email || "",
+      registered: true,
+      marketing_opt_in: Boolean(optIn || cur.marketing_opt_in),
+    };
+    if (!cur.shop_discount_until) {
+      patchObj.shop_discount_until = new Date(Date.now() + DISCOUNT_MS).toISOString();
+    }
+    patch(patchObj);
+  }, [user, profile, patch]);
+
+  /** Optional rewarded-video revive. Counts against the daily cap, never blocks play. */
+  const claimRewardedRevive = useCallback(async () => {
+    const cur = ref.current;
+    if (!cur) return { ok: false, reason: "no-profile" };
+    const today = todayKey();
+    const used = cur.rewarded_hearts_date === today ? cur.rewarded_hearts_today || 0 : 0;
+    if (used >= REWARDED_DAILY_CAP) return { ok: false, reason: "cap" };
+    await patch({
+      rewarded_hearts_today: used + 1,
+      rewarded_hearts_date: today,
+    });
+    return { ok: true, remaining: REWARDED_DAILY_CAP - used - 1 };
+  }, [patch]);
+
+  const addCurrency = useCallback(
+    ({ coins = 0, gems = 0 } = {}) => {
+      const cur = ref.current;
+      if (!cur) return;
+      const patchObj = { coins: (cur.coins || 0) + coins };
+      if (gems) {
+        patchObj.gems = (cur.gems || 0) + gems;
+        patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gems;
+      }
+      return patch(patchObj);
+    },
+    [patch],
+  );
+
+  const spend = useCallback(
+    async ({ coins = 0, gems = 0 } = {}) => {
+      const cur = ref.current;
+      if (!cur) return false;
+      if ((cur.coins || 0) < coins || (cur.gems || 0) < gems) return false;
+      await patch({ coins: (cur.coins || 0) - coins, gems: (cur.gems || 0) - gems });
+      return true;
+    },
+    [patch],
+  );
+
+  const consumeItem = useCallback(
+    async (field, qty = 1) => {
+      const cur = ref.current;
+      if (!cur || (cur[field] || 0) < qty) return false;
+      await patch({ [field]: (cur[field] || 0) - qty });
+      return true;
+    },
+    [patch],
+  );
+
+  const addItem = useCallback(
+    (field, qty = 1) => {
+      const cur = ref.current;
+      if (!cur) return;
+      return patch({ [field]: (cur[field] || 0) + qty });
+    },
+    [patch],
+  );
+
+  const buyItem = useCallback(
+    async (item) => {
+      const cur = ref.current;
+      if (!cur) return { ok: false, reason: "no-profile" };
+      if (item.tournamentOnly) return { ok: false, reason: "tournament" };
+      if (item.bossOnly) return { ok: false, reason: "boss" };
+      if (item.chestOnly) return { ok: false, reason: "chest" };
+      if (item.starter) return { ok: false, reason: "owned" };
+      const field = item.currency === "gems" ? "gems" : "coins";
+      const cost = discountedPrice(item.price || 0, cur);
+      if ((cur[field] || 0) < cost) return { ok: false, reason: "funds", field, cost };
+      const patchObj = { [field]: cur[field] - cost };
+      if (item.kind === "upgrade") {
+        if ((cur.max_hearts || 3) !== item.from) return { ok: false, reason: "locked" };
+        patchObj.max_hearts = item.to;
+      }
+      if (item.kind === "powerup") patchObj[item.field] = (cur[item.field] || 0) + 1;
+      if (item.kind === "skin") {
+        patchObj.owned_skins = [...(cur.owned_skins || []), item.id];
+        patchObj.equipped_skin = item.id;
+      }
+      if (item.kind === "frame") {
+        patchObj.owned_frames = [...(cur.owned_frames || []), item.id];
+        patchObj.equipped_frame = item.id;
+      }
+      if (item.kind === "effect") {
+        patchObj.owned_effects = [...(cur.owned_effects || []), item.id];
+        patchObj.equipped_effect = item.id;
+      }
+      await patch(patchObj);
+      return { ok: true, paid: cost };
+    },
+    [patch],
+  );
+
+  const equip = useCallback(
+    (item) => {
+      const cur = ref.current;
+      if (!cur) return;
+      if (item.kind === "skin") return patch({ equipped_skin: item.id });
+      if (item.kind === "frame") return patch({ equipped_frame: item.id });
+      if (item.kind === "effect") return patch({ equipped_effect: item.id });
+      return null;
+    },
+    [patch],
+  );
+
+  const grantCosmetic = useCallback(
+    async (id) => {
+      const cur = ref.current;
+      if (!cur) return { ok: false };
+      const list = id.startsWith("frame_")
+        ? cur.owned_frames
+        : id.startsWith("effect_")
+          ? cur.owned_effects
+          : cur.owned_skins;
+      if ((list || []).includes(id)) {
+        await addCurrency({ coins: 150 });
+        return { ok: true, converted: true };
+      }
+      if (id.startsWith("frame_")) {
+        await patch({ owned_frames: [...(cur.owned_frames || []), id] });
+      } else if (id.startsWith("effect_")) {
+        await patch({ owned_effects: [...(cur.owned_effects || []), id] });
+      } else {
+        await patch({ owned_skins: [...(cur.owned_skins || []), id] });
+      }
+      return { ok: true };
+    },
+    [patch, addCurrency],
+  );
+
+  const claimDaily = useCallback(async () => {
+    const cur = ref.current;
+    if (!cur) return { ok: false };
+    const today = todayKey();
+    if (cur.last_daily_claim === today) return { ok: false, reason: "claimed" };
+
+    const gap = daysBetween(cur.last_daily_claim, today);
+    const freezes = cur.streak_freezes || 0;
+    const hadStreak = (cur.daily_streak || 0) > 0;
+    let streak = 1;
+    let usedFreeze = false;
+
+    if (gap === 1) streak = (cur.daily_streak || 0) + 1;
+    else if (gap === 2 && hadStreak && freezes > 0) {
+      streak = (cur.daily_streak || 0) + 1;
+      usedFreeze = true;
+    }
+
+    const day = ((streak - 1) % 7) + 1;
+    const reward = DAILY_REWARDS[day - 1];
+    const patchObj = {
+      last_daily_claim: today,
+      daily_streak: streak,
+      coins: (cur.coins || 0) + (reward.coins || 0),
+    };
+    if (reward.gems) {
+      patchObj.gems = (cur.gems || 0) + reward.gems;
+      patchObj.gems_earned_total = (cur.gems_earned_total || 0) + reward.gems;
+    }
+    if (reward.freeze) patchObj.streak_freezes = freezes + reward.freeze;
+    if (usedFreeze) patchObj.streak_freezes = Math.max(0, (patchObj.streak_freezes ?? freezes) - 1);
+    await patch(patchObj);
+    return { ok: true, reward, day, usedFreeze, streak };
+  }, [patch]);
+
+  const claimMission = useCallback(
+    async (mission) => {
+      const cur = ref.current;
+      if (!cur) return { ok: false };
+      if ((cur.missions_claimed || []).includes(mission.id)) return { ok: false, reason: "claimed" };
+      const value = mission.metric === "skins" ? (cur.owned_skins || []).length : cur[mission.metric] || 0;
+      if (value < mission.target) return { ok: false, reason: "progress" };
+      const patchObj = {
+        missions_claimed: [...(cur.missions_claimed || []), mission.id],
+        coins: (cur.coins || 0) + (mission.coins || 0),
+      };
+      if (mission.gems) {
+        patchObj.gems = (cur.gems || 0) + mission.gems;
+        patchObj.gems_earned_total = (cur.gems_earned_total || 0) + mission.gems;
+      }
+      await patch(patchObj);
+      return { ok: true };
+    },
+    [patch],
+  );
+
+  const recordRun = useCallback(
+    async (run) => {
+      const cur = ref.current;
+      if (!cur) return null;
+      const coinsGained = (run.coinsEarned || 0) + RUN_BONUS(run.level || 0) + (run.botBeaten ? 200 : 0);
+      let gemsGained = 0;
+      const patchObj = {
+        games_played: (cur.games_played || 0) + 1,
+        levels_passed_total: (cur.levels_passed_total || 0) + (run.levelsPassed || 0),
+        coins: (cur.coins || 0) + coinsGained,
+      };
+      if ((run.level || 0) > (cur.best_level || 0)) {
+        patchObj.best_level = run.level;
+        if (run.level >= 5 && (cur.best_level || 0) < 5) gemsGained += 2;
+      }
+      if ((run.score || 0) > (cur.best_score || 0)) patchObj.best_score = run.score;
+      if (run.won) {
+        patchObj.bosses_beaten = (cur.bosses_beaten || 0) + 1;
+        gemsGained += 10;
+        if (!(cur.owned_frames || []).includes("frame_crown")) {
+          patchObj.owned_frames = [...(cur.owned_frames || []), "frame_crown"];
+          patchObj.equipped_frame = "frame_crown";
+        }
+      }
+      if (run.botBeaten) patchObj.bots_beaten = (cur.bots_beaten || 0) + 1;
+      if (gemsGained) {
+        patchObj.gems = (cur.gems || 0) + gemsGained;
+        patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gemsGained;
+      }
+
+      let merged = await patch(patchObj);
+      const sync = syncAchievements(merged);
+      if (sync) {
+        merged = await patch(sync.patch);
+        sync.unlocked.forEach((a) => toast.success(`Achievement: ${a.title}`, { description: a.desc }));
+      }
+
+      // Tournaments are for registered players only.
+      if (cur.user_id) {
+        try {
+          await submitTournament(cur.nickname, isoWeekKey(new Date()), run.score || 0, run.level || 0);
+        } catch (e) {
+          console.error("tournament submit failed", e);
+        }
+      }
+
+      try {
+        await saveRun({
+          nickname: cur.nickname,
+          level: run.level || 0,
+          score: run.score || 0,
+          bestStreak: run.bestStreak || 0,
+          mode: run.mode || "classic",
+          runDate: todayKey(),
+        });
+      } catch (e) {
+        console.error("leaderboard save failed", e);
+      }
+
+      return { coins: coinsGained, gems: gemsGained, unlocked: sync?.unlocked || [] };
+    },
+    [patch],
+  );
+
+  const resetProfile = useCallback(async () => {
+    const cur = ref.current;
+    if (!cur) return;
+    const fresh = defaultProfile(cur.nickname, "");
+    if (cur.user_id) {
+      fresh.user_id = cur.user_id;
+      fresh.email = cur.email;
+      fresh.registered = true;
+      fresh.shop_discount_until = cur.shop_discount_until;
+    }
+    await patch(fresh);
+  }, [patch]);
+
+  const setPref = useCallback((key, value) => patch({ [key]: value }), [patch]);
+
+  /** Data deletion on request: removes the stored profile and clears this device. */
+  const deleteProfile = useCallback(async () => {
+    const cur = ref.current;
+    if (!cur) return false;
+    try {
+      await deleteProfileRecord(cur.id);
+    } catch (e) {
+      console.error("profile delete failed", e);
+      return false;
+    }
+    try {
+      window.localStorage.removeItem(NICK_KEY);
+    } catch {
+      /* storage unavailable */
+    }
+    ref.current = null;
+    setProfile(null);
+    return true;
+  }, []);
+
+  const value = {
+    profile,
+    ready,
+    startProfile,
+    deleteProfile,
+    claimRewardedRevive,
+    addCurrency,
+    spend,
+    addItem,
+    consumeItem,
+    buyItem,
+    equip,
+    grantCosmetic,
+    claimDaily,
+    claimMission,
+    recordRun,
+    resetProfile,
+    setPref,
+  };
+
+  return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+export function useProfile() {
+  const ctx = useContext(ProfileContext);
+  if (!ctx) throw new Error("useProfile must be used inside ProfileProvider");
+  return ctx;
+}

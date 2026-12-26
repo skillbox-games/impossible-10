@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LevelFrame, TimerBar, useCountdown } from "./shared";
+import { SHAPES } from "@/lib/gameData";
+import { shuffle } from "@/lib/gameLogic";
+import { cn } from "@/lib/utils";
+
+const TOTAL = 8000;
+
+export default function Level4MissingShape({ rng, onDone, boost, hint }) {
+  const startRef = useRef(performance.now());
+  const doneRef = useRef(false);
+  const [phase, setPhase] = useState("show");
+
+  const shown = useMemo(() => shuffle(rng, SHAPES).slice(0, 5), []);
+  const missing = useMemo(() => SHAPES.filter((s) => !shown.includes(s))[0], [shown]);
+  const options = useMemo(() => {
+    const decoys = shuffle(rng, shown).slice(0, 3);
+    return shuffle(rng, [missing, ...decoys]);
+  }, [missing, shown]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setPhase("guess"), 2200);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const finish = (pass, why = "") => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    onDone(pass, performance.now() - startRef.current, why);
+  };
+
+  const remaining = useCountdown(
+    TOTAL,
+    () => finish(false, `Time ran out. The shape that never appeared was ${missing.glyph}.`),
+    phase === "guess",
+    0,
+    boost,
+  );
+
+  return (
+    <LevelFrame
+      prompt={phase === "show" ? "Watch closely" : "Which shape never appeared?"}
+      sub={phase === "show" ? "5 shapes. One is missing." : "8 seconds. Think fast."}
+    >
+      {phase === "show" ? (
+        <div className="flex justify-center gap-2">
+          {shown.map((s, i) => (
+            <span
+              key={s.id}
+              className="animate-pop-in flex h-14 w-14 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-400/10 text-2xl text-cyan-300"
+              style={{ animationDelay: `${i * 90}ms` }}
+            >
+              {s.glyph}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <>
+          <TimerBar remaining={remaining} total={TOTAL} className="mb-3" />
+          {hint > 0 && (
+            <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              Hint: it wasn't {options.find((o) => o.id !== missing.id)?.glyph}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            {options.map((s) => (
+              <button
+                key={s.id}
+                onClick={() =>
+                  finish(
+                    s.id === missing.id,
+                    s.id === missing.id ? "" : `The shape that never appeared was ${missing.glyph}, not ${s.glyph}.`,
+                  )
+                }
+                className={cn(
+                  "font-heading flex h-24 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.05]",
+                  "text-3xl text-white transition-all active:scale-95 hover:border-cyan-400/50",
+                )}
+              >
+                {s.glyph}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </LevelFrame>
+  );
+}

@@ -1,0 +1,149 @@
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { RefreshCw, Swords } from "lucide-react";
+import { useProfile } from "@/lib/ProfileContext";
+import { mergeBots } from "@/lib/bots";
+import { fetchTop } from "@/lib/leaderboard";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_app/leaderboard")({
+  head: () => ({
+    meta: [
+      { title: "Ranks — IMPOSSIBLE 10" },
+      { name: "description", content: "Top 20 survivors of IMPOSSIBLE 10, plus bot rivals." },
+    ],
+  }),
+  component: RanksPage,
+});
+
+function RanksPage() {
+  const { profile } = useProfile();
+  const [entries, setEntries] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [nonce, setNonce] = useState(0);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let alive = true;
+    setStatus("loading");
+    fetchTop(100)
+      .then((rows) => {
+        if (!alive) return;
+        setEntries(rows);
+        setStatus("ready");
+      })
+      .catch(() => alive && setStatus("error"));
+    return () => {
+      alive = false;
+    };
+  }, [nonce]);
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const merged = useMemo(() => (mounted ? mergeBots(entries) : []), [entries, mounted]);
+  const bots = merged.filter((e) => e.isBot);
+
+  return (
+    <div>
+      <header className="text-center">
+        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">All time</p>
+        <h1 className="font-heading mt-1 text-3xl text-white">RANKS</h1>
+        <p className="mt-1.5 text-xs text-white/45">Level first, then score. Bots are tagged honestly.</p>
+      </header>
+
+      <div className="mt-3 flex items-center justify-between">
+        <span className="text-[10px] uppercase tracking-[0.16em] text-white/30">Top 20</span>
+        <button
+          onClick={() => setNonce((n) => n + 1)}
+          className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/40"
+        >
+          <RefreshCw className="h-3 w-3" /> Refresh
+        </button>
+      </div>
+
+      <div className="mt-2 grid gap-1.5">
+        {status === "loading" && <p className="py-8 text-center text-xs text-white/35">Loading…</p>}
+        {status === "error" && (
+          <p className="py-8 text-center text-xs text-rose-300">Couldn't load the board.</p>
+        )}
+        {status === "ready" &&
+          merged.map((e, i) => {
+            const mine = !e.isBot && profile && e.nickname === profile.nickname;
+            return (
+              <div
+                key={e.id || `${e.nickname}-${i}`}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-xl border px-3 py-2.5",
+                  mine
+                    ? "border-emerald-400/60 bg-emerald-400/10"
+                    : i < 3
+                      ? "border-amber-400/30 bg-amber-400/[0.07]"
+                      : "border-white/10 bg-white/[0.03]",
+                )}
+              >
+                <span className="w-6 shrink-0 text-center text-[11px] font-bold text-white/40">
+                  {i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
+                    {e.emoji && <span>{e.emoji}</span>}
+                    <span className="truncate">{e.nickname}</span>
+                    {e.isBot && (
+                      <span className="shrink-0 rounded bg-white/10 px-1 text-[8px] font-bold uppercase tracking-wider text-white/40">
+                        Bot
+                      </span>
+                    )}
+                    {mine && (
+                      <span className="shrink-0 rounded bg-emerald-400/20 px-1 text-[8px] font-bold uppercase tracking-wider text-emerald-300">
+                        You
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-[10px] text-white/30">
+                    {e.isBot ? "Simulated rival" : e.mode === "daily" ? "Daily run" : "Classic run"} · Lvl {e.level}
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-bold tabular-nums text-white/80">
+                  {Number(e.score || 0).toLocaleString("en-US")}
+                </span>
+              </div>
+            );
+          })}
+      </div>
+
+      <section className="mt-6">
+        <h2 className="flex items-center gap-1.5 font-heading text-xs uppercase tracking-[0.22em] text-white/45">
+          <Swords className="h-3.5 w-3.5" /> Challenge a bot
+        </h2>
+        <p className="mt-1 text-[11px] text-white/35">
+          Beat their level or score in a run to earn +200 coins and mission credit.
+        </p>
+        <div className="mt-2 grid gap-1.5">
+          {bots.map((bot) => (
+            <div
+              key={bot.id}
+              className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5"
+            >
+              <span className="text-lg">{bot.emoji}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-white">{bot.nickname}</p>
+                <p className="text-[10px] text-white/30">
+                  Level {bot.level} · {Number(bot.score).toLocaleString("en-US")} pts
+                </p>
+              </div>
+              <button
+                onClick={() =>
+                  navigate({ to: "/play", search: { bot: bot.nickname, nick: profile?.nickname || "" } })
+                }
+                className="shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 active:scale-95"
+              >
+                Challenge
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

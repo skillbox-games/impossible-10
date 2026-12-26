@@ -1,0 +1,444 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import confetti from "canvas-confetti";
+import { toast } from "sonner";
+import { X } from "lucide-react";
+import { HUD } from "./HUD";
+import { LevelIntro } from "./LevelIntro";
+import { FailScreen } from "./FailScreen";
+import { EndScreen } from "./EndScreen";
+import { PowerUpBar } from "./PowerUpBar";
+import { Starfield } from "@/components/layout/Starfield";
+import { useProfile } from "@/lib/ProfileContext";
+import Level1Timing from "@/components/levels/Level1Timing";
+import Level2Stroop from "@/components/levels/Level2Stroop";
+import Level3Memory from "@/components/levels/Level3Memory";
+import Level4MissingShape from "@/components/levels/Level4MissingShape";
+import Level5Math from "@/components/levels/Level5Math";
+import Level6GreenLight from "@/components/levels/Level6GreenLight";
+import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
+import Level8HigherLower from "@/components/levels/Level8HigherLower";
+import Level9Backwards from "@/components/levels/Level9Backwards";
+import Level10Boss from "@/components/levels/Level10Boss";
+import { BEST_KEY, FAIL_ROASTS, LEVEL_META, roastFor } from "@/lib/gameData";
+import { levelPoints, makeRng } from "@/lib/gameLogic";
+import { LEVEL_COINS, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
+import { BOTS, botSnapshot } from "@/lib/bots";
+
+const LEVEL_COMPONENTS = [
+  Level1Timing,
+  Level2Stroop,
+  Level3Memory,
+  Level4MissingShape,
+  Level5Math,
+  Level6GreenLight,
+  Level7OddEmoji,
+  Level8HigherLower,
+  Level9Backwards,
+  Level10Boss,
+];
+
+// Hard traps get a breather beat before the next level starts.
+const BREATHER_AFTER = new Set([5, 6, 7, 8, 9]);
+
+export function GameEngine({ nick, daily, dateKey, bot }) {
+  const { profile, consumeItem, spend, recordRun, claimRewardedRevive } = useProfile();
+  const navigate = useNavigate();
+
+  const maxHearts = Math.max(3, profile?.max_hearts || 3);
+
+  const [level, setLevel] = useState(1);
+  const [lives, setLives] = useState(maxHearts);
+  const [score, setScore] = useState(0);
+  const [runCoins, setRunCoins] = useState(0);
+  const [levelsPassed, setLevelsPassed] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [skipsUsed, setSkipsUsed] = useState(0);
+  const [phase, setPhase] = useState("intro");
+  const [attempt, setAttempt] = useState(0);
+  const [roast, setRoast] = useState("");
+  const [reason, setReason] = useState("");
+  const [shielded, setShielded] = useState(false);
+  const [end, setEnd] = useState(null);
+  const [rewards, setRewards] = useState(null);
+  const [runId, setRunId] = useState(0);
+  const [boost, setBoost] = useState(0);
+  const [hint, setHint] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [breather, setBreather] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const runSeed = useRef(Math.floor(Math.random() * 1e9));
+  const savedRef = useRef(false);
+  const startedAt = useRef(Date.now());
+
+  const botTarget = useMemo(() => {
+    if (!bot) return null;
+    const found = BOTS.find((b) => b.nickname === bot || b.id === bot || `bot-${b.id}` === bot);
+    return found ? botSnapshot(found) : null;
+  }, [bot]);
+
+  const meta = LEVEL_META[level - 1];
+
+  const rng = useMemo(() => {
+    const seed = daily
+      ? `daily-${dateKey}-L${level}`
+      : `run-${runSeed.current}-${runId}-L${level}-${attempt}`;
+    return makeRng(seed);
+  }, [daily, dateKey, level, attempt, runId]);
+
+  useEffect(() => {
+    if (phase !== "intro") return;
+    const t = window.setTimeout(() => setPhase("play"), breather ? 2200 : 1400);
+    return () => window.clearTimeout(t);
+  }, [phase, level, attempt, breather]);
+
+  const animationsOn = profile?.animations_on !== false;
+
+  const fireConfetti = (small = false) => {
+    if (!animationsOn) return;
+    const colors = effectColors(profile?.equipped_effect);
+    confetti({
+      particleCount: small ? 55 : 150,
+      spread: small ? 65 : 85,
+      origin: { y: small ? 0.42 : 0.6 },
+      colors,
+    });
+    if (!small) {
+      window.setTimeout(
+        () => confetti({ particleCount: 90, spread: 110, origin: { y: 0.35 }, colors }),
+        280,
+      );
+    }
+  };
+
+  const finishRun = async ({ won, levelReached, finalScore, finalStreak, passed, coins }) => {
+    if (savedRef.current) return;
+    savedRef.current = true;
+    const botBeaten = botTarget
+      ? levelReached > botTarget.level || finalScore > botTarget.score
+      : false;
+    setEnd({
+      level: levelReached,
+      score: finalScore,
+      bestStreak: finalStreak,
+      won,
+      botBeaten,
+      durationMs: Date.now() - startedAt.current,
+    });
+    setPhase("end");
+    if (won) fireConfetti();
+    if (botBeaten) toast.success(`You beat ${botTarget.nickname}`, { description: "+200 coins" });
+    const res = await recordRun({
+      level: levelReached,
+      score: finalScore,
+      won,
+      levelsPassed: passed,
+      coinsEarned: coins,
+      bestStreak: finalStreak,
+      mode: daily ? "daily" : "classic",
+      botBeaten,
+    });
+    if (res) setRewards(res);
+    try {
+      const prev = JSON.parse(window.localStorage.getItem(BEST_KEY) || "null");
+      if (!prev || levelReached > prev.level || (levelReached === prev.level && finalScore > prev.score)) {
+        window.localStorage.setItem(BEST_KEY, JSON.stringify({ level: levelReached, score: finalScore }));
+      }
+    } catch {
+      /* local storage unavailable */
+    }
+  };
+
+  const handleDone = (success, elapsedMs = 0, failReason = "") => {
+    if (success) {
+      const newStreak = streak + 1;
+      const gained = levelPoints(level, elapsedMs, newStreak);
+      const newScore = score + gained;
+      const newBest = Math.max(bestStreak, newStreak);
+      const passed = levelsPassed + 1;
+      const coins = runCoins + LEVEL_COINS(level);
+      setScore(newScore);
+      setStreak(newStreak);
+      setBestStreak(newBest);
+      setLevelsPassed(passed);
+      setRunCoins(coins);
+      // Level 5 bonus: one extra heart for this run only.
+      if (level === 5) setLives((l) => Math.min(maxHearts, l + 1));
+      if (level === 10) {
+        finishRun({ won: true, levelReached: 10, finalScore: newScore, finalStreak: newBest, passed, coins });
+      } else {
+        fireConfetti(true);
+        setBreather(BREATHER_AFTER.has(level));
+        setLevel(level + 1);
+        setAttempt(0);
+        setPhase("intro");
+      }
+      return;
+    }
+
+    setRoast(roastFor(level, Math.floor(Math.random() * FAIL_ROASTS.length)));
+    setReason(failReason);
+    setFlash(true);
+    window.setTimeout(() => setFlash(false), 420);
+
+    if ((profile?.shields || 0) > 0) {
+      setBusy(true);
+      consumeItem("shields").finally(() => setBusy(false));
+      setShielded(true);
+      setPhase("fail");
+      toast.success("Shield absorbed the fail — no heart lost");
+      return;
+    }
+
+    const newLives = lives - 1;
+    setLives(newLives);
+    setStreak(0);
+    setShielded(false);
+    if (newLives <= 0) {
+      finishRun({
+        won: false,
+        levelReached: level,
+        finalScore: score,
+        finalStreak: bestStreak,
+        passed: levelsPassed,
+        coins: runCoins,
+      });
+    } else {
+      setPhase("fail");
+    }
+  };
+
+  const retry = () => {
+    setShielded(false);
+    setBreather(false);
+    setAttempt((a) => a + 1);
+    setPhase("intro");
+  };
+
+  const resumeRun = (hearts) => {
+    savedRef.current = false;
+    setRunCoins(0);
+    setLevelsPassed(0);
+    setLives(hearts);
+    setLevel(end?.level || level);
+    setEnd(null);
+    setRewards(null);
+    setBreather(false);
+    setAttempt((a) => a + 1);
+    setPhase("intro");
+  };
+
+  /** Optional: rewarded video gives one heart back after a run ends. */
+  const reviveWithVideo = async () => {
+    const res = await claimRewardedRevive();
+    if (res?.ok) resumeRun(1);
+    return res;
+  };
+
+  const reviveWithItem = async () => {
+    setBusy(true);
+    const ok = await consumeItem("extra_lives");
+    setBusy(false);
+    if (!ok) return;
+    resumeRun(1);
+    toast.success("Revived with 1 heart");
+  };
+
+  const skipLevel = async () => {
+    if (level >= 10) {
+      toast.error("The Final Boss can never be skipped");
+      return;
+    }
+    if (skipsUsed >= MAX_SKIPS) {
+      toast.error("Max 2 skips per run");
+      return;
+    }
+    setBusy(true);
+    const ok =
+      (profile?.skip_tokens || 0) > 0
+        ? await consumeItem("skip_tokens")
+        : await spend({ coins: SKIP_PRICE(level) });
+    setBusy(false);
+    if (!ok) {
+      toast.error("Can't afford the skip", {
+        description: `Need ${SKIP_PRICE(level)} coins or a skip token. Earn coins from runs, missions and daily rewards.`,
+      });
+      return;
+    }
+    setSkipsUsed((s) => s + 1);
+    setStreak(0);
+    setShielded(false);
+    setBreather(false);
+    setAttempt(0);
+    setPhase("intro");
+    setLevel((l) => l + 1);
+    toast("Level skipped", { description: "0 points and your streak resets." });
+  };
+
+  const usePlus5 = async () => {
+    if ((profile?.plus5s || 0) < 1) {
+      toast.error("No +5s tokens", { description: "Buy them in the shop." });
+      return;
+    }
+    const ok = await consumeItem("plus5s");
+    if (ok) {
+      setBoost((b) => b + 1);
+      toast.success("+5 seconds");
+    }
+  };
+
+  const useHint = async () => {
+    if ((profile?.hints || 0) < 1) {
+      toast.error("No hints", { description: "Buy them in the shop." });
+      return;
+    }
+    const ok = await consumeItem("hints");
+    if (ok) {
+      setHint((h) => h + 1);
+      toast.success("Hint revealed");
+    }
+  };
+
+  const exitRun = async () => {
+    await finishRun({
+      won: false,
+      levelReached: level,
+      finalScore: score,
+      finalStreak: bestStreak,
+      passed: levelsPassed,
+      coins: runCoins,
+    });
+    navigate({ to: "/" });
+  };
+
+  const playAgain = () => {
+    runSeed.current = Math.floor(Math.random() * 1e9);
+    startedAt.current = Date.now();
+    savedRef.current = false;
+    setLevel(1);
+    setLives(maxHearts);
+    setScore(0);
+    setRunCoins(0);
+    setLevelsPassed(0);
+    setStreak(0);
+    setBestStreak(0);
+    setSkipsUsed(0);
+    setEnd(null);
+    setRewards(null);
+    setShielded(false);
+    setBreather(false);
+    setBoost(0);
+    setHint(0);
+    setAttempt(0);
+    setRunId((i) => i + 1);
+    setPhase("intro");
+  };
+
+  const LevelComponent = LEVEL_COMPONENTS[level - 1];
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden">
+      <Starfield />
+      <div className="mx-auto w-full max-w-md px-4 pb-10 pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            onClick={exitRun}
+            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/50 active:scale-95"
+          >
+            <X className="h-3 w-3" /> Exit
+          </button>
+          <span className="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">
+            {nick}
+            {botTarget ? ` vs ${botTarget.nickname}` : daily ? " · daily" : ""}
+          </span>
+        </div>
+
+        <div className="mt-3">
+          <HUD
+            level={level}
+            lives={lives}
+            score={score}
+            streak={streak}
+            daily={daily}
+            runCoins={runCoins}
+            maxLives={maxHearts}
+          />
+        </div>
+
+        {phase === "play" && (
+          <PowerUpBar
+            profile={profile}
+            meta={meta}
+            onPlus5={usePlus5}
+            onHint={useHint}
+            busy={busy}
+          />
+        )}
+
+        {phase !== "intro" && (
+          <div key={`${level}-${attempt}-${runId}`} className="mt-6 animate-level-in">
+            <LevelComponent rng={rng} onDone={handleDone} boost={boost} hint={hint} />
+          </div>
+        )}
+      </div>
+
+      {flash && (
+        <div className="pointer-events-none fixed inset-0 z-50 animate-fail-flash bg-rose-600/30" />
+      )}
+
+      {phase === "intro" && (
+        <>
+          <LevelIntro level={level} breather={breather} />
+          {botTarget && (
+            <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+              Beat {botTarget.nickname}: Lvl {botTarget.level} / {botTarget.score.toLocaleString("en-US")}
+            </div>
+          )}
+        </>
+      )}
+
+      {phase === "fail" && (
+        <FailScreen
+          level={level}
+          lives={lives}
+          maxHearts={maxHearts}
+          roast={roast}
+          reason={reason}
+          score={score}
+          runCoins={runCoins}
+          bestLevel={profile?.best_level || 0}
+          shielded={shielded}
+          onRetry={retry}
+          onSkip={skipLevel}
+          skipPrice={SKIP_PRICE(level)}
+          canSkip={level < 10 && skipsUsed < MAX_SKIPS}
+          skipsLeft={MAX_SKIPS - skipsUsed}
+          skipTokens={profile?.skip_tokens || 0}
+          busy={busy}
+        />
+      )}
+
+      {phase === "end" && end && (
+        <EndScreen
+          level={end.level}
+          score={end.score}
+          bestStreak={end.bestStreak}
+          durationMs={end.durationMs}
+          won={end.won}
+          rewards={rewards}
+          profile={profile}
+          roast={roast}
+          reason={reason}
+          onReviveVideo={reviveWithVideo}
+          onRevive={reviveWithItem}
+          reviveAvailable={(profile?.extra_lives || 0) > 0}
+          onPlayAgain={playAgain}
+          busy={busy}
+        />
+      )}
+    </div>
+  );
+}
+
+export default GameEngine;

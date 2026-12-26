@@ -1,0 +1,153 @@
+import { Check, Lock, ShoppingCart } from "lucide-react";
+import { RARITY, isOwned } from "@/lib/economy";
+import { discountedPrice } from "@/lib/discount";
+import { cn } from "@/lib/utils";
+
+const KIND_ICON = { skin: "🎨", frame: "🖼", effect: "✨", powerup: "⚡" };
+
+export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
+  const rarity = RARITY[item.rarity] || RARITY.common;
+  const maxHearts = profile?.max_hearts || 3;
+  const owned = isOwned(profile, item);
+  const equipped =
+    (item.kind === "skin" && profile?.equipped_skin === item.id) ||
+    (item.kind === "frame" && profile?.equipped_frame === item.id) ||
+    (item.kind === "effect" && profile?.equipped_effect === item.id);
+  const count = item.kind === "powerup" ? profile?.[item.field] || 0 : 0;
+
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl border bg-white/[0.04] p-3.5 transition-all",
+        rarity.border,
+        equipped && "ring-2 ring-emerald-400/60",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-black/30 text-xl">
+          {item.icon || KIND_ICON[item.kind] || "✨"}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <p className="truncate text-sm font-bold text-white">{item.name}</p>
+            {count > 0 && (
+              <span className="rounded-full bg-emerald-400/20 px-1.5 text-[10px] font-bold text-emerald-300">
+                ×{count}
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/45">{item.desc}</p>
+          <p className={cn("mt-1 text-[9px] font-bold uppercase tracking-[0.16em]", rarity.text)}>
+            {rarity.label}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3">
+        {item.kind === "upgrade" ? (
+          maxHearts >= item.to ? (
+            <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <Check className="h-3.5 w-3.5" /> Active
+            </div>
+          ) : maxHearts !== item.from ? (
+            <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+              <Lock className="h-3.5 w-3.5" /> Needs previous tier
+            </div>
+          ) : (
+            <button
+              disabled={busy}
+              onClick={() => onBuy(item)}
+              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.07] text-[11px] font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-50"
+            >
+              <ShoppingCart className="h-3.5 w-3.5" /> <Price item={item} profile={profile} />
+            </button>
+          )
+        ) : item.bossOnly ? (
+          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <Lock className="h-3.5 w-3.5" /> Beat Level 10
+          </div>
+        ) : item.tournamentOnly ? (
+          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <Lock className="h-3.5 w-3.5" /> Tournament only
+          </div>
+        ) : item.chestOnly ? (
+          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-[11px] font-bold uppercase tracking-wider text-white/50">
+            <Lock className="h-3.5 w-3.5" /> Chest exclusive
+          </div>
+        ) : item.starter ? (
+          <div className="flex h-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-[11px] font-bold uppercase tracking-wider text-white/40">
+            Starter item
+          </div>
+        ) : equipped ? (
+          <div className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+            <Check className="h-3.5 w-3.5" /> Equipped
+          </div>
+        ) : owned ? (
+          <button
+            onClick={() => onEquip(item)}
+            className="h-9 w-full rounded-lg border border-emerald-400/40 bg-emerald-400/10 text-[11px] font-bold uppercase tracking-wider text-emerald-300 transition-all active:scale-95"
+          >
+            Equip
+          </button>
+        ) : (
+          <button
+            disabled={busy}
+            onClick={() => onBuy(item)}
+            className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.07] text-[11px] font-bold uppercase tracking-wider text-white transition-all active:scale-95 disabled:opacity-50"
+          >
+            <ShoppingCart className="h-3.5 w-3.5" /> <Price item={item} profile={profile} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Price({ item, profile }) {
+  const price = discountedPrice(item.price || 0, profile);
+  const off = price !== (item.price || 0);
+  const unit = item.currency === "gems" ? "💎" : "🪙";
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span>
+        {Number(price).toLocaleString("en-US")} {unit}
+      </span>
+      {off && (
+        <s className="text-[9px] font-medium opacity-50">
+          {Number(item.price).toLocaleString("en-US")}
+        </s>
+      )}
+    </span>
+  );
+}
+
+export function ChestCard({ profile, onOpen, busy }) {
+  const price = discountedPrice(250, profile);
+  const owned = (profile?.coins || 0) >= price;
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-fuchsia-400/40 bg-gradient-to-br from-fuchsia-500/15 to-amber-400/10 p-4">
+      <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-fuchsia-500/30 blur-2xl" />
+      <div className="relative flex items-center gap-3">
+        <span className="animate-float text-4xl">🎁</span>
+        <div className="min-w-0 flex-1">
+          <p className="font-heading text-base text-white">Mystery Chest</p>
+          <p className="text-[11px] text-white/50">Coins only · {price} 🪙 · exact odds shown</p>
+        </div>
+      </div>
+      <button
+        onClick={onOpen}
+        disabled={busy || !owned}
+        className={cn(
+          "mt-3 h-10 w-full rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all active:scale-95",
+          owned
+            ? "bg-fuchsia-500 text-white shadow-[0_0_24px_-6px_rgba(232,64,255,0.9)]"
+            : "border border-white/10 bg-white/5 text-white/35",
+        )}
+      >
+        {owned ? `Open chest · ${price} 🪙` : `Need ${price} coins`}
+      </button>
+    </div>
+  );
+}
+
+export default ShopItemCard;

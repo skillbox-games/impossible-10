@@ -1,0 +1,181 @@
+{
+  "name": "PlayerProfile",
+  "type": "object",
+  "properties": {
+    "nickname": {
+      "type": "string",
+      "description": "Player nickname, unique per player"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Base44 user id once the player registers an account"
+    },
+    "email": {
+      "type": "string",
+      "description": "Account email of a registered player"
+    },
+    "registered": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once the player registered an account"
+    },
+    "marketing_opt_in": {
+      "type": "boolean",
+      "default": false,
+      "description": "Explicit opt-in for update and tournament emails"
+    },
+    "shop_discount_until": {
+      "type": "string",
+      "description": "ISO timestamp the 48h registration discount ends"
+    },
+    "coins": {
+      "type": "number",
+      "default": 100
+    },
+    "gems": {
+      "type": "number",
+      "default": 0
+    },
+    "max_hearts": {
+      "type": "number",
+      "default": 3,
+      "description": "Hearts at the start of every run (3, upgradeable to 4 then 5)"
+    },
+    "streak_freezes": {
+      "type": "number",
+      "default": 0,
+      "description": "Streak Freeze items protecting one missed daily reward"
+    },
+    "rewarded_hearts_today": {
+      "type": "number",
+      "default": 0
+    },
+    "rewarded_hearts_date": {
+      "type": "string"
+    },
+    "skip_tokens": {
+      "type": "number",
+      "default": 0
+    },
+    "extra_lives": {
+      "type": "number",
+      "default": 0
+    },
+    "plus5s": {
+      "type": "number",
+      "default": 0
+    },
+    "shields": {
+      "type": "number",
+      "default": 0
+    },
+    "hints": {
+      "type": "number",
+      "default": 0
+    },
+    "owned_skins": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "owned_frames": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "owned_effects": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "equipped_skin": {
+      "type": "string",
+      "default": "neon"
+    },
+    "equipped_frame": {
+      "type": "string",
+      "default": "frame_none"
+    },
+    "equipped_effect": {
+      "type": "string",
+      "default": "effect_none"
+    },
+    "achievements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "missions_claimed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "daily_streak": {
+      "type": "number",
+      "default": 0
+    },
+    "last_daily_claim": {
+      "type": "string"
+    },
+    "best_level": {
+      "type": "number",
+      "default": 0
+    },
+    "best_score": {
+      "type": "number",
+      "default": 0
+    },
+    "levels_passed_total": {
+      "type": "number",
+      "default": 0
+    },
+    "games_played": {
+      "type": "number",
+      "default": 0
+    },
+    "bots_beaten": {
+      "type": "number",
+      "default": 0
+    },
+    "bosses_beaten": {
+      "type": "number",
+      "default": 0
+    },
+    "gems_earned_total": {
+      "type": "number",
+      "default": 0
+    },
+    "awarded_week": {
+      "type": "string"
+    },
+    "ref_by": {
+      "type": "string"
+    },
+    "mascot_on": {
+      "type": "boolean",
+      "default": true
+    },
+    "animations_on": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "nickname"
+  ],
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {},
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
