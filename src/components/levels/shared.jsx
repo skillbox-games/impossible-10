@@ -1,72 +1,183 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 
+// v13 timer core ------------------------------------------------------------
+// Root cause of the old jank: every rAF tick called setState, re-rendering the
+// whole level 60x/sec, while the bar also had a 100ms CSS width transition
+// fighting the rAF updates. Now the deadline lives in refs (performance.now
+// based, so displayed time always matches real elapsed time), expiry is
+// checked in rAF + a setTimeout backup, and TimerBar paints itself by direct
+// DOM writes (transform scaleX = GPU, no layout, no React re-render).
 export function useCountdown(totalMs, onExpire, running = true, resetKey = 0, boost = 0) {
-  const [remaining, setRemaining] = useState(totalMs);
   const cbRef = useRef(onExpire);
   cbRef.current = onExpire;
-  const deadlineRef = useRef(0);
+  const state = useRef(null);
+  if (state.current === null) {
+    state.current = {
+      deadline: 0, // performance.now() timestamp when time runs out
+      remaining: totalMs, // frozen remaining while not running
+      total: totalMs, // grows with boosts, for bar proportion
+      running: false,
+      expired: false,
+      key: resetKey,
+      baseTotal: totalMs,
+    };
+  }
+  const s = state.current;
+
+  // A new round (resetKey) or a different budget (totalMs) restarts the clock;
+  // ordinary re-renders / level transitions never touch it.
+  if (s.key !== resetKey || s.baseTotal !== totalMs) {
+    s.key = resetKey;
+    s.baseTotal = totalMs;
+    s.total = totalMs;
+    s.remaining = totalMs;
+    s.expired = false;
+    if (s.running) s.deadline = performance.now() + totalMs;
+  }
+
   const lastBoost = useRef(boost);
+  useEffect(() => {
+    const delta = boost - lastBoost.current;
+    if (!delta) return;
+    lastBoost.current = boost;
+    const add = delta * 5000;
+    s.total += add;
+    if (s.running) s.deadline += add;
+    else s.remaining += add;
+  }, [boost, s]);
 
   useEffect(() => {
-    if (!running) return;
-    deadlineRef.current = performance.now() + totalMs;
-    setRemaining(totalMs);
+    if (!running) {
+      if (s.running) s.remaining = Math.max(0, s.deadline - performance.now());
+      s.running = false;
+      return;
+    }
+    s.running = true;
+    s.deadline = performance.now() + s.remaining;
     let raf = 0;
-    const tick = () => {
-      const left = deadlineRef.current - performance.now();
-      setRemaining(Math.max(0, left));
-      if (left <= 0) {
-        cbRef.current?.();
+    let timeout = 0;
+    const expire = () => {
+      if (s.expired) return;
+      // A boost may have pushed the deadline past this timeout — re-arm.
+      const left = s.deadline - performance.now();
+      if (left > 5) {
+        timeout = window.setTimeout(expire, left + 30);
         return;
       }
+      s.expired = true;
+      s.remaining = 0;
+      cbRef.current?.();
+    };
+    const tick = () => {
+      if (performance.now() >= s.deadline) return expire();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [totalMs, running, resetKey]);
+    // Backup: rAF pauses in hidden tabs; the deadline must still fire.
+    timeout = window.setTimeout(expire, Math.max(0, s.remaining) + 30);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timeout);
+      if (s.running && !s.expired) s.remaining = Math.max(0, s.deadline - performance.now());
+      s.running = false;
+    };
+  }, [running, resetKey, totalMs, s]);
 
-  useEffect(() => {
-    if (boost === lastBoost.current) return;
-    lastBoost.current = boost;
-    if (running) deadlineRef.current += 5000;
-  }, [boost, running]);
-
-  return remaining;
+  return useMemo(
+    () => ({
+      getRemaining: () =>
+        s.running ? Math.max(0, s.deadline - performance.now()) : s.remaining,
+      getTotal: () => s.total,
+      isRunning: () => s.running,
+    }),
+    [s],
+  );
 }
 
-export function TimerBar({ remaining, total, className }) {
-  const pct = Math.max(0, Math.min(1, remaining / total));
-  const secs = Math.max(0, remaining / 1000);
-  const urgent = secs <= 3;
+export function TimerBar({ timer, remaining, total, className }) {
+  const barRef = useRef(null);
+  const textRef = useRef(null);
+  const warnRef = useRef(null);
+  const legacy = timer == null;
+
+  useEffect(() => {
+    if (legacy) return;
+    let raf = 0;
+    let lastTenth = -1;
+    let lastUrgent = null;
+    const paint = () => {
+      const left = timer.getRemaining();
+      const tot = Math.max(1, timer.getTotal());
+      const pct = Math.max(0, Math.min(1, left / tot));
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${pct})`;
+        barRef.current.style.background =
+          left <= 3000 ? "#f43f5e" : pct < 0.5 ? "#fbbf24" : "#34d399";
+      }
+      const tenth = Math.ceil(left / 100);
+      if (tenth !== lastTenth && textRef.current) {
+        lastTenth = tenth;
+        textRef.current.textContent = `⏱️ ${(left / 1000).toFixed(1)}s`;
+      }
+      const urgent = left <= 3000;
+      if (urgent !== lastUrgent) {
+        lastUrgent = urgent;
+        if (textRef.current) textRef.current.style.color = urgent ? "#fb7185" : "#fff";
+        if (warnRef.current) warnRef.current.style.opacity = urgent ? "1" : "0";
+      }
+      if (left > 0 || timer.isRunning()) raf = requestAnimationFrame(paint);
+    };
+    raf = requestAnimationFrame(paint);
+    return () => cancelAnimationFrame(raf);
+  }, [timer, legacy]);
+
+  const initLeft = legacy ? remaining : timer.getRemaining();
+  const initTotal = legacy ? total : Math.max(1, timer.getTotal());
+  const pct = Math.max(0, Math.min(1, initLeft / initTotal));
+  const secs = Math.max(0, initLeft / 1000);
   return (
-    <div className={cn("w-full", className)} dir="ltr" aria-label={`${secs.toFixed(1)} seconds left`}>
+    <div className={cn("w-full shrink-0", className)} dir="ltr" role="timer" aria-label={`${secs.toFixed(1)} seconds left`}>
       <div className="mb-1 flex items-center justify-between">
-        <span className={cn("font-heading text-2xl font-extrabold tabular-nums text-outline-sm", urgent ? "animate-pulse text-rose-400" : "text-white")}>
+        <span
+          ref={textRef}
+          className="font-heading text-[clamp(1.25rem,3.4dvh,1.6rem)] font-extrabold leading-none tabular-nums text-outline-sm"
+          style={{ color: secs <= 3 ? "#fb7185" : "#fff" }}
+        >
           ⏱️ {secs.toFixed(1)}s
         </span>
-        {urgent && <span className="animate-pulse text-2xl">⚠️</span>}
+        <span ref={warnRef} className="animate-pulse text-xl leading-none transition-opacity" style={{ opacity: secs <= 3 ? 1 : 0 }} aria-hidden="true">⚠️</span>
       </div>
-      <div className="h-4 w-full overflow-hidden rounded-full border-2 border-white/40 bg-black/40">
+      <div className="relative h-3.5 w-full overflow-hidden rounded-full border-2 border-white/40 bg-black/40">
         <div
-          className={cn("h-full rounded-full transition-[width] duration-100 ease-linear", urgent ? "bg-rose-500" : pct < 0.5 ? "bg-amber-400 bar-shine" : "bg-emerald-400 bar-shine")}
-          style={{ width: `${pct * 100}%` }}
+          ref={barRef}
+          className="absolute inset-0 origin-left rounded-full will-change-transform"
+          style={{
+            transform: `scaleX(${pct})`,
+            background: secs <= 3 ? "#f43f5e" : pct < 0.5 ? "#fbbf24" : "#34d399",
+          }}
         />
       </div>
     </div>
   );
 }
 
+// Full-screen level frame: fills the space GameEngine gives it, prompt pinned
+// at top, content vertically centred in the rest — no page scroll, ever.
 export function LevelFrame({ prompt, sub, children, className }) {
   return (
-    <div className={cn("flex w-full flex-col items-center", className)}>
+    <div className={cn("flex h-full min-h-0 w-full flex-col items-center", className)}>
       {prompt && (
-        <h2 className="font-heading max-w-xs text-center text-2xl leading-tight text-white">
+        <h2 className="level-prompt font-heading max-w-md shrink-0 text-center text-[clamp(1.3rem,3.6dvh,1.7rem)] leading-tight text-white">
           {prompt}
         </h2>
       )}
-      {sub && <p className="mt-2 max-w-xs text-center text-sm text-white/45">{sub}</p>}
-      <div className="mt-6 w-full">{children}</div>
+      {sub && (
+        <p className="level-sub mt-1 max-w-md shrink-0 text-center text-[clamp(0.8rem,2dvh,0.95rem)] leading-snug text-white/55">
+          {sub}
+        </p>
+      )}
+      <div className="flex min-h-0 w-full flex-1 flex-col justify-center py-2">{children}</div>
     </div>
   );
 }

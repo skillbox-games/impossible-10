@@ -507,3 +507,35 @@ body{
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
+
+/* ===== v13: full-screen levels, smooth timer, clear feedback ===== */
+/* The play screen is exactly one viewport tall; levels auto-fit inside it. */
+.play-screen{height:100dvh;overflow:hidden;overscroll-behavior:none}
+.play-screen button{-webkit-tap-highlight-color:transparent}
+.play-screen button:active{filter:brightness(1.12)}
+@keyframes result-pop{
+  0%{opacity:0;transform:scale(.6)}
+  55%{opacity:1;transform:scale(1.12)}
+  75%{transform:scale(.97)}
+  100%{opacity:1;transform:scale(1)}
+}
+.animate-result-pop{animation:result-pop .45s cubic-bezier(.22,1.2,.36,1) both}
+/* gentler level transition: centred, no upward drift off-screen */
+@keyframes level-in-v13{
+  0%{opacity:0;transform:scale(.985)}
+  100%{opacity:1;transform:scale(1)}
+}
+.animate-level-in{animation:level-in-v13 .28s cubic-bezier(.22,1,.36,1) both}
+/* short landscape phones: shrink chrome text a touch */
+@media (max-height:520px){
+  .play-screen{font-size:15px}
+}
+/* very short screens: reclaim chrome space so the level still fits whole */
+@media (max-height:620px){
+  .level-sub{display:none}
+  .hud-name{display:none}
+  .level-prompt{font-size:1.1rem!important}
+}
+@media (max-height:520px){
+  .play-topbar{display:none}
+}

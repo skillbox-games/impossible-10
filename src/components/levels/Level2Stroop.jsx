@@ -35,7 +35,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const remaining = useCountdown(
+  const timer = useCountdown(
     TOTAL,
     () =>
       finish(
@@ -64,13 +64,13 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
 
   return (
     <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l2Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))}>
-    <TimerBar remaining={remaining} total={TOTAL} className="mb-6" />
+    <TimerBar timer={timer} className="mb-3" />
       <div className="flex items-center justify-center gap-1.5">
         {Array.from({length:NEEDED}).map((i) => (
           <span
             key={i}
             className={cn(
-              "h-3.5 w-10 rounded-full border border-white/60 transition-colors",
+              "h-3 min-w-0 max-w-10 flex-1 rounded-full border border-white/60 transition-colors",
               i < streak ? "bg-emerald-400" : "bg-white/15",
             )}
           />
@@ -79,24 +79,24 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
 
       <div
         className={cn(
-          "my-6 flex h-40 items-center justify-center rounded-3xl border-4 border-white bg-indigo-950/80 shadow-[0_8px_0_rgba(30,27,75,.5)] transition-colors",
+          "my-4 flex h-[clamp(6.5rem,19dvh,10rem)] shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-indigo-950/80 shadow-[0_8px_0_rgba(30,27,75,.5)] transition-colors",
           wrongFlash ? "border-rose-500/70 bg-rose-500/10" : "border-white/10 bg-white/[0.03]",
         )}
       >
         <span
-          className="font-heading text-7xl font-black uppercase tracking-tight sm:text-8xl"
+          className="font-heading text-[clamp(3rem,11dvh,5.5rem)] font-black uppercase leading-none tracking-tight"
           style={{ color: q.ink.hex, WebkitTextStroke: "3px rgba(255,255,255,.9)", textShadow: "0 5px 0 rgba(0,0,0,.45)" }}
         >
           {t3(lang, `color${q.word.name}`)}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         {q.options.map((c) => (
           <button
             key={c.name}
             onClick={() => pick(c)}
-            className="font-heading h-20 rounded-2xl border-4 border-white text-2xl font-black uppercase tracking-wide shadow-[0_6px_0_rgba(30,27,75,.55)] transition-all active:translate-y-1 active:scale-95"
+            className="font-heading h-[clamp(3.5rem,9.5dvh,4.25rem)] rounded-2xl border-4 border-white text-[clamp(1.15rem,3.4dvh,1.5rem)] font-black uppercase tracking-wide shadow-[0_6px_0_rgba(30,27,75,.55)] transition-transform active:translate-y-1 active:scale-95"
             style={{ background: c.hex, color: c.name === "YELLOW" || c.name === "GREEN" ? "#1e1b4b" : "#ffffff", textShadow: "0 2px 0 rgba(0,0,0,.35)" }}
           >
             {t3(lang, `color${c.name}`)}

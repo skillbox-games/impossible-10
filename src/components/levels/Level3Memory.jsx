@@ -32,7 +32,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const remaining = useCountdown(
+  const timer = useCountdown(
     TOTAL,
     () => finish(false, t3(lang, "l3FailTime").replace("{code}", code)),
     phase === "type",
@@ -57,11 +57,11 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
   return (
     <LevelFrame prompt={phase === "show" ? t3(lang, "memorize") : t3(lang, "typeCode")} sub={phase === "show" ? t3(lang, "l3SubShow").replace("{n}", LENGTH).replace("{s}", (SHOW / 1000).toFixed(1)) : t3(lang, "l3SubType").replace("{s}", (TOTAL / 1000).toFixed(0))}>
       {phase === "show" ? (
-        <div dir="ltr" className="flex justify-center gap-2">
+        <div dir="ltr" className="flex flex-wrap justify-center gap-1.5">
           {code.split("").map((d, i) => (
             <span
               key={i}
-              className="font-heading flex h-16 w-12 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 text-3xl text-emerald-300 neon-text-soft"
+              className="font-heading flex h-[clamp(3rem,9dvh,4rem)] w-[clamp(2.1rem,7.5vw,3rem)] items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 text-[clamp(1.5rem,5dvh,1.9rem)] text-emerald-300 neon-text-soft"
             >
               {d}
             </span>
@@ -69,18 +69,18 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
         </div>
       ) : (
         <div className={cn(shake && "animate-shake")}>
-          <TimerBar remaining={remaining} total={TOTAL} className="mb-5" />
+          <TimerBar timer={timer} className="mb-3" />
           {hint > 0 && (
-            <p className="mb-3 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
+            <p className="mb-2 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
               {t3(lang, "hintStartsWith").replace("{x}", code.slice(0, 2))}
             </p>
           )}
-          <div dir="ltr" className="mb-5 flex justify-center gap-2">
+          <div dir="ltr" className="mb-3 flex flex-wrap justify-center gap-1.5">
             {Array.from({ length: LENGTH }).map((_, i) => (
               <span
                 key={i}
                 className={cn(
-                  "flex h-12 w-9 items-center justify-center rounded-lg border text-xl font-bold",
+                  "flex h-[clamp(2.4rem,7dvh,3rem)] w-[clamp(1.8rem,6.5vw,2.25rem)] items-center justify-center rounded-lg border text-xl font-bold",
                   entry[i]
                     ? "border-white/25 bg-white/10 text-white"
                     : "border-white/10 bg-white/[0.02] text-white/20",
@@ -90,7 +90,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
               </span>
             ))}
           </div>
-          <div dir="ltr" className="grid grid-cols-3 gap-2.5">
+          <div dir="ltr" className="grid grid-cols-3 gap-2">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
               <Key key={d} onClick={() => press(d)}>
                 {d}
@@ -115,7 +115,7 @@ function Key({ children, onClick, muted }) {
     <button
       onClick={onClick}
       className={cn(
-        "font-heading h-14 rounded-xl border text-lg transition-all active:scale-95",
+        "font-heading h-[clamp(2.75rem,8dvh,3.5rem)] rounded-xl border text-lg transition-transform active:scale-95",
         muted
           ? "border-white/10 bg-white/[0.02] text-white/40"
           : "border-white/15 bg-white/[0.06] text-white",

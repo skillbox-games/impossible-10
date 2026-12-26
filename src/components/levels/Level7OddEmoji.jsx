@@ -38,7 +38,7 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
   };
 
   const board = boards[round];
-  const remaining = useCountdown(
+  const timer = useCountdown(
     board.ms,
     () => finish(false, t3(lang, "l7FailTime").replace("{x}", round + 1).replace("{y}", boards.length)),
     true,
@@ -60,10 +60,10 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
 
   return (
     <LevelFrame prompt={t3(lang, "findImposter")} sub={t3(lang, "l7Sub").replace("{x}", round + 1).replace("{y}", boards.length)}>
-      <TimerBar remaining={remaining} total={board.ms} className="mb-6" />
+      <TimerBar timer={timer} className="mb-3" />
       <div
         className="mx-auto grid gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${board.size}, minmax(0, 1fr))`, maxWidth: 340 }}
+        style={{ gridTemplateColumns: `repeat(${board.size}, minmax(0, 1fr))`, width: "min(100%, 340px, 50dvh)" }}
       >
         {Array.from({ length: board.total }).map((_, i) => (
           <button
@@ -71,7 +71,7 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
             onClick={() => tap(i)}
             className={cn(
               "flex aspect-square items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]",
-              "text-2xl transition-transform active:scale-90 sm:text-3xl",
+              "text-[clamp(1.1rem,4.5dvh,1.9rem)] leading-none transition-transform active:scale-90",
             )}
           >
             {i === board.oddIndex ? board.odd : board.base}

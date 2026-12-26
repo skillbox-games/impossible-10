@@ -26,7 +26,7 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
   };
 
   const TOTAL = Math.max(20000, 45000 - (map - 1) * 2500);
-  const remaining = useCountdown(TOTAL, () => finish(false, t3(lang, "l8Fail").replace("{n}", secret)), true, 0, boost);
+  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l8Fail").replace("{n}", secret)), true, 0, boost);
   const left = GUESSES - history.length;
   const guess = () => {
     if (doneRef.current) return;
@@ -55,15 +55,15 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
   return (
     <LevelFrame prompt={t3(lang, "l8Prompt")}
       sub={t3(lang, "l8Sub").replace("{n}", MAX).replace("{g}", GUESSES)}>
-      <TimerBar remaining={remaining} total={TOTAL} className="mb-3" />
-      <div className="panel-cartoon p-4 sm:p-5">
+      <TimerBar timer={timer} className="mb-2" />
+      <div className="panel-cartoon p-3.5 sm:p-5">
         <div className="flex items-center justify-between font-extrabold text-indigo-950">
           <span>{t3(lang, "guessesLeft")} {"●".repeat(Math.max(0, left))}{"○".repeat(history.length)}</span>
           <span className="rounded-full bg-indigo-100 px-3 py-1 text-sm">{t3(lang, "range").replace("{x}", lo).replace("{y}", hi)}</span>
         </div>
 
         {/* number line with guess markers */}
-        <div className="relative mx-2 mb-1 mt-8 h-4 rounded-full border-2 border-indigo-950/20 bg-gradient-to-r from-sky-300 via-emerald-300 to-amber-300">
+        <div className="relative mx-2 mb-1 mt-6 h-4 rounded-full border-2 border-indigo-950/20 bg-gradient-to-r from-sky-300 via-emerald-300 to-amber-300">
           <div className="absolute top-0 h-full rounded-full bg-indigo-950/25"
             style={{ left: `${pct(lo)}%`, width: `${Math.max(0, pct(hi) - pct(lo))}%` }} />
           {history.map((h, i) => (
@@ -79,25 +79,25 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
           <span>1</span><span>{MAX}</span>
         </div>
 
-        <div className="mt-3 flex items-center justify-center gap-3">
+        <div className="mt-2 flex items-center justify-center gap-3">
           <button onClick={() => setValue((v) => Math.max(lo, v - 1))} aria-label={t3(lang, "minusOne")}
             className="btn-3d btn-blue h-12 w-12 text-2xl">−</button>
           <input type="number" inputMode="numeric" value={value} min={lo} max={hi}
             onChange={(e) => setValue(Number(e.target.value))}
             aria-label={t3(lang, "yourGuess")}
-            className="font-heading h-16 w-28 rounded-2xl border-4 border-indigo-950/20 bg-white text-center text-4xl font-black text-indigo-950" />
+            className="font-heading h-[clamp(3rem,9dvh,4rem)] w-28 rounded-2xl border-4 border-indigo-950/20 bg-white text-center text-[clamp(1.8rem,6dvh,2.4rem)] font-black text-indigo-950" />
           <button onClick={() => setValue((v) => Math.min(hi, v + 1))} aria-label={t3(lang, "plusOne")}
             className="btn-3d btn-blue h-12 w-12 text-2xl">+</button>
         </div>
         <input type="range" min={lo} max={hi} value={Math.min(hi, Math.max(lo, value))}
           onChange={(e) => setValue(Number(e.target.value))}
-          aria-label={t3(lang, "slideGuess")} className="mt-3 w-full accent-emerald-500" />
+          aria-label={t3(lang, "slideGuess")} className="mt-2 w-full accent-emerald-500" />
 
-        <button onClick={guess} className="btn-3d btn-green mt-3 h-14 w-full text-2xl">
+        <button onClick={guess} className="btn-3d btn-green mt-2 h-[clamp(3rem,8.5dvh,3.5rem)] w-full text-2xl">
           {t3(lang, "guessBtn").replace("{n}", Math.min(hi, Math.max(lo, Math.round(value) || lo)))}
         </button>
 
-        <div className="mt-3 min-h-8 text-center" aria-live="polite">
+        <div className="mt-1.5 flex min-h-6 items-center justify-center text-center" aria-live="polite">
           {msg && (
             <p className={cn("animate-pop-in text-lg font-black", msg.ok ? "text-emerald-600" : "text-indigo-950")}>
               {msg.text}

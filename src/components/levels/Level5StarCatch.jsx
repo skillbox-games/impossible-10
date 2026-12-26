@@ -30,7 +30,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const remaining = useCountdown(TOTAL, () => finish(false, t3(lang, "l5FailTime")), true, 0, boost);
+  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l5FailTime")), true, 0, boost);
 
   useEffect(() => {
     const spawn = () => {
@@ -74,12 +74,11 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
 
   return (
     <LevelFrame prompt={t3(lang, "catchStars")} sub={t3(lang, "l5Sub").replace("{n}", NEED)}>
-      <div className="mb-3 flex items-center justify-between text-base font-bold uppercase tracking-wider text-white/50">
+      <div className="mb-2 flex shrink-0 items-center justify-between text-base font-bold uppercase tracking-wider text-white/60">
         <span>⭐ {caught} / {NEED}</span>
-        <span className="font-mono text-emerald-400">{(remaining / 1000).toFixed(0)}s</span>
       </div>
-      <TimerBar remaining={remaining} total={TOTAL} className="mb-4" />
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0,1fr))` }}>
+      <TimerBar timer={timer} className="mb-3" />
+      <div className="mx-auto grid w-[min(100%,48dvh)] gap-2" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0,1fr))` }}>
         {Array.from({ length: CELLS }, (_, cell) => {
           const tile = tiles[cell];
           return (
@@ -88,7 +87,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
               onClick={() => tap(cell)}
               aria-label={tile ? t3(lang, tile.kind) : t3(lang, "empty")}
               className={cn(
-                "flex aspect-square items-center justify-center rounded-2xl border text-4xl transition-all active:scale-90 sm:text-5xl",
+                "flex aspect-square items-center justify-center rounded-2xl border text-[clamp(1.8rem,7dvh,3rem)] transition-transform active:scale-90",
                 boom === cell
                   ? "border-rose-500 bg-rose-500/40"
                   : tile?.kind === "star"

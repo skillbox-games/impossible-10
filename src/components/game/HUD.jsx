@@ -50,13 +50,13 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
         </div>
       </div>
 
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
         <div
           className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-500"
           style={{ width: `${(level / 10) * 100}%` }}
         />
       </div>
-      <p className="mt-2 text-center text-xs font-bold uppercase tracking-[0.24em] text-white/30">
+      <p className="hud-name mt-1 truncate text-center text-[11px] font-bold uppercase leading-tight tracking-[0.24em] text-white/30">
         {meta ? t3(lang, `levelName${meta.n}`) : ""}
       </p>
     </div>

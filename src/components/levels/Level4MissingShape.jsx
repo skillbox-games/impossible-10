@@ -34,7 +34,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const remaining = useCountdown(
+  const timer = useCountdown(
     TOTAL,
     () => finish(false, t3(lang, "l4FailTime").replace("{x}", missing.glyph)),
     phase === "guess",
@@ -48,11 +48,11 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
       sub={phase === "show" ? t3(lang, "l4SubShow") : t3(lang, "l4SubGuess").replace("{s}", (TOTAL / 1000).toFixed(0))}
     >
       {phase === "show" ? (
-        <div className="flex justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {shown.map((s, i) => (
             <span
               key={s.id}
-              className="animate-pop-in flex h-14 w-14 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-400/10 text-2xl text-cyan-300"
+              className="animate-pop-in flex h-[clamp(3rem,9dvh,3.5rem)] w-[clamp(3rem,13vw,3.5rem)] items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-400/10 text-2xl text-cyan-300"
               style={{ animationDelay: `${i * 90}ms` }}
             >
               {s.glyph}
@@ -61,13 +61,13 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
         </div>
       ) : (
         <>
-          <TimerBar remaining={remaining} total={TOTAL} className="mb-3" />
+          <TimerBar timer={timer} className="mb-2" />
           {hint > 0 && (
             <p className="mb-3 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
               {t3(lang, "hintWasnt").replace("{x}", options.find((o) => o.id !== missing.id)?.glyph)}
             </p>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             {options.map((s) => (
               <button
                 key={s.id}
@@ -78,8 +78,8 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
                   )
                 }
                 className={cn(
-                  "font-heading flex h-24 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.05]",
-                  "text-3xl text-white transition-all active:scale-95 hover:border-cyan-400/50",
+                  "font-heading flex h-[clamp(4rem,13.5dvh,6rem)] items-center justify-center rounded-2xl border border-white/15 bg-white/[0.05]",
+                  "text-3xl text-white transition-transform active:scale-95 hover:border-cyan-400/50",
                 )}
               >
                 {s.glyph}

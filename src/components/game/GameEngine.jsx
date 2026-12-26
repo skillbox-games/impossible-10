@@ -405,9 +405,9 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const roast = t3(lang, `roast${roastIdx}`).replace("{n}", level);
 
   return (
-    <div className={`relative min-h-screen overflow-x-hidden bg-gradient-to-b ${theme.grad}`}>
+    <div className={`relative flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b ${theme.grad}`}>
       <Starfield />
-      <div className="mx-auto w-full max-w-md px-4 pb-10 pt-3 sm:max-w-xl lg:max-w-2xl">
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-4 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-1.5 sm:max-w-xl lg:max-w-2xl">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={exitRun}
@@ -420,7 +420,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           </span>
         </div>
 
-        <div className="mt-3">
+        <div className="mt-1.5 shrink-0">
           <HUD
             level={level}
             lives={lives}
@@ -432,7 +432,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           />
         </div>
 
-        {phase === "play" && (
+        <div className="flex h-9 shrink-0 items-center">
+          {phase === "play" && (
           <PowerUpBar
             profile={profile}
             meta={meta}
@@ -440,10 +441,11 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
             onHint={useHint}
             busy={busy}
           />
-        )}
+          )}
+        </div>
 
         {phase !== "intro" && (
-          <div key={`${level}-${attempt}-${runId}`} className="mt-6 animate-level-in">
+          <div key={`${level}-${attempt}-${runId}`} className="animate-level-in flex min-h-0 flex-1 flex-col">
             <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} />
           </div>
         )}

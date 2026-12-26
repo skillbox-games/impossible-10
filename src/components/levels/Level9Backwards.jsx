@@ -24,7 +24,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const remaining = useCountdown(
+  const timer = useCountdown(
     TOTAL,
     () => finish(false, t3(lang, "l9FailTime").replace("{word}", word).replace("{rev}", reversed)),
     true,
@@ -42,15 +42,15 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
 
   return (
     <LevelFrame prompt={t3(lang, "typeBackwards")} sub={t3(lang, "l9Sub").replace("{s}", (TOTAL / 1000).toFixed(0))}>
-      <TimerBar remaining={remaining} total={TOTAL} className="mb-3" />
+      <TimerBar timer={timer} className="mb-2" />
       {hint > 0 && (
         <p className="mb-3 text-center text-sm font-bold uppercase tracking-wider text-amber-300">
           {t3(lang, "hintStartsWith").replace("{x}", reversed[0])}
         </p>
       )}
 
-      <div dir="ltr" className="mb-6 flex items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] py-8">
-        <span className="font-heading text-4xl tracking-[0.18em] text-white neon-text-soft">
+      <div dir="ltr" className="mb-4 flex items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] py-[clamp(1.1rem,4.5dvh,2rem)]">
+        <span className="font-heading text-[clamp(1.9rem,7dvh,2.6rem)] leading-none tracking-[0.18em] text-white neon-text-soft">
           {word}
         </span>
       </div>
@@ -60,13 +60,12 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
         value={value}
         onChange={(e) => setValue(e.target.value.toUpperCase())}
         onKeyDown={(e) => e.key === "Enter" && submit()}
-        autoFocus
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
         placeholder={t3(lang, "reversedPlaceholder")}
         className={cn(
-          "h-16 w-full rounded-xl border bg-white/[0.05] px-4 text-center font-mono text-2xl tracking-[0.15em] text-white placeholder:text-white/20 focus:outline-none focus:ring-2",
+          "h-[clamp(3.25rem,9dvh,4rem)] w-full rounded-xl border bg-white/[0.05] px-4 text-center font-mono text-2xl tracking-[0.15em] text-white placeholder:text-white/20 focus:outline-none focus:ring-2",
           wrong
             ? "border-rose-500 focus:ring-rose-500/30"
             : "border-white/15 focus:border-emerald-400/60 focus:ring-emerald-400/25",
@@ -75,7 +74,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
 
       <button
         onClick={submit}
-        className="font-heading mt-4 h-14 w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-all active:scale-95"
+        className="font-heading mt-3 h-[clamp(3rem,8.5dvh,3.5rem)] w-full rounded-xl bg-emerald-400 text-base text-[#0a0714] transition-transform active:scale-95"
       >
         {t3(lang, "lockItIn")}
       </button>

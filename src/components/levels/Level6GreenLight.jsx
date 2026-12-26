@@ -44,7 +44,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const greenRemaining = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green", greenKey);
+  const timer = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green", greenKey);
   const tap = () => {
     if (doneRef.current) return;
     if (phase !== "green") {
@@ -66,19 +66,19 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
 
   return (
     <LevelFrame prompt={t3(lang, "l6Prompt")} sub={t3(lang, "l6Sub").replace("{n}", LIMIT)}>
-      {phase === "green" && <TimerBar remaining={greenRemaining} total={LIMIT} className="mb-3" />}
+      <div className="mb-3 flex h-[clamp(2.6rem,7dvh,3.4rem)] shrink-0 items-start">{phase === "green" && <TimerBar timer={timer} />}</div>
       <button
         onClick={tap}
         disabled={phase === "done"}
         className={cn(
-          "font-heading relative flex h-72 w-full flex-col items-center justify-center overflow-hidden rounded-3xl border-2 transition-colors duration-150",
+          "font-heading relative flex h-[clamp(13rem,44dvh,18rem)] w-full shrink-0 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 transition-colors duration-150 active:scale-[0.99]",
           phase === "green"
             ? "border-emerald-300 text-[#04140e]"
             : "border-white/15 bg-white/[0.04] text-white",
         )}
         style={bg ? { backgroundColor: bg, borderColor: bg } : undefined}
       >
-        <span className="text-outline-sm text-5xl font-extrabold uppercase tracking-tight">
+        <span className="text-outline-sm text-[clamp(2.2rem,8dvh,3.2rem)] font-extrabold uppercase leading-none tracking-tight">
           {phase === "green"
             ? t3(lang, "tapNow")
             : phase === "early"
@@ -106,7 +106,7 @@ export default function Level6GreenLight({ rng, onDone, map = 1 }) {
         )}
       </button>
       {phase === "done" && reaction && (
-        <p className="animate-pop-in mt-4 text-center text-sm text-emerald-300">
+        <p className="animate-pop-in mt-3 text-center text-sm text-emerald-300">
           {reaction < 300 ? t3(lang, "inhuman") : reaction < 550 ? t3(lang, "sharpReflexes") : t3(lang, "hesitated")}
         </p>
       )}

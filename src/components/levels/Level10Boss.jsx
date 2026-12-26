@@ -38,7 +38,7 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const remaining = useCountdown(
+  const timer = useCountdown(
     TOTAL,
     () => finish(false, t3(lang, "l10FailTime").replace("{x}", count).replace("{y}", NEEDED)),
     true,
@@ -66,40 +66,39 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
 
   return (
     <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l10Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))}>
-      <div className="mb-2 flex items-center justify-between text-sm font-bold uppercase tracking-[0.18em] text-rose-300/80">
+      <div className="mb-1 flex shrink-0 items-center justify-between text-sm font-bold uppercase tracking-[0.18em] text-rose-300/80">
         <span>{t3(lang, "bossIntegrity")}</span>
-        <span className="font-mono text-white/70">{(remaining / 1000).toFixed(1)}s</span>
       </div>
-      <TimerBar remaining={remaining} total={TOTAL} className="mb-5" />
+      <TimerBar timer={timer} className="mb-3" />
 
-      <div className="mb-4 flex justify-center gap-1.5">
+      <div className="mb-3 flex justify-center gap-1">
         {Array.from({ length: NEEDED }).map((_, i) => (
           <span
             key={i}
             className={cn(
-              "h-2 w-9 rounded-full transition-colors",
+              "h-2 min-w-0 max-w-9 flex-1 rounded-full transition-colors",
               i < count ? "bg-rose-400" : "bg-white/15",
             )}
           />
         ))}
       </div>
 
-      <div className="mb-5 flex h-28 items-center justify-center rounded-2xl border border-rose-500/25 bg-rose-500/[0.06]">
+      <div className="mb-3 flex h-[clamp(3.8rem,13dvh,7rem)] shrink-0 items-center justify-center rounded-2xl border border-rose-500/25 bg-rose-500/[0.06]">
         <span
-          className="font-heading text-5xl uppercase neon-text-soft"
+          className="font-heading text-[clamp(2.2rem,8dvh,3.2rem)] uppercase leading-none neon-text-soft"
           style={{ color: q.ink.hex }}
         >
           {t3(lang, `color${q.word.name}`)}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2">
         {q.options.map((c) => (
           <button
             key={c.name}
             onClick={() => pickColor(c)}
             className={cn(
-              "font-heading h-14 rounded-xl border-2 bg-white/[0.04] text-sm transition-all active:scale-95",
+              "font-heading h-[clamp(2.5rem,7dvh,3.5rem)] rounded-xl border-2 bg-white/[0.04] text-sm transition-transform active:scale-95",
               hit === c.name && "animate-shake opacity-60",
             )}
             style={{ borderColor: c.hex, color: c.hex }}
@@ -109,12 +108,12 @@ export default function Level10Boss({ rng, onDone, boost, map = 1 }) {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
         {decoys.map((d) => (
           <button
             key={d}
             onClick={() => tapDecoy(d)}
-            className="font-heading h-11 rounded-xl border border-dashed border-amber-400/40 bg-amber-400/[0.07] text-sm uppercase tracking-wider text-amber-300/80 transition-all active:scale-95"
+            className="font-heading h-[clamp(2.1rem,6dvh,2.75rem)] rounded-xl border border-dashed border-amber-400/40 bg-amber-400/[0.07] text-sm uppercase tracking-wider text-amber-300/80 transition-transform active:scale-95"
           >
             {t3(lang, `decoy${d}`)}
           </button>

@@ -8,7 +8,7 @@ export function PowerUpBar({ profile, meta, onPlus5, onHint, busy }) {
   const showHint = meta?.hint;
 
   return (
-    <div className="mt-3 flex items-center gap-1.5">
+    <div className="flex w-full items-center gap-1.5">
       {showPlus && (
         <Boost
           icon="⏱"

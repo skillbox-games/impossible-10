@@ -33,8 +33,8 @@ function PlayPage() {
   const dateKey = daily || todayKey();
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between px-4 pt-3 sm:max-w-xl lg:max-w-2xl">
+    <div className="play-screen flex h-[100dvh] flex-col overflow-hidden">
+      <div className="play-topbar mx-auto flex w-full max-w-md shrink-0 items-center justify-between px-4 pt-2 sm:max-w-xl lg:max-w-2xl">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white/70"
