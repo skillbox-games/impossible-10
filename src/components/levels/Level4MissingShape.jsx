@@ -17,7 +17,12 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
   const [phase, setPhase] = useState("show");
 
   const shown = useMemo(() => shuffle(rng, SHAPES).slice(0, 6), []);
-  const missing = useMemo(() => SHAPES.filter((s) => !shown.includes(s))[0], [shown]);
+  // Random pick of the 2 unshown shapes — taking [0] biased the answer
+  // toward early-list shapes (circle was ALWAYS the answer when absent).
+  const missing = useMemo(() => {
+    const unshown = SHAPES.filter((s) => !shown.includes(s));
+    return unshown[Math.floor(rng() * unshown.length)];
+  }, [shown]);
   const options = useMemo(() => {
     const decoys = shuffle(rng, shown).slice(0, 5);
     return shuffle(rng, [missing, ...decoys]);

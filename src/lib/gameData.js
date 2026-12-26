@@ -1,16 +1,16 @@
 // Static content for TRAP TOWN 10 — levels, roasts, ranks, facts.
 
 export const LEVEL_META = [
-  { n: 1, name: "Perfect Timing", tag: "5.00s ± 0.25 — brutal", icon: "⏱", timed: false, hint: false },
+  { n: 1, name: "Perfect Timing", tag: "5.00 ±0.15 — brutal", icon: "⏱", timed: false, hint: false },
   { n: 2, name: "Stroop Trap", tag: "Say the ink, not the word", icon: "🎨", timed: true, hint: false },
-  { n: 3, name: "Memory Code", tag: "7 digits, 2 seconds", icon: "🔢", timed: true, hint: true },
+  { n: 3, name: "Memory Code", tag: "7 digits, 2.5s", icon: "🔢", timed: true, hint: true },
   { n: 4, name: "Missing Shape", tag: "Spot what never appeared", icon: "🔺", timed: true, hint: true },
   { n: 5, name: "Catch the Star", tag: "Tap ⭐, never 💣", icon: "⭐", timed: true, hint: false },
   { n: 6, name: "Green Light", tag: "One wrong tap = doom", icon: "🟢", timed: false, hint: false },
   { n: 7, name: "Odd Emoji", tag: "Find the imposter", icon: "👀", timed: true, hint: false },
-  { n: 8, name: "Higher or Lower", tag: "6 in a row, close calls", icon: "📈", timed: false, hint: false },
+  { n: 8, name: "Higher or Lower", tag: "1-110 · higher / lower", icon: "📈", timed: true, hint: false },
   { n: 9, name: "Backwards", tag: "Spell it in reverse", icon: "🔁", timed: true, hint: true },
-  { n: 10, name: "FINAL BOSS", tag: "8 correct, 20s, decoys", icon: "💀", timed: true, hint: false },
+  { n: 10, name: "FINAL BOSS", tag: "28 correct · 3 phases · decoys", icon: "💀", timed: true, hint: false },
 ];
 
 export const FAIL_ROASTS = [
