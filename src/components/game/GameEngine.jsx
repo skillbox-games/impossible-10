@@ -31,6 +31,7 @@ import { BOTS, botSnapshot } from "@/lib/bots";
 import { mapMeta } from "@/lib/maps";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { t2 } from "@/lib/i18n2";
 
 const LEVEL_COMPONENTS = [
   Level1Timing,
@@ -85,6 +86,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const savedRef = useRef(false);
   const rewardedRef = useRef(false); // run bonus already paid (revive must not double-pay)
   const startedAt = useRef(Date.now());
+  const prevBest = useRef(null); if (prevBest.current === null) prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
 
   const botTarget = useMemo(() => {
     if (!bot) return null;
@@ -141,6 +143,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       score: finalScore,
       bestStreak: finalStreak,
       won,
+      quit,
       botBeaten,
       durationMs: Date.now() - startedAt.current,
     });
@@ -178,7 +181,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         if (!mine) {
           // Stale/forged pending challenge for another player: no pot.
         } else if (quit) {
-          toast.error("Challenge forfeited — quitting loses the stake.");
+          toast.error(t2(lang, "challengeForfeited"));
         } else if (challengeWon) {
           const pot = stake * 2;
           const steal = Math.round(pot * fx.stealPct / 100);
@@ -239,7 +242,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       } else {
         fireConfetti(true);
         setBreather(BREATHER_AFTER.has(level));
-        setHint(0);
+        setHint(0); setBoost(0); // +5s is for ONE level, not the rest of the run
         setLevel(level + 1);
         setAttempt(0);
         setPhase("intro");
@@ -248,6 +251,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     }
 
     playTone("fail", soundOn);
+    setHint(0); setBoost(0); // paid help does not carry into the retry
     setRoastIdx(Math.floor(Math.random() * FAIL_ROASTS.length));
     setReason(failReason);
     setFlash(true);
@@ -342,7 +346,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     }
     if (freeSkips.current > 0) {
       freeSkips.current -= 1;
-      setSkipsUsed((s) => s + 1); setStreak(0); setShielded(false); setBreather(false);
+      setSkipsUsed((s) => s + 1); setStreak(0); setShielded(false); setBreather(false); setHint(0); setBoost(0);
       setAttempt(0); setPhase("intro"); setLevel((l) => l + 1);
       toast(t3(lang, "skipperCard"));
       return;
@@ -360,6 +364,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
       return;
     }
     setSkipsUsed((s) => s + 1);
+    setHint(0); setBoost(0);
     setStreak(0);
     setShielded(false);
     setBreather(false);
@@ -406,7 +411,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
         coins: runCoins,
         quit: true,
       });
-      toast("Run forfeited — quitting grants no rewards.");
+      toast(t2(lang, "runForfeited"));
     }
     navigate({ to: "/" });
   };
@@ -414,6 +419,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
   const playAgain = () => {
     runSeed.current = Math.floor(Math.random() * 1e9);
     startedAt.current = Date.now();
+    prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
     savedRef.current = false;
     rewardedRef.current = false;
     setLevel(1);
@@ -434,6 +440,21 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
     setRunId((i) => i + 1);
     setPhase("intro");
   };
+
+  // Keyboard: Space/Enter skips the intro, retries after a fail, and
+  // restarts from the end screen. Never hijack typing or focused buttons.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.code !== "Space" && e.code !== "Enter") return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return;
+      if (phase === "intro") { e.preventDefault(); setPhase("play"); }
+      else if (phase === "fail" && !busy) { e.preventDefault(); retry(); }
+      else if (phase === "end" && !busy) { e.preventDefault(); playAgain(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const LevelComponent = LEVEL_COMPONENTS[level - 1];
   const roast = t3(lang, `roast${roastIdx}`).replace("{n}", level);
@@ -529,6 +550,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1 }) {
           bestStreak={end.bestStreak}
           durationMs={end.durationMs}
           won={end.won}
+          newBest={!end.quit && prevBest.current.score > 0 && end.score > prevBest.current.score}
           rewards={rewards}
           profile={profile}
           roast={roast}

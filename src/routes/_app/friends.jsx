@@ -83,14 +83,14 @@ function FriendsPage() {
     // Refund ONLY if the queue row was really deleted. If someone already
     // matched, the stake is in play — refunding would mint coins.
     const deleted = await leaveQueue(myQueue.code);
-    if (!deleted) { toast.error("Already matched — your stake is in play."); refreshQueue(); return; }
+    if (!deleted) { toast.error(t2(lang, "alreadyMatched")); refreshQueue(); return; }
     await addCurrency({ coins: myQueue.stake });
     setMyQueue(null); saveSocial({ myQueue: null });
     toast(t2(lang, "leftQueueRefund"));
   };
   const acceptQueued = async (ch) => {
     if (!profile || queueBusy) return;
-    if (hasPlayedChallenge(ch.code)) { toast.error("This challenge was already played."); refreshQueue(); return; }
+    if (hasPlayedChallenge(ch.code)) { toast.error(t2(lang, "challengePlayed")); refreshQueue(); return; }
     if ((ch.from || "").toLowerCase() === profile.nickname.toLowerCase()) { toast.error(t2(lang, "ownChallenge")); return; }
     setQueueBusy(true);
     const ok = await spend({ coins: ch.stake });
@@ -125,8 +125,7 @@ function FriendsPage() {
     setChallengeBusy(false);
     if (!inserted) {
       await addCurrency({ coins: stake });
-      toast.error(profile.user_id ? "Could not create the challenge. Stake refunded."
-        : "Register first — challenges need a verified account. Stake refunded.");
+      toast.error(t2(lang, profile.user_id ? "challengeCreateFail" : "challengeNeedRegister"));
       return;
     }
     const next = saveSocial({ myChallenges: [ch, ...(social.myChallenges || [])].slice(0, 10) });
@@ -137,15 +136,15 @@ function FriendsPage() {
   const acceptChallenge = async (ch) => {
     if (!profile || challengeBusy) return;
     // Single-use, device layer: a code accepted/played here is dead here.
-    if (hasPlayedChallenge(ch.code)) { toast.error("This challenge was already played."); return; }
+    if (hasPlayedChallenge(ch.code)) { toast.error(t2(lang, "challengePlayed")); return; }
     setChallengeBusy(true);
     try {
       // Never trust stake/target/from from the URL — verify against the
       // cloud row, which must still be OPEN (not claimed/played/expired).
       const v = await verifyChallenge(ch.code);
       if (v.ok === false) {
-        toast.error(v.reason === "played" ? "This challenge was already played."
-          : v.reason === "expired" ? "This challenge expired."
+        toast.error(v.reason === "played" ? t2(lang, "challengePlayed")
+          : v.reason === "expired" ? t2(lang, "challengeExpired")
           : t2(lang, "challengeNotReal"));
         return;
       }
@@ -162,7 +161,7 @@ function FriendsPage() {
         if (!claimed) {
           await addCurrency({ coins: ch.stake });
           markChallengePlayed(ch.code);
-          toast.error("This challenge was already played.");
+          toast.error(t2(lang, "challengePlayed"));
           return;
         }
       }

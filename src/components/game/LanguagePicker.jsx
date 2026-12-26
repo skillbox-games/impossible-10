@@ -30,7 +30,7 @@ export function LanguageGate() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/85 px-4 py-6 backdrop-blur"
-      role="dialog" aria-modal="true" aria-label="Choose your language">
+      role="dialog" aria-modal="true" aria-label={t(lang, "choose")}>
       <div className="panel-cartoon w-full max-w-md p-5 sm:p-6">
         <div className="text-center">
           <div className="animate-bounce-soft text-6xl">🌍</div>

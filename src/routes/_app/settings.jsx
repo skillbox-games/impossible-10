@@ -40,7 +40,7 @@ function SettingsPage() {
         t2(lang, "inviteTextSettings", { url }),
       );
       toast.success(t2(lang, "inviteCopied"),
-        registered ? undefined : { description: "Register first — invite rewards need a verified account." });
+        registered ? undefined : { description: t2(lang, "inviteNeedRegister") });
     } catch {
       toast.error(t2(lang, "copyFailed"));
     }

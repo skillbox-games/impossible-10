@@ -26,6 +26,7 @@ import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { t2 } from "@/lib/i18n2";
 
 const BOSS_VICTIM = { min: -1, color: "text-rose-300" };
 
@@ -35,6 +36,7 @@ export function EndScreen({
   bestStreak,
   durationMs = 0,
   won,
+  newBest = false,
   rewards,
   profile,
   roast,
@@ -116,6 +118,11 @@ export function EndScreen({
           <p className={cn("font-heading text-lg", rank.color)}>{rankTitle}</p>
           <p className="mt-0.5 text-sm text-white/45">{rankSub}</p>
 
+          {newBest && (
+            <p className="animate-bounce-soft mt-3 rounded-full border border-amber-300/50 bg-amber-400/15 px-3 py-1.5 text-center font-heading text-base text-amber-300">
+              {t2(lang, "newBest")}
+            </p>
+          )}
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
             <Mini label={t3(lang, "score")} value={Number(score || 0).toLocaleString("en-US")} accent="text-emerald-300" />
             <Mini label={t3(lang, "time")} value={formatDuration(durationMs)} />
@@ -140,7 +147,7 @@ export function EndScreen({
             {rewards.gems > 0 && <Chip tone="cyan">+{rewards.gems} 💎</Chip>}
             {rewards.unlocked?.map((a) => (
               <Chip key={a.id} tone="fuchsia">
-                🏅 {a.title}
+                🏅 {t2(lang, "ach_" + a.id + "_title")}
               </Chip>
             ))}
           </div>

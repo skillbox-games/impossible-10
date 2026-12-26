@@ -1,6 +1,8 @@
 // Result sharing: emoji progress grid, share text, native share + clipboard fallback.
 
 import { copyToClipboard } from "@/lib/gameLogic";
+import { getLang } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 
 export const GAME_URL = "https://skillbox-games.github.io/trap-town-10/";
 export const GAME_TITLE = "TRAP TOWN 10 — Only 1% Beat Level 10";
@@ -29,18 +31,19 @@ export function resultShareText({
   won = false,
   roast = "",
   nickname = "",
+  lang = getLang() || "en",
 }) {
   const lines = [];
-  lines.push(won ? "TRAP TOWN 10 — I BEAT IT 👑" : `TRAP TOWN 10 — died at Level ${level} 💀`);
+  lines.push(won ? t2(lang, "shareBeatTitle") : t2(lang, "shareDiedTitle", { n: level }));
   lines.push(emojiGrid(level, won));
-  if (won) lines.push("Only 1% beat Level 10. I'm one of them.");
+  if (won) lines.push(t2(lang, "shareOneOfThem"));
   else if (roast) lines.push(`“${roast}”`);
   lines.push(
-    `Score ${Number(score || 0).toLocaleString("en-US")}${streak > 1 ? ` · streak ×${streak}` : ""}${
-      dailyStreak > 0 ? ` · 🔥 ${dailyStreak}-day login streak` : ""
-    }`,
+    t2(lang, "shareScore", { score: Number(score || 0).toLocaleString("en-US") }) +
+    (streak > 1 ? ` · ${t2(lang, "shareStreak", { n: streak })}` : "") +
+    (dailyStreak > 0 ? ` · ${t2(lang, "shareLoginStreak", { n: dailyStreak })}` : ""),
   );
-  if (!won) lines.push("Only 1% beat Level 10. Can you?");
+  if (!won) lines.push(t2(lang, "shareCanYou"));
   lines.push(inviteUrl(nickname));
   return lines.join("\n");
 }
@@ -60,13 +63,13 @@ export async function shareResult(text, title = GAME_TITLE) {
   return { ok: copied, method: copied ? "copy" : "failed" };
 }
 export const inviteUrl = (nickname) => GAME_URL + (nickname ? `?ref=${encodeURIComponent(nickname)}` : "");
-export function inviteText(profile) {
+export function inviteText(profile, lang = getLang() || "en") {
   const nick = profile?.nickname || "";
   const best = profile?.best_level || 0;
   return [
-    `🦊 TRAP TOWN 10 — only 1% beat Level 10!`,
-    best ? `I'm at Level ${best}${profile?.best_score ? ` · ${Number(profile.best_score).toLocaleString("en-US")} pts` : ""}. Can you beat me?` : "10 maps, 100 traps, battle cards. Can you beat Level 10?",
-    `🎁 Join with my link and get 250 free coins${nick ? ` (code: ${nick})` : ""}:`,
+    t2(lang, "inviteHeadline"),
+    best ? t2(lang, "inviteAtLevel", { n: best, score: Number(profile.best_score || 0).toLocaleString("en-US") }) : t2(lang, "inviteNoBest"),
+    nick ? t2(lang, "inviteGiftCode", { nick }) : t2(lang, "inviteGift"),
     inviteUrl(nick),
   ].join("\n");
 }

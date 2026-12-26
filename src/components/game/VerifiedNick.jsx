@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { verifiedNicknames } from "@/lib/account";
+import { useLang } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 
 /** Which of these nicknames belong to registered accounts (server-checked).
  *  Returns a Set of lower-cased verified nicknames (empty until loaded /
@@ -21,11 +23,12 @@ export function useVerifiedNicks(nicks) {
 /** ✓ badge shown only next to server-verified (registered) nicknames, so a
  *  guest using a copycat name is visibly unverified. */
 export function VerifiedBadge({ show }) {
+  const lang = useLang();
   if (!show) return null;
   return (
     <span
-      title="Registered player"
-      aria-label="Registered player"
+      title={t2(lang, "registeredPlayer")}
+      aria-label={t2(lang, "registeredPlayer")}
       className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-sky-400 text-[9px] font-black leading-none text-sky-950"
     >
       ✓

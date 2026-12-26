@@ -22,6 +22,7 @@ import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud
 import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
 import { getLang, t } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 
 const ProfileContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -89,12 +90,12 @@ export function ProfileProvider({ children }) {
       // A signed-in player's nickname is locked to their account — typing a
       // different name can never switch identity or impersonate another.
       if (ref.current?.user_id && ref.current.nickname.toLowerCase() !== clean.toLowerCase()) {
-        toast.error("Your nickname is locked to your account.");
+        toast.error(t2(getLang() || "en", "nickLocked"));
         return null;
       }
       const existing = await findProfile(clean);
       if (existing?.user_id && existing.user_id !== user?.id) {
-        toast.error("That nickname is registered. Log in to use it.");
+        toast.error(t2(getLang() || "en", "nickRegistered"));
         return null;
       }
       if (!existing?.user_id) {
@@ -104,7 +105,7 @@ export function ProfileProvider({ children }) {
         // the name at registration time.
         const taken = await nicknameTaken(clean);
         if (taken === true) {
-          toast.error("That nickname belongs to a registered player. Pick another or log in.");
+          toast.error(t2(getLang() || "en", "nickBelongsRegistered"));
           return null;
         }
       }
@@ -133,7 +134,7 @@ export function ProfileProvider({ children }) {
         // (claim_referral: once per account + device, capped). Crediting a
         // local inviter profile here only ever fired on the SAME device,
         // which is exactly the alt-farming path, so it is removed.
-        toast("Invite bonus: +250 coins");
+        toast(t2(getLang() || "en", "inviteBonus"));
       }
       return p;
     },
@@ -160,7 +161,7 @@ export function ProfileProvider({ children }) {
             patchObj.ref_bonus_claimed = true;
             patchObj.coins = (ref.current?.coins || 0) + 250;
             markReferralBonusClaimedOnDevice(cur.ref_by);
-            toast("Invite bonus: +250 coins");
+            toast(t2(getLang() || "en", "inviteBonus"));
           }
           await patch(patchObj);
         }
@@ -242,7 +243,7 @@ export function ProfileProvider({ children }) {
                 const p = await restoreProfileSnapshot(renamed);
                 if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); next = p; }
                 cloudLoadedFor.current = user.id;
-                toast.error(`Nickname taken — you are now ${renamed.nickname}`);
+                toast.error(t2(getLang() || "en", "nickTakenNow", { name: renamed.nickname }));
               } catch (e2) { if (!isNicknameConflict(e2)) break; }
             }
             if (cloudLoadedFor.current !== user.id) { cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
@@ -500,7 +501,7 @@ export function ProfileProvider({ children }) {
         patchObj.unlocked_map = map + 1;
         patchObj.current_map = map + 1;
         gemsGained += 3;
-        toast.success(`🗺️ MAP ${map + 1} UNLOCKED!`, { description: "It only gets worse from here." });
+        toast.success(t2(getLang() || "en", "mapUnlocked", { n: map + 1 }), { description: t2(getLang() || "en", "mapUnlockedDesc") });
       }
       if (gemsGained) {
         patchObj.gems = (cur.gems || 0) + gemsGained;
@@ -510,7 +511,7 @@ export function ProfileProvider({ children }) {
       if (run.mode === "daily" && !alreadyRewarded && cur.daily_run_date !== todayKey()) {
         patchObj.daily_run_date = todayKey();
         patchObj.coins = (patchObj.coins || cur.coins || 0) + 100;
-        toast.success("📅 Daily challenge bonus: +100 🪙");
+        toast.success(t2(getLang() || "en", "dailyBonus"));
       }
       const dq = cur.daily_quests?.date === todayKey() ? cur.daily_quests
         : { date: todayKey(), runs: 0, levels: 0, bestScore: 0, bestLevel: 0, claimed: [] };
@@ -522,7 +523,7 @@ export function ProfileProvider({ children }) {
       const sync = syncAchievements(merged);
       if (sync) {
         merged = await patch(sync.patch);
-        sync.unlocked.forEach((a) => toast.success(`Achievement: ${a.title}`, { description: a.desc }));
+        sync.unlocked.forEach((a) => toast.success(t2(getLang() || "en", "achievementToast", { title: t2(getLang() || "en", "ach_" + a.id + "_title") }), { description: t2(getLang() || "en", "ach_" + a.id + "_desc") }));
       }
 
       // Tournaments are for registered players only. A revived run already

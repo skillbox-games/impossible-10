@@ -12,7 +12,7 @@ import { DISCOUNT_MS } from "@/lib/discount";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
 const SEEN_KEY = "imp10_welcome_seen_v32";
-export const APP_VERSION = "v16.0";
+export const APP_VERSION = "v17.0";
 
 export function WelcomeGate() {
   const lang = useLang();
@@ -82,7 +82,7 @@ export function WelcomeGate() {
           console.error("cloud profile create failed", e);
           // Nickname owned by another account: ProfileContext renames with
           // a suffix and retries; the player keeps all progress.
-          if (String(e?.code || e?.message || "").includes("23505")) toast.error("Nickname taken — assigning you a unique one.");
+          if (String(e?.code || e?.message || "").includes("23505")) toast.error(t2(lang, "nickTakenAssign"));
         });
         toast.success(t(lang, "wg_youreIn"));
       }

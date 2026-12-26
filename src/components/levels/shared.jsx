@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { t2 } from "@/lib/i18n2";
 
 // v13 timer core ------------------------------------------------------------
 // Root cause of the old jank: every rAF tick called setState, re-rendering the
@@ -96,6 +98,7 @@ export function useCountdown(totalMs, onExpire, running = true, resetKey = 0, bo
 }
 
 export function TimerBar({ timer, remaining, total, className }) {
+  const lang = useLang();
   const barRef = useRef(null);
   const textRef = useRef(null);
   const warnRef = useRef(null);
@@ -137,7 +140,7 @@ export function TimerBar({ timer, remaining, total, className }) {
   const pct = Math.max(0, Math.min(1, initLeft / initTotal));
   const secs = Math.max(0, initLeft / 1000);
   return (
-    <div className={cn("w-full shrink-0", className)} dir="ltr" role="timer" aria-label={`${secs.toFixed(1)} seconds left`}>
+    <div className={cn("w-full shrink-0", className)} dir="ltr" role="timer" aria-label={t2(lang, "secsLeft", { n: secs.toFixed(1) })}>
       <div className="mb-1 flex items-center justify-between">
         <span
           ref={textRef}
