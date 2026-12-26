@@ -337,6 +337,18 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && boundary.includes("WITHOUT deleting") && boundary.includes("Manual last resort"),
     "otp-cooldown / queue-stake / error-boundary");
   check("chunk guard ignores generic fetch errors", !guard.includes("Failed to fetch"));
+  // Login is magic-LINK only (no custom SMTP, template has no {{ .Token }}):
+  // no code input may creep back into the UI, and the "no code to type —
+  // tap the link" line must stay in both sent-step screens.
+  const gate = readFileSync(new URL("../src/components/game/WelcomeGate.jsx", import.meta.url), "utf8");
+  const register = readFileSync(new URL("../src/routes/register.jsx", import.meta.url), "utf8");
+  const noCodeUi = (src) => !src.includes("one-time-code") && !src.includes("verifyCode")
+    && !src.includes("showCode") && !src.includes("gotCode");
+  check("magic-link only, no login code field",
+    noCodeUi(gate) && noCodeUi(register)
+    && gate.includes('t(lang, "wg_noCode")') && register.includes('t2(lang, "noCode")')
+    && account.includes("DORMANT — do not wire to any UI yet"),
+    "WelcomeGate + register show tap-the-link, verifyCode dormant");
 }
 
 // 16. Juice respects settings everywhere (not just GameEngine), and

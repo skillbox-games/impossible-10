@@ -7,9 +7,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
 import { normalizeNick, randomGuestNick } from "@/lib/gameLogic";
 import { useNavigate } from "@tanstack/react-router";
-import { requestCode, verifyCode, fetchCloudProfile, upsertCloudProfile, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
+import { requestMagicLink, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
 import { t2 } from "@/lib/i18n2";
-import { DISCOUNT_MS } from "@/lib/discount";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
 const SEEN_KEY = "imp10_welcome_seen_v32";
@@ -19,17 +18,15 @@ import { APP_VERSION } from "@/lib/version";
 export function WelcomeGate() {
   const lang = useLang();
   const { user, register, isLoadingAuth } = useAuth();
-  const { profile, ready, startProfile, restoreAccount } = useProfile();
+  const { profile, ready, startProfile } = useProfile();
   const [dismissed, setDismissed] = useState(() => { try { return window.localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; } });
   const knownEmail = getKnownRegisteredEmail();
   const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
   // Already registered on this device: login only, never register again.
   const [mode, setMode] = useState(knownEmail ? "login" : "register"); // register | login
   const [step, setStep] = useState("form"); // form | sent
-  const [showCode, setShowCode] = useState(false);
   const [nick, setNick] = useState("");
   const [email, setEmail] = useState(knownReal);
-  const [code, setCode] = useState("");
   const [optIn, setOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -66,7 +63,7 @@ export function WelcomeGate() {
     } finally { setBusy(false); }
   };
 
-  const sendCode = async (e) => {
+  const sendLink = async (e) => {
     e?.preventDefault();
     const cleanEmail = normEmail(email);
     const cleanNick = normalizeNick(nick);
@@ -76,7 +73,7 @@ export function WelcomeGate() {
     try {
       register(cleanEmail, optIn);
       savePendingRegistration({ nickname: cleanNick || profile?.nickname || "", email: cleanEmail, optIn, mode });
-      await requestCode({ email: cleanEmail, mode });
+      await requestMagicLink({ email: cleanEmail, mode });
       setStep("sent");
       toast.success(t(lang, "wg_linkSent"));
     } catch (err) {
@@ -88,37 +85,6 @@ export function WelcomeGate() {
       } else if (err?.code === NO_ACCOUNT) { setMode("register"); setError(err.message); }
       else setError(err?.message || t(lang, "wg_sendFail"));
     }
-    finally { setBusy(false); }
-  };
-
-  const confirm = async (e) => {
-    e.preventDefault();
-    const cleanEmail = normEmail(email);
-    setBusy(true); setError("");
-    try {
-      const r = await verifyCode(cleanEmail, code);
-      if (!r.ok) { setError(r.error); return; }
-      const cloud = await fetchCloudProfile(r.user.id).catch(() => null);
-      if (cloud?.progress?.nickname) {
-        await restoreAccount({ ...cloud.progress, nickname: cloud.nickname, email: cleanEmail, user_id: r.user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) });
-        toast.success(t(lang, "wg_welcomeBackToast").replace("{name}", cloud.nickname));
-      } else {
-        const cleanNick = normalizeNick(nick) || profile?.nickname || "Player";
-        const base = profile?.nickname === cleanNick ? profile : await startProfile(cleanNick);
-        if (!base) { setError(t2(lang, "nickBelongsRegistered")); return; }
-        const full = { ...(base || {}), nickname: cleanNick, email: cleanEmail, user_id: r.user.id, registered: true, marketing_opt_in: optIn,
-          shop_discount_until: base?.shop_discount_until || new Date(Date.now() + DISCOUNT_MS).toISOString() };
-        await restoreAccount(full);
-        upsertCloudProfile(r.user, full).catch((e) => {
-          console.error("cloud profile create failed", e);
-          // Nickname owned by another account: ProfileContext renames with
-          // a suffix and retries; the player keeps all progress.
-          if (String(e?.code || e?.message || "").includes("23505")) toast.error(t2(lang, "nickTakenAssign"));
-        });
-        toast.success(t(lang, "wg_youreIn"));
-      }
-      close();
-    } catch { setError(t(lang, "wg_signInFail")); }
     finally { setBusy(false); }
   };
 
@@ -148,7 +114,7 @@ export function WelcomeGate() {
         )}
 
         {step === "form" ? (
-          <form onSubmit={sendCode} className="mt-4 space-y-3">
+          <form onSubmit={sendLink} className="mt-4 space-y-3">
             {mode === "register" && (
               <div>
                 <label htmlFor="wg-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/75">{t(lang, "nickname")}</label>
@@ -179,28 +145,13 @@ export function WelcomeGate() {
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-center text-sm leading-relaxed text-white/85">
               {t(lang, "wg_openEmail")} <b className="text-emerald-300">{t(lang, "wg_signInWord")}</b>.<br />
               {t(lang, "wg_comeBack")}
+              <span className="mt-1 block font-bold text-emerald-200">{t(lang, "wg_noCode")}</span>
               <span className="mt-1 block text-[12px] text-white/70">{t(lang, "wg_noEmail")}</span>
             </div>
-            <button type="button" onClick={() => sendCode()} disabled={busy} className="flex w-full items-center justify-center gap-1.5 text-[13px] text-white/75 hover:text-white">
+            <button type="button" onClick={() => sendLink()} disabled={busy} className="flex w-full items-center justify-center gap-1.5 text-[13px] text-white/75 hover:text-white">
               <RotateCcw className="h-3.5 w-3.5" /> {t(lang, "wg_resend")}
             </button>
-            {!showCode ? (
-              <button type="button" onClick={() => setShowCode(true)} className="min-h-11 w-full text-center text-sm font-bold text-white/85 hover:underline">
-                {t(lang, "wg_gotCode")}
-              </button>
-            ) : (
-              <form onSubmit={confirm} className="space-y-3">
-                <label htmlFor="wg-code" className="mb-1 block text-center text-xs font-bold uppercase tracking-wider text-white/75">{t(lang, "wg_codeLabel")}</label>
-                <input id="wg-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •" autoFocus
-                  className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/80 focus:outline-none" />
-                {error && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
-                <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
-                  <Play className="h-5 w-5" /> {busy ? t(lang, "wg_checking") : t(lang, "wg_verifyPlay")}
-                </button>
-              </form>
-            )}
-            {error && !showCode && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
+            {error && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
           </div>
         )}
 

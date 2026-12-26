@@ -1,4 +1,4 @@
-// Real cloud accounts via Supabase Auth email OTP. No password is ever
+// Real cloud accounts via Supabase Auth magic link. No password or code is ever
 // asked for or stored by the game. Progress lives in the `profiles` table
 // (row-level security: each player only sees their own row), so signing in
 // with the same email on ANY device restores coins/gems/skins/streak/etc.
@@ -86,7 +86,7 @@ export function clearPendingRegistration() {
 
 /** Ask Supabase to email a magic sign-in link. Creates the account if new.
  *  The link returns to the game, which consumes the session from the URL. */
-export async function requestCode({ email, mode = "register" }) {
+export async function requestMagicLink({ email, mode = "register" }) {
   const clean = normEmail(email);
   if (mode === "register") {
     // One account per device + per email: block duplicate signups clearly.
@@ -116,7 +116,13 @@ export async function requestCode({ email, mode = "register" }) {
   return true;
 }
 
-/** Verify the 6-digit code; on success a Supabase session exists. */
+/** DORMANT — do not wire to any UI yet. The Supabase email currently
+ *  contains ONLY a magic link (default template, no custom SMTP), so
+ *  players have no code to type and a code field only confuses them.
+ *  Re-enable only after custom SMTP is live AND the Magic Link +
+ *  Confirm sign-up templates include {{ .Token }} (see
+ *  workspace/goals/base44/hidden_files/smtp-alternatives.md).
+ *  Verify the 6-digit code; on success a Supabase session exists. */
 export async function verifyCode(email, code) {
   const { data, error } = await supabase.auth.verifyOtp({
     email: normEmail(email),

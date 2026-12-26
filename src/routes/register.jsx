@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Mail, Trophy, Percent, Bell, Play } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { Mail, Trophy, Percent, Bell } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { useProfile } from "@/lib/ProfileContext";
-import { requestCode, verifyCode, fetchCloudProfile, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
+import { requestMagicLink, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 
@@ -14,7 +14,6 @@ function RegisterPage() {
   const lang = useLang();
   const { register, user } = useAuth();
   const { profile } = useProfile();
-  const navigate = useNavigate();
   const { mode: modeParam } = Route.useSearch();
   const knownEmail = getKnownRegisteredEmail();
   const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
@@ -23,14 +22,12 @@ function RegisterPage() {
   const [modeOverride, setMode] = useState(null);
   const mode = modeOverride || (alreadyKnown ? "login" : modeParam);
   const [email, setEmail] = useState(knownReal || profile?.email || "");
-  const [code, setCode] = useState("");
   const [step, setStep] = useState("form"); // form | sent
-  const [showCode, setShowCode] = useState(false);
   const [optIn, setOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const sendCode = async (e) => {
+  const sendLink = async (e) => {
     e.preventDefault();
     const clean = normEmail(email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) { setError(t2(lang, "validEmail")); return; }
@@ -38,7 +35,7 @@ function RegisterPage() {
     try {
       register(clean, optIn);
       savePendingRegistration({ nickname: profile?.nickname || "", email: clean, optIn, mode });
-      await requestCode({ email: clean, mode });
+      await requestMagicLink({ email: clean, mode });
       setStep("sent");
       toast.success(t2(lang, "linkSentToast"));
     } catch (err) {
@@ -49,24 +46,6 @@ function RegisterPage() {
       } else if (err?.code === NO_ACCOUNT) { setMode("register"); setError(err.message); }
       else setError(err?.message || t2(lang, "sendLinkError"));
     }
-    finally { setBusy(false); }
-  };
-
-  const confirm = async (e) => {
-    e.preventDefault();
-    const clean = normEmail(email);
-    setBusy(true); setError("");
-    try {
-      const r = await verifyCode(clean, code);
-      if (!r.ok) { setError(r.error); return; }
-      const cloud = await fetchCloudProfile(r.user.id).catch(() => null);
-      if (!cloud) {
-        toast.success(t2(lang, "youreInToast"));
-      } else {
-        toast.success(t2(lang, "welcomeBackToast"));
-      }
-      navigate({ to: "/tournament" });
-    } catch { setError(t2(lang, "signInError")); }
     finally { setBusy(false); }
   };
 
@@ -91,7 +70,7 @@ function RegisterPage() {
           {t2(lang, "alreadyRegistered", { email: profile?.email || user?.email || knownReal })}
         </p>
       ) : step === "form" ? (
-        <form onSubmit={sendCode} className="mt-6 space-y-4">
+        <form onSubmit={sendLink} className="mt-6 space-y-4">
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" />
             <input type="email" autoComplete="email" autoFocus aria-label={t(lang, "wg_yourEmail")} aria-invalid={Boolean(error) || undefined} placeholder="you@example.com" value={email}
@@ -115,27 +94,13 @@ function RegisterPage() {
           <div className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-center text-sm leading-relaxed text-white/85">
             {t2(lang, "openEmailTap")}<br />
             {t2(lang, "comeBack")}
+            <span className="mt-1 block font-bold text-emerald-200">{t2(lang, "noCode")}</span>
             <span className="mt-1 block text-[12px] text-white/70">{t2(lang, "noEmailCheck")}</span>
           </div>
-          <button type="button" onClick={sendCode} disabled={busy} className="min-h-11 w-full text-center text-sm font-bold text-white/85 hover:text-white">
+          <button type="button" onClick={sendLink} disabled={busy} className="min-h-11 w-full text-center text-sm font-bold text-white/85 hover:text-white">
             {t2(lang, "resendLink")}
           </button>
-          {!showCode ? (
-            <button type="button" onClick={() => setShowCode(true)} className="min-h-11 w-full text-center text-sm font-bold text-white/85 hover:underline">
-              {t2(lang, "gotCode")}
-            </button>
-          ) : (
-            <form onSubmit={confirm} className="space-y-4">
-              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus aria-invalid={Boolean(error) || undefined} aria-label={t2(lang, "gotCode")}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="• • • • • •"
-                className="h-16 w-full rounded-xl border-2 border-emerald-400/50 bg-white/[0.05] text-center text-3xl font-bold tracking-[0.4em] text-white placeholder:text-white/80 focus:outline-none" />
-              {error && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
-              <button disabled={busy || code.length !== 6} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-50">
-                <Play className="h-5 w-5" /> {busy ? t2(lang, "checking") : t2(lang, "verifyPlay")}
-              </button>
-            </form>
-          )}
-          {error && !showCode && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
+          {error && <p role="alert" className="text-center text-sm font-bold text-rose-300">{error}</p>}
         </div>
       )}
       {!alreadyKnown && step === "form" && (
