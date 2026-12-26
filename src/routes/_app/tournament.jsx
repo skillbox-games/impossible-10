@@ -214,6 +214,11 @@ function TournamentPage() {
           ))}
         </div>
 
+        <button onClick={async () => {
+            const text = `🏆 Join the ${def.name} in IMPOSSIBLE 10! 8 players, knockout bracket, winner takes ${def.prizes[0].coins} coins 🪙 ${window.location.origin}${window.location.pathname}#/tournament`;
+            try { await navigator.clipboard.writeText(text); toast.success("Invite copied — send it to real players!"); }
+            catch { toast.error("Copy failed"); }
+          }} className="btn-3d btn-blue mt-3 w-full py-2.5 text-base">📣 INVITE REAL PLAYERS</button>
         {!profile && <p className="mt-4 text-center font-bold text-white/80">Pick a nickname on the home screen first 👋</p>}
         {profile && !joined && (
           <button onClick={join} disabled={busy} className="btn-3d btn-gold mt-4 h-14 w-full text-xl">
