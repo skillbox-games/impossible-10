@@ -36,7 +36,7 @@ export function useCountdown(totalMs, onExpire, running = true, resetKey = 0, bo
     if (s.running) s.deadline = performance.now() + totalMs;
   }
 
-  const lastBoost = useRef(boost);
+  const lastBoost = useRef(0);
   useEffect(() => {
     const delta = boost - lastBoost.current;
     if (!delta) return;

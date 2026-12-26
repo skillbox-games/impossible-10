@@ -71,5 +71,6 @@ export async function copyToClipboard(text) {
 }
 
 export function normalizeNick(raw) {
+  // eslint-disable-next-line no-control-regex -- intentional sanitization
   return (raw || "").replace(/[<>"'`\\\u0000-\u001f\u007f]/g, "").trim().replace(/\s+/g, " ").slice(0, 16);
 }

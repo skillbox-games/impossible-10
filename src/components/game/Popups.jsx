@@ -14,7 +14,7 @@ import { ShareSheet } from "./ShareSheet";
 import { inviteText, inviteUrl } from "@/lib/share";
 
 const seenToday = (k) => { try { return localStorage.getItem(k) === todayKey(); } catch { return true; } };
-const markSeen = (k) => { try { localStorage.setItem(k, todayKey()); } catch {} };
+const markSeen = (k) => { try { localStorage.setItem(k, todayKey()); } catch { /* ignore */ } };
 
 function Shell({ title, onClose, children }) {
   const lang = useLang();

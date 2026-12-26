@@ -62,7 +62,7 @@ export function LegalPage({page}){
 export function CookieConsent(){
   const [choice,setChoice]=useState(()=>{try{return localStorage.getItem("imp10_cookie_consent")}catch{return "x"}});
   if(choice) return null;
-  const pick=v=>{try{localStorage.setItem("imp10_cookie_consent",v)}catch{} setChoice(v);};
+  const pick=v=>{try{localStorage.setItem("imp10_cookie_consent",v)}catch{ /* ignore */ } setChoice(v);};
   return <div className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-white/15 bg-[#17102b]/95 p-4 shadow-2xl backdrop-blur">
     <p className="text-sm font-bold text-white">🍪 Cookies & privacy</p>
     <p className="mt-1 text-xs leading-relaxed text-white/60">We use essential local storage to save progress and sign you in. No ads or tracking cookies are active now. If ads are added later, they will only run with your consent. <a href="#/cookies" className="text-emerald-300 underline">Cookie Policy</a></p>

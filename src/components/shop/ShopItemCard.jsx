@@ -1,5 +1,5 @@
 import { Check, Lock, ShoppingCart } from "lucide-react";
-import { RARITY, isOwned } from "@/lib/economy";
+import { CHEST_PRICE, RARITY, isOwned } from "@/lib/economy";
 import { DISCOUNT_PCT, discountedPrice, isDiscountActive } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
@@ -129,7 +129,7 @@ function Price({ item, profile }) {
 
 export function ChestCard({ profile, onOpen, busy }) {
   const lang = useLang();
-  const price = discountedPrice(250, profile);
+  const price = discountedPrice(CHEST_PRICE, profile);
   const owned = (profile?.coins || 0) >= price;
   return (
     <div className="relative overflow-hidden rounded-2xl border border-fuchsia-400/40 bg-gradient-to-br from-fuchsia-500/15 to-amber-400/10 p-4">
@@ -151,7 +151,7 @@ export function ChestCard({ profile, onOpen, busy }) {
             : "border border-white/10 bg-white/5 text-white/35",
         )}
       >
-        {owned ? t(lang, "shop_openChest").replace("{price}", price) : t(lang, "shop_needCoins").replace("{price}", price)}{price !== 250 && <> <s className="opacity-60">250</s> -{DISCOUNT_PCT}%</>}
+        {owned ? t(lang, "shop_openChest").replace("{price}", price) : t(lang, "shop_needCoins").replace("{price}", price)}{price !== CHEST_PRICE && <> <s className="opacity-60">{CHEST_PRICE}</s> -{DISCOUNT_PCT}%</>}
       </button>
     </div>
   );

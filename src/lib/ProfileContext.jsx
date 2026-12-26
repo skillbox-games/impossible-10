@@ -20,6 +20,7 @@ import { REWARDED_DAILY_CAP, AD_COIN_REWARD, AD_COIN_DAILY_CAP } from "@/lib/rew
 import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
 import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, signOutCloud, loadPendingRegistration, clearPendingRegistration } from "@/lib/account";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
+import { getLang, t } from "@/lib/i18n";
 
 const ProfileContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -121,7 +122,7 @@ export function ProfileProvider({ children }) {
           if (local && local.nickname === cloud.nickname) {
             for (const f of ["coins","gems","best_level","best_score","games_played","trophies"]) merged[f]=Math.max(Number(merged[f]||0),Number(local[f]||0));
           }
-          const discountUntil = [merged.shop_discount_until, local?.shop_discount_until].filter(Boolean).sort().pop() || new Date(Date.now() + DISCOUNT_MS).toISOString();
+          const discountUntil = [merged.shop_discount_until, (local && local.nickname===cloud.nickname) ? local.shop_discount_until : null].filter(Boolean).sort().pop() || new Date(Date.now() + DISCOUNT_MS).toISOString();
           const restored = { ...merged, shop_discount_until: discountUntil, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
           const p = await restoreProfileSnapshot(restored);
           if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); }
@@ -137,7 +138,8 @@ export function ProfileProvider({ children }) {
         // with a pending registration, fall through and try the upsert.
         if (!loadPendingRegistration()) { cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
       }
-      const pending = loadPendingRegistration();
+      let pending = loadPendingRegistration();
+      if (pending && pending.email && user.email && pending.email.toLowerCase() !== user.email.toLowerCase()) { clearPendingRegistration(); pending = null; }
       let cur = ref.current;
       if (!cur && pending?.nickname) {
         cur = await load(pending.nickname);
@@ -157,7 +159,7 @@ export function ProfileProvider({ children }) {
       if (next) {
         try { await upsertCloudProfile(user, next); cloudLoadedFor.current = user.id; }
         catch(e){ console.error("cloud save failed",e); cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
-        if (pending) { sendRegistrationEmail({ nickname: next.nickname, email: user.email || next.email, optIn }).catch(() => {}); toast.success("You're in! Thank-you email sent - tournament + 10% off unlocked."); }
+        if (pending && pending.mode !== "login") { sendRegistrationEmail({ nickname: next.nickname, email: user.email || next.email, optIn }).catch(() => {}); toast.success(t(getLang()||"en","wg_youreIn")); }
       }
       clearPendingRegistration();
     })();
@@ -207,6 +209,7 @@ export function ProfileProvider({ children }) {
   const spend = useCallback(
     async ({ coins = 0, gems = 0 } = {}) => {
       const cur = ref.current;
+      coins = Math.max(0, Math.floor(Number(coins) || 0)); gems = Math.max(0, Math.floor(Number(gems) || 0));
       if (!cur) return false;
       if ((cur.coins || 0) < coins || (cur.gems || 0) < gems) return false;
       await patch({ coins: (cur.coins || 0) - coins, gems: (cur.gems || 0) - gems });
@@ -217,7 +220,7 @@ export function ProfileProvider({ children }) {
 
   const consumeItem = useCallback(
     async (field, qty = 1) => {
-      const cur = ref.current;
+      const cur = ref.current; qty = Math.max(1, Math.floor(Number(qty) || 1));
       if (!cur || (cur[field] || 0) < qty) return false;
       await patch({ [field]: (cur[field] || 0) - qty });
       return true;
@@ -242,6 +245,9 @@ export function ProfileProvider({ children }) {
       if (item.bossOnly) return { ok: false, reason: "boss" };
       if (item.chestOnly) return { ok: false, reason: "chest" };
       if (item.starter) return { ok: false, reason: "owned" };
+      if (item.kind==="skin" && (cur.owned_skins||[]).includes(item.id)) return { ok:false, reason:"owned" };
+      if (item.kind==="frame" && (cur.owned_frames||[]).includes(item.id)) return { ok:false, reason:"owned" };
+      if (item.kind==="effect" && (cur.owned_effects||[]).includes(item.id)) return { ok:false, reason:"owned" };
       const field = item.currency === "gems" ? "gems" : "coins";
       const cost = discountedPrice(item.price || 0, cur);
       if ((cur[field] || 0) < cost) return { ok: false, reason: "funds", field, cost };
@@ -540,7 +546,7 @@ export function ProfileProvider({ children }) {
     // pages - the email record can be erased on request to the contact.)
     try { if (cur.user_id) await deleteCloudProfile(cur.user_id); } catch (e) { console.error("cloud delete failed", e); }
     await signOutCloud();
-    try{ window.localStorage.removeItem("imp10_account"); window.localStorage.removeItem("imp10_marketing_opt_in"); }catch{}
+    try{ window.localStorage.removeItem("imp10_account"); window.localStorage.removeItem("imp10_marketing_opt_in"); }catch{ /* ignore */ }
     ref.current = null;
     setProfile(null);
     return true;

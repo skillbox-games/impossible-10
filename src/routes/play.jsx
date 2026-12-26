@@ -7,6 +7,7 @@ import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, todayKey } from "@/lib/gameLogic";
 import { getLang, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
+import { useProfile } from "@/lib/ProfileContext";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (search) => ({
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/play")({
 
 function PlayPage() {
   const lang = useLang();
+  const { profile } = useProfile();
   const { nick, daily, bot, map } = Route.useSearch();
   const [storedNick, setStoredNick] = useState("");
 
@@ -29,8 +31,9 @@ function PlayPage() {
   }, []);
 
   const name = normalizeNick(nick) || normalizeNick(storedNick) || t3(lang, "anonymous");
-  const isDaily = Boolean(daily);
-  const dateKey = daily || todayKey();
+  const isDaily = Boolean(daily) && daily === todayKey();
+  const dateKey = todayKey();
+  const unlockedMap = Math.min(10, Math.max(1, profile?.unlocked_map || 1));
 
   return (
     <div className="play-screen flex h-[100dvh] flex-col overflow-hidden">
@@ -51,7 +54,7 @@ function PlayPage() {
         daily={isDaily}
         dateKey={dateKey}
         bot={bot}
-        map={Math.min(10, Math.max(1, map || 1))}
+        map={Math.min(unlockedMap, Math.max(1, map || 1))}
       />
       <Starfield />
     </div>

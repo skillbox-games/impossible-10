@@ -33,7 +33,7 @@ export function WelcomeGate() {
   const [error, setError] = useState("");
 
   if (!ready || isLoadingAuth || dismissed || user || profile?.registered || profile?.user_id || profile?.email) return null;
-  const close = () => { try { window.localStorage.setItem(SEEN_KEY, "1"); } catch {} setDismissed(true); };
+  const close = () => { try { window.localStorage.setItem(SEEN_KEY, "1"); } catch { /* ignore */ } setDismissed(true); };
 
   const sendCode = async (e) => {
     e?.preventDefault();

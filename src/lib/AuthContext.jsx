@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { supabase, magicLinkPromise } from "@/lib/supabase";
 import { toast } from "sonner";
 import { signOutCloud, rememberRegisteredEmail } from "@/lib/account";
+import { getLang, t } from "@/lib/i18n";
 
 const AuthContext = createContext(null);
 const MARKETING_KEY = "imp10_marketing_opt_in";
@@ -19,7 +20,7 @@ export function AuthProvider({ children }) {
     let alive = true;
     magicLinkPromise
       .then((viaLink) => {
-        if (viaLink) toast.success("Signed in! Your progress is restored.");
+        if (viaLink) toast.success(t(getLang()||"en","wg_welcomeBackToast"));
         try {
           const err = window.sessionStorage.getItem("imp10_auth_error");
           if (err) { window.sessionStorage.removeItem("imp10_auth_error"); toast.error(err); }

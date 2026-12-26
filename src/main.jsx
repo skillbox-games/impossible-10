@@ -5,8 +5,8 @@ import { RouterProvider, createRouter, createHashHistory } from "@tanstack/react
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 // v12.0 cache recovery: kill any stale SW/caches from older builds
-try { navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.unregister())); } catch {}
-try { window.caches?.keys?.().then((ks) => ks.forEach((k) => caches.delete(k))); } catch {}
+try { navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.unregister())); } catch { /* ignore */ }
+try { window.caches?.keys?.().then((ks) => ks.forEach((k) => caches.delete(k))); } catch { /* ignore */ }
 // Stale-cache chunk recovery: if a dynamically imported module 404s
 // (old cached page after a deploy), reload once with a cache-bust param
 // instead of showing an error screen.

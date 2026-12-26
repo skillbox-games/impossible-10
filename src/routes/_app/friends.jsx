@@ -35,7 +35,7 @@ function FriendsPage() {
   useEffect(() => {
     setSocial(loadSocial());
     const q = new URLSearchParams(window.location.hash.split("?")[1] || "");
-    if (q.get("ch")) setIncoming({ code: q.get("ch"), from: q.get("from") || t2(lang, "aFriend"), stake: Number(q.get("stake")) || 100, target: Number(q.get("target")) || 500 });
+    if (q.get("ch")) setIncoming({ code: q.get("ch"), from: q.get("from") || t2(lang, "aFriend"), stake: Math.min(500, Math.max(50, Math.floor(Number(q.get("stake")) || 100))), target: Number(q.get("target")) || 500 });
     if (q.get("group")) setJoinCode(q.get("group"));
   }, []);
 
@@ -111,7 +111,7 @@ function FriendsPage() {
     const v = await verifyChallenge(ch.code);
     if (v.ok === false) { toast.error(t2(lang, "challengeNotReal")); return; }
     if (v.ok === true) ch = v.ch;
-    else ch = { ...ch, stake: Math.min(ch.stake, 100), target: Math.max(ch.target, 300) };
+    else ch = { ...ch, stake: Math.min(500, Math.max(50, Math.floor(Number(ch.stake)||100))), target: Math.max(300, Math.floor(Number(ch.target)||500)) };
     if (ch.from === profile.nickname) { toast.error(t2(lang, "ownChallenge")); return; }
     const ok = await spend({ coins: ch.stake });
     if (!ok) { toast.error(t2(lang, "needCoinsAccept", { n: ch.stake })); return; }
