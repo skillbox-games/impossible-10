@@ -11,6 +11,8 @@ import { t4 } from "@/lib/i18n4";
 import { prefersReducedMotion, setLargeText } from "@/lib/a11y";
 import { LanguageGate } from "@/components/game/LanguagePicker";
 import { supabase } from "@/lib/supabase";
+import { detectCountryCode } from "@/lib/country";
+import { visitorHash, visitPayloads } from "@/lib/visitor";
 import { APP_VERSION } from "@/lib/version";
 import { SKINS, frameClass, isOwned } from "@/lib/economy";
 
@@ -33,6 +35,11 @@ const NAV = [
   { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#d97706,#b45309)" },
 ];
 
+// Guards the async visit insert against a remount double-counting
+// before sessionStorage is marked (reset on failure so a later
+// mount can retry).
+let visitCountStarted = false;
+
 export function AppShell({ children }) {
   const { profile, equip } = useProfile();
   const lang = useLang();
@@ -45,17 +52,35 @@ export function AppShell({ children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [skinOpen]);
   useEffect(() => { applyDir(getLang() || "en"); }, [lang]);
-  // Private visit counter (owner-only stats in Supabase, never shown in game).
+  // Private visit counter (owner-only stats in Supabase, never shown in
+  // game): once per browser session, store only a two-letter country
+  // code, a SHA-256 hash of the on-device random id (for unique-visitor
+  // counting; the raw id never leaves the browser) + server timestamp —
+  // never an IP, nickname or email. The geo lookup fails silent
+  // (timezone/language guess, else unknown), and if a column is not
+  // migrated yet the insert retries with fewer fields, so the visit
+  // still counts (see visitPayloads).
   useEffect(() => {
-    try {
-      if (window.sessionStorage.getItem("tt10_visit")) return;
-      // Only mark counted on success — supabase-js resolves with {error}
-      // instead of rejecting, so a failed insert must not block retry.
-      supabase.from("page_views").insert({}).then(({ error }) => {
-        if (error) { console.error("visit count failed", error); return; }
-        try { window.sessionStorage.setItem("tt10_visit", "1"); } catch { /* ignore */ }
-      }, (e) => console.error("visit count failed", e));
-    } catch { /* ignore */ }
+    if (visitCountStarted) return;
+    visitCountStarted = true;
+    (async () => {
+      try {
+        if (window.sessionStorage.getItem("tt10_visit")) return;
+        const [country, hash] = await Promise.all([detectCountryCode(), visitorHash()]);
+        // Only mark counted on success — supabase-js resolves with
+        // {error} instead of rejecting, so failure must not block retry.
+        let error = null;
+        for (const payload of visitPayloads(country, hash)) {
+          ({ error } = await supabase.from("page_views").insert(payload));
+          if (!error) break;
+        }
+        if (!error) {
+          try { window.sessionStorage.setItem("tt10_visit", "1"); } catch { /* ignore */ }
+        } else {
+          visitCountStarted = false;
+        }
+      } catch { visitCountStarted = false; /* fail silent */ }
+    })();
   }, []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => { setSkinOpen(false); }, [pathname]);

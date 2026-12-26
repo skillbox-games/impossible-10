@@ -295,6 +295,11 @@ grant execute on function public.claim_referral(text, text) to authenticated;
 -- 6) Visit counter: timestamp is server-set, never client-chosen.
 --    (Anonymous insert stays by design; see SECURITY.md residual.)
 -- ============================================================
+-- NOTE: supabase-country.sql replaces this guard with a version that
+-- also normalizes country_code + visitor_hash. If you re-run this
+-- file afterwards, re-run supabase-country.sql too (the check
+-- constraints still reject invalid values in the meantime, and the
+-- game falls back gracefully).
 create or replace function public.page_views_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin

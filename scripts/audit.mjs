@@ -14,6 +14,13 @@ import { RARITIES, CARDS, PACKS } from "../src/lib/cards.js";
 import { levelPoints, makeRng, normalizeNick, randomGuestNick } from "../src/lib/gameLogic.js";
 import { LEGAL_UI, LEGAL_TRANSLATIONS } from "../src/components/legal/legalTranslations.js";
 import { isoWeekKey, nextMondayReset } from "../src/lib/week.js";
+import {
+  GEO_URL, normalizeCountryCode, countryFromTimezone,
+  countryFromLanguage, detectCountryCode,
+} from "../src/lib/country.js";
+import {
+  normalizeVisitorHash, sha256Hex, visitorHash, visitPayloads,
+} from "../src/lib/visitor.js";
 
 let failures = 0;
 const check = (name, ok, detail = "") => {
@@ -745,6 +752,135 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && topBar.includes("start-0") && topBar.includes("calc(100vw-20px)")
     && topBar.includes('to="/shop"'),
     "avatar button, owned skins equip, locked go to shop, width capped");
+}
+
+// 25. Private country aggregate: only a 2-letter code is ever stored,
+// the geo lookup asks ipwho.is for just that field, failures fall back
+// to timezone/language or unknown (never throw), the SQL keeps stats
+// owner-only with a countries breakdown, and the privacy page tells
+// the truth about it in all 10 languages.
+{
+  const readRoot = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  check("country: normalize accepts only alpha-2",
+    normalizeCountryCode("il") === "IL" && normalizeCountryCode(" US ") === "US"
+    && normalizeCountryCode("ISR") === null && normalizeCountryCode("1L") === null
+    && normalizeCountryCode("") === null && normalizeCountryCode(null) === null
+    && normalizeCountryCode(12) === null,
+    "il->IL, ISR/1L/empty/null rejected");
+  check("country: timezone/language fallback hints",
+    countryFromTimezone("Asia/Jerusalem") === "IL"
+    && countryFromTimezone("America/New_York") === "US"
+    && countryFromTimezone("Mars/Olympus") === null
+    && countryFromLanguage("he-IL") === "IL"
+    && countryFromLanguage("en") === null
+    && countryFromLanguage("es-419") === null,
+    "tz first, language region second, bare language unknown");
+  let askedUrl = "";
+  const okFetch = async (url) => {
+    askedUrl = url;
+    return { ok: true, json: async () => ({ success: true, country_code: "fr", ip: "203.0.113.9" }) };
+  };
+  const fromApi = await detectCountryCode({ fetchImpl: okFetch, timeZone: "Asia/Jerusalem", language: "he-IL" });
+  check("country: geo API returns only the code, minimal fields",
+    fromApi === "FR" && askedUrl === GEO_URL
+    && GEO_URL.includes("fields=success,country_code"),
+    `asked ${askedUrl}, kept ${fromApi} (IP echo dropped)`);
+  const boom = async () => { throw new Error("offline"); };
+  const fromTz = await detectCountryCode({ fetchImpl: boom, timeZone: "Europe/Berlin", language: "en" });
+  const fromLang = await detectCountryCode({ fetchImpl: boom, timeZone: "Mars/Olympus", language: "pt-BR" });
+  const unknown = await detectCountryCode({ fetchImpl: boom, timeZone: "Mars/Olympus", language: "en" });
+  const apiFail = await detectCountryCode({
+    fetchImpl: async () => ({ ok: true, json: async () => ({ success: false, country_code: "IL" }) }),
+    timeZone: "Europe/Paris", language: "en",
+  });
+  check("country: lookup failure falls back silent, never throws",
+    fromTz === "DE" && fromLang === "BR" && unknown === null && apiFail === "FR",
+    `tz=${fromTz} lang=${fromLang} unknown=${unknown} apiFail=${apiFail}`);
+  const shell = readRoot("src/components/layout/AppShell.jsx");
+  check("country: visit insert stores code + visitor hash, plain fallback",
+    shell.includes("detectCountryCode()")
+    && shell.includes("visitorHash()")
+    && shell.includes("visitPayloads(country, hash)")
+    && shell.includes("insert(payload)")
+    && !shell.includes("imp10_device_id")
+    && !/insert\(\{[^}]*\bip\b/.test(shell)
+    && html.includes("connect-src") && html.includes("https://ipwho.is"),
+    "country_code+visitor_hash, retry plainer pre-migration, no raw id/IP, CSP allows geo");
+  const sql = readRoot("supabase-country.sql");
+  check("country: SQL columns, constraints, guard, owner breakdown",
+    sql.includes("add column if not exists country_code")
+    && sql.includes("add column if not exists visitor_hash")
+    && sql.includes("page_views_country_code_check")
+    && sql.includes("page_views_visitor_hash_check")
+    && sql.includes("^[A-Z]{2}$")
+    && sql.includes("^[0-9a-f]{64}$")
+    && sql.includes("new.visitor_hash")
+    && sql.includes("get_country_stats")
+    && sql.includes("countries jsonb")
+    && (sql.match(/revoke all on function public\.get_/g) || []).length === 2
+    && !/create policy[^;]*for select/i.test(sql),
+    "alpha-2 + sha256 checks, normalized guard, stats revoked from players");
+  // All three stats SQL files must agree on the function shape, so
+  // re-running an older file can never downgrade owner stats.
+  const statsShapes = ["supabase-country.sql", "supabase-stats.sql", "supabase-grants-fix.sql"]
+    .map((f) => readRoot(f));
+  check("stats: registered/total/unique/countries in all SQL files",
+    statsShapes.every((f) =>
+      f.includes("returns table (registered bigint, total_visits bigint,")
+      && f.includes("unique_visitors bigint, countries jsonb)")
+      && f.includes("count(distinct visitor_hash)")
+      && f.includes("'unique_visitors', c.unique_visitors")
+      && f.includes("drop function if exists public.get_game_stats();")
+      && f.includes("drop function if exists public.get_country_stats();")
+      && !f.includes("registered_players")),
+    "get_game_stats + get_country_stats identical shape everywhere");
+  const legal = readRoot("src/components/legal/LegalPages.jsx");
+  const privacyLangs = langs.slice(2).filter((l) =>
+    JSON.stringify(LEGAL_TRANSLATIONS[l].privacy).includes("ipwho.is"));
+  const hashLangs = langs.slice(2).filter((l) =>
+    JSON.stringify(LEGAL_TRANSLATIONS[l].privacy).includes("SHA-256"));
+  check("country: privacy truthful in all 10 languages",
+    (legal.match(/ipwho\.is/g) || []).length >= 3
+    && privacyLangs.length === 8
+    && hashLangs.length === 8
+    && (legal.match(/SHA-256/g) || []).length >= 2
+    && legal.includes("never your IP address")
+    && legal.includes("raw id never leaves your browser")
+    && !legal.includes("simple anonymous visit counter"),
+    `en+he in LegalPages, summaries ${privacyLangs.join(",")}, SHA-256 in ${hashLangs.length}/8 summaries`);
+  // Unique visitors: stable per device, domain-separated from the
+  // referral hash, null (never a shared fake id) without storage or
+  // WebCrypto, and payloads degrade richest-first pre-migration.
+  const fakeStorage = () => {
+    const m = new Map();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), _map: m };
+  };
+  const storeA = fakeStorage();
+  const hashA1 = await visitorHash({ storage: storeA });
+  const hashA2 = await visitorHash({ storage: storeA });
+  const rawId = [...storeA._map.values()][0];
+  const referralHash = await sha256Hex(`trap-town-10:${rawId}`);
+  const hashB = await visitorHash({ storage: fakeStorage() });
+  check("visitor: hashed device id stable, separated, no raw id",
+    normalizeVisitorHash(hashA1) === hashA1
+    && hashA1 === hashA2 && hashA1 !== hashB
+    && hashA1 !== referralHash
+    && !hashA1.includes(rawId)
+    && normalizeVisitorHash("xyz") === null
+    && normalizeVisitorHash(hashA1.toUpperCase()) === hashA1,
+    "same device same hash, referral hash unlinkable, sha256 hex only");
+  check("visitor: no storage / no WebCrypto -> null, never shared id",
+    (await visitorHash({ storage: null })) === null
+    && (await visitorHash({ storage: fakeStorage(), cryptoImpl: {} })) === null,
+    "unknown-unique instead of collapsing all such browsers into one");
+  const full = visitPayloads("IL", hashA1);
+  check("visitor: payloads degrade richest-first",
+    JSON.stringify(full) === JSON.stringify([
+      { country_code: "IL", visitor_hash: hashA1 },
+      { country_code: "IL" }, { visitor_hash: hashA1 }, {}])
+    && JSON.stringify(visitPayloads(null, null)) === "[{}]"
+    && JSON.stringify(visitPayloads("ISR", "nope")) === "[{}]",
+    "full -> country -> visitor -> plain; malformed fields dropped");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

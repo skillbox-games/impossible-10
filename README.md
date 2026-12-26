@@ -45,7 +45,13 @@ then `supabase-security-v21.sql` (owner-run; closes challenge/group
 enumeration and tournament score forgery), then
 `supabase-nickname-change-v23.sql` (owner-run; enables Settings
 nickname change for registered players — first change free, then
-5 gems, enforced by the profiles guard trigger). Do not re-run
+5 gems, enforced by the profiles guard trigger), then
+`supabase-country.sql` (owner-run; adds the 2-letter `country_code`
+and a SHA-256 `visitor_hash` of the random on-device id to the
+private visit counter — owner stats then return `registered`,
+`total_visits`, `unique_visitors` and a countries breakdown; no IP
+or raw device id stored; the game counts plain visits until it
+runs). Do not re-run
 `supabase-grants-fix.sql` / `supabase-security-v15.sql` after v16/v21.
 Security notes: `SECURITY.md`.
 

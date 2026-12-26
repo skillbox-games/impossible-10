@@ -5,6 +5,7 @@
 import { supabase } from "@/lib/supabase";
 import { getLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
+import { readOrCreateDeviceId, sha256Hex } from "@/lib/visitor";
 const at = (key) => t4(getLang() || "en", key);
 
 export const normEmail = (e) => (e || "").trim().toLowerCase();
@@ -276,28 +277,19 @@ export function isNicknameConflict(error) {
   return msg.includes("23505") && (msg.includes("nickname") || msg.includes("profiles_nickname"));
 }
 
-const DEVICE_ID_KEY = "imp10_device_id";
 /** Stable per-device id, sent to the server only as a SHA-256 hash.
  *  One referral reward per device, ever — deleting the profile or
- *  registering a new account on the same device does not reset it. */
+ *  registering a new account on the same device does not reset it.
+ *  The "trap-town-10:" prefix is the referral domain; the visit
+ *  counter hashes the same on-device id under a different prefix
+ *  (src/lib/visitor.js) so the two hashes cannot be linked. */
 export async function deviceIdHash() {
-  let id = "";
-  try {
-    id = window.localStorage.getItem(DEVICE_ID_KEY) || "";
-    if (!id) {
-      id = window.crypto?.randomUUID ? window.crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-      window.localStorage.setItem(DEVICE_ID_KEY, id);
-    }
-  } catch { id = "no-storage-device"; }
-  try {
-    const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(`trap-town-10:${id}`));
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
-    let h = 2166136261;
-    for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return (h >>> 0).toString(16).padStart(8, "0").repeat(4);
-  }
+  const id = readOrCreateDeviceId() || "no-storage-device";
+  const hash = await sha256Hex(`trap-town-10:${id}`);
+  if (hash) return hash;
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16).padStart(8, "0").repeat(4);
 }
 
 /** Server-side referral claim (registered invitee only). Returns a status
