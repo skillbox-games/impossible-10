@@ -8,11 +8,11 @@ import { t3 } from "@/lib/i18n3";
 // Catch the Star — tap ⭐, never tap 💣. Kid-friendly reflex, no math.
 export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true }) {
   const lang = useLang();
-  const NEED = Math.min(24, 10 + (map - 1) * 2); // stars to catch
-  const TOTAL = Math.max(8000, 13000 - (map - 1) * 600);
-  const SPAWN = Math.max(300, 620 - (map - 1) * 38); // ms between spawns
-  const LIFE = Math.max(480, 950 - (map - 1) * 55); // how long a tile stays
-  const BOMB_CHANCE = Math.min(0.55, 0.3 + (map - 1) * 0.03);
+  const NEED = Math.min(28, 14 + (map - 1) * 2); // stars to catch
+  const TOTAL = Math.max(7000, 11000 - (map - 1) * 500);
+  const SPAWN = Math.max(260, 520 - (map - 1) * 34); // ms between spawns
+  const LIFE = Math.max(400, 800 - (map - 1) * 50); // how long a tile stays
+  const BOMB_CHANCE = Math.min(0.6, 0.38 + (map - 1) * 0.03);
   const COLS = map >= 6 ? 4 : 3;
   const CELLS = COLS * COLS;
 

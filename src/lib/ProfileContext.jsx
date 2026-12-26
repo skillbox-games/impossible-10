@@ -121,7 +121,8 @@ export function ProfileProvider({ children }) {
           if (local && local.nickname === cloud.nickname) {
             for (const f of ["coins","gems","best_level","best_score","games_played","trophies"]) merged[f]=Math.max(Number(merged[f]||0),Number(local[f]||0));
           }
-          const restored = { ...merged, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
+          const discountUntil = [merged.shop_discount_until, local?.shop_discount_until].filter(Boolean).sort().pop() || new Date(Date.now() + DISCOUNT_MS).toISOString();
+          const restored = { ...merged, shop_discount_until: discountUntil, nickname: cloud.nickname, email: user.email || cloud.email, user_id: user.id, registered: true, marketing_opt_in: Boolean(cloud.marketing_opt_in) };
           const p = await restoreProfileSnapshot(restored);
           if (p) { window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p); }
           clearPendingRegistration();

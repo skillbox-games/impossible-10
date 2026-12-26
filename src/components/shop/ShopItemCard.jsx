@@ -1,6 +1,6 @@
 import { Check, Lock, ShoppingCart } from "lucide-react";
 import { RARITY, isOwned } from "@/lib/economy";
-import { discountedPrice } from "@/lib/discount";
+import { DISCOUNT_PCT, discountedPrice, isDiscountActive } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 
@@ -26,6 +26,9 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
         equipped && "ring-2 ring-emerald-400/60",
       )}
     >
+      {isDiscountActive(profile) && item.price > 0 && (
+        <span className="absolute end-2 top-2 z-10 rounded-full bg-emerald-400 px-2 py-0.5 text-xs font-black text-[#04121a]">-{DISCOUNT_PCT}%</span>
+      )}
       <div className="flex items-start gap-3">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-black/30 text-xl">
           {item.icon || KIND_ICON[item.kind] || "✨"}
@@ -148,7 +151,7 @@ export function ChestCard({ profile, onOpen, busy }) {
             : "border border-white/10 bg-white/5 text-white/35",
         )}
       >
-        {owned ? t(lang, "shop_openChest").replace("{price}", price) : t(lang, "shop_needCoins").replace("{price}", price)}
+        {owned ? t(lang, "shop_openChest").replace("{price}", price) : t(lang, "shop_needCoins").replace("{price}", price)}{price !== 250 && <> <s className="opacity-60">250</s> -{DISCOUNT_PCT}%</>}
       </button>
     </div>
   );

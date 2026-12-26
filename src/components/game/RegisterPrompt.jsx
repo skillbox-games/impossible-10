@@ -1,10 +1,27 @@
 import { Link } from "@tanstack/react-router";
 import { Sparkles, UserPlus } from "lucide-react";
 import { t, useLang } from "@/lib/i18n";
+import { useAuth } from "@/lib/AuthContext";
+import { useProfile } from "@/lib/ProfileContext";
+
+function hasStoredSession() {
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i) || "";
+      if (/^sb-.*-auth-token$/.test(k) && window.localStorage.getItem(k)) return true;
+    }
+  } catch { /* ignore */ }
+  return false;
+}
 
 /** Free-account CTA: guests keep playing, registration unlocks saving + tournaments. */
 export function RegisterPrompt({ context, className = "" }) {
   const lang = useLang();
+  const { user, isLoadingAuth } = useAuth();
+  const { profile } = useProfile();
+  // v14: never show to registered players — live session, profile flags,
+  // stored Supabase session, or while auth is still resolving.
+  if (isLoadingAuth || user || profile?.user_id || profile?.registered || profile?.email || hasStoredSession()) return null;
   return (
     <div
       className={`rounded-2xl border border-cyan-400/30 bg-cyan-400/[0.07] p-4 text-left ${className}`}

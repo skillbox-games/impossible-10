@@ -8,8 +8,8 @@ import { t3 } from "@/lib/i18n3";
 // Every guess tells you HIGHER or LOWER, so halving the range always wins.
 export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
   const lang = useLang();
-  const MAX = 50 + map * 25; // map1: 1-75 … map10: 1-300
-  const GUESSES = Math.ceil(Math.log2(MAX)) + (map >= 7 ? 0 : 1); // always winnable with middle guesses
+  const MAX = 75 + map * 35; // map1: 1-75 … map10: 1-300
+  const GUESSES = Math.ceil(Math.log2(MAX)); // always winnable with middle guesses
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [secret] = useState(() => 1 + Math.floor(rng() * MAX));
@@ -25,7 +25,7 @@ export default function Level8HigherLower({ rng, onDone, boost, map = 1 }) {
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const TOTAL = Math.max(20000, 45000 - (map - 1) * 2500);
+  const TOTAL = Math.max(15000, 30000 - (map - 1) * 1800);
   const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l8Fail").replace("{n}", secret)), true, 0, boost);
   const left = GUESSES - history.length;
   const guess = () => {

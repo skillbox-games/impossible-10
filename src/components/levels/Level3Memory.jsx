@@ -8,9 +8,9 @@ import { t3 } from "@/lib/i18n3";
 
 export default function Level3Memory({ rng, onDone, boost, hint, map = 1 }) {
   const lang = useLang();
-  const LENGTH = Math.min(12, 7 + Math.floor(map / 2));
-  const TOTAL = Math.max(4500, 10000 - (map - 1) * 650);
-  const SHOW = Math.max(800, 2000 - (map - 1) * 140);
+  const LENGTH = Math.min(13, 8 + Math.floor(map / 2));
+  const TOTAL = Math.max(4000, 8000 - (map - 1) * 550);
+  const SHOW = Math.max(700, 1500 - (map - 1) * 120);
   const code = useMemo(
     () => Array.from({ length: LENGTH }, () => Math.floor(rng() * 10)).join(""),
     [],

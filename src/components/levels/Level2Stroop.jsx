@@ -21,8 +21,8 @@ function nextQuestion(rng) {
 
 export default function Level2Stroop({ rng, onDone, boost, map = 1 }) {
   const lang = useLang();
-  const TOTAL = Math.max(5500, 12000 - (map - 1) * 750);
-  const NEEDED = Math.min(9, 5 + Math.floor((map - 1) / 2));
+  const TOTAL = Math.max(4500, 9000 - (map - 1) * 600);
+  const NEEDED = Math.min(11, 7 + Math.floor((map - 1) / 2));
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [streak, setStreak] = useState(0);

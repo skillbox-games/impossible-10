@@ -10,50 +10,27 @@ import { t3 } from "@/lib/i18n3";
 export default function Level1Timing({ onDone, map = 1 }) {
   const lang = useLang();
   const TARGET = 5000 + (map - 1) * 600;
-  const TOLERANCE = Math.max(60, 250 - (map - 1) * 22);
+  const TOLERANCE = Math.max(50, 150 - (map - 1) * 12);
   const [phase, setPhase] = useState("idle");
   const [result, setResult] = useState(null); // {el, diff, pass}
   const startRef = useRef(0);
-  const rafRef = useRef(0);
   const doneRef = useRef(false);
-  const numRef = useRef(null);
-  const barRef = useRef(null);
+  const timeoutRef = useRef(0);
+  useEffect(() => () => window.clearTimeout(timeoutRef.current), []);
 
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
-
-  const visibleMs = Math.max(700, 2000 - (map - 1) * 160);
-
-  const paint = (el) => {
-    if (numRef.current) {
-      numRef.current.textContent =
-        el < visibleMs ? (el / 1000).toFixed(2) : "· · ·";
-      numRef.current.style.color = el < visibleMs ? "#6ee7b7" : "rgba(255,255,255,.18)";
-    }
-    if (barRef.current) {
-      const pct = Math.max(0, Math.min(1, 1 - el / TARGET));
-      barRef.current.style.transform = `scaleX(${pct})`;
-      barRef.current.style.background =
-        TARGET - el <= 1000 ? "#f43f5e" : pct < 0.5 ? "#fbbf24" : "#34d399";
-    }
-  };
-
+  // v14: NO visible timer at all — player must feel the seconds.
   const begin = () => {
     setPhase("running");
     startRef.current = performance.now();
-    const tick = () => {
-      const el = performance.now() - startRef.current;
-      paint(el);
-      if (el < TARGET + 2000 && !doneRef.current)
-        rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
+    timeoutRef.current = window.setTimeout(() => { if (!doneRef.current) tapRef.current?.(true); }, TARGET + 1500);
   };
+  const tapRef = useRef(null);
 
-  const tap = () => {
-    if (phase === "idle") return begin();
+  const tap = (auto = false) => {
+    if (phase === "idle" && !auto) return begin();
     if (phase !== "running" || doneRef.current) return;
     doneRef.current = true;
-    cancelAnimationFrame(rafRef.current);
+    window.clearTimeout(timeoutRef.current);
     const el = performance.now() - startRef.current;
     const diff = el - TARGET;
     const pass = Math.abs(diff) <= TOLERANCE;
@@ -69,6 +46,7 @@ export default function Level1Timing({ onDone, map = 1 }) {
     // Hold the ✓/✗ feedback long enough to read it before moving on.
     window.setTimeout(() => onDone(pass, el, pass ? "" : why), 1900);
   };
+  tapRef.current = tap;
 
   return (
     <LevelFrame
@@ -79,17 +57,6 @@ export default function Level1Timing({ onDone, map = 1 }) {
           : t3(lang, "l1SubRun").replace("{x}", (TOLERANCE / 1000).toFixed(2)).replace("{n}", map)
       }
     >
-      {/* countdown bar toward the target moment */}
-      <div dir="ltr" className="mb-3 w-full shrink-0" aria-hidden="true">
-        <div className="relative h-3.5 w-full overflow-hidden rounded-full border-2 border-white/40 bg-black/40">
-          <div
-            ref={barRef}
-            className="absolute inset-0 origin-left rounded-full will-change-transform"
-            style={{ transform: "scaleX(1)", background: "#34d399" }}
-          />
-        </div>
-      </div>
-
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
         {/* fixed-height stage: number / result never shift the button */}
         <div className="flex h-[clamp(5.5rem,24dvh,10rem)] shrink-0 items-center justify-center">
@@ -99,13 +66,7 @@ export default function Level1Timing({ onDone, map = 1 }) {
             </p>
           )}
           {phase === "running" && (
-            <p
-              ref={numRef}
-              className="font-mono text-[clamp(2.6rem,9dvh,3.6rem)] leading-none tabular-nums neon-text"
-              style={{ color: "#6ee7b7" }}
-            >
-              0.00
-            </p>
+            <p className="animate-pulse font-mono text-[clamp(2.6rem,9dvh,3.6rem)] leading-none text-white/30" aria-hidden="true">? ? ?</p>
           )}
           {phase === "result" && result && (
             <div className="animate-result-pop flex flex-col items-center text-center" role="status">
@@ -137,7 +98,7 @@ export default function Level1Timing({ onDone, map = 1 }) {
         </div>
 
         <button
-          onClick={tap}
+          onClick={() => tap()}
           disabled={phase === "result"}
           className={cn(
             "font-heading mt-2 flex h-[clamp(6.5rem,30dvh,12rem)] w-[clamp(6.5rem,30dvh,12rem)] shrink-0 items-center justify-center rounded-full border-2 text-xl transition-transform active:scale-95",

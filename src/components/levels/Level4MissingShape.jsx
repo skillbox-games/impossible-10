@@ -10,8 +10,8 @@ import { t3 } from "@/lib/i18n3";
 
 export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }) {
   const lang = useLang();
-  const TOTAL = Math.max(2800, 6000 - (map - 1) * 380);
-  const SHOW = Math.max(550, 1600 - (map - 1) * 120);
+  const TOTAL = Math.max(2200, 4500 - (map - 1) * 320);
+  const SHOW = Math.max(450, 1200 - (map - 1) * 100);
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [phase, setPhase] = useState("show");

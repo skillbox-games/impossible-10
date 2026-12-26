@@ -7,10 +7,10 @@ import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 
 const ROUNDS = [
-  { size: 4, ms: 3000 },
-  { size: 5, ms: 3200 },
-  { size: 6, ms: 3400 },
-  { size: 7, ms: 3600 },
+  { size: 5, ms: 2200 },
+  { size: 6, ms: 2400 },
+  { size: 7, ms: 2600 },
+  { size: 8, ms: 2800 },
 ];
 
 export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
