@@ -63,8 +63,8 @@ function makePlan(rng, map) {
   const m = Math.max(0, map - 1);
   const timing = Array.from({ length: TIMING_HITS }, (_, i) => ({
     center: 20 + rng() * 60,
-    width: clampMin([15, 12, 9.5][i] - m * 0.35, 6.5),
-    sweepMs: clampMin([1500, 1220, 980][i] - m * 35, 720),
+    width: clampMin([15, 12, 9.5][i] - m * 0.45, map >= 10 ? 5 : 6),
+    sweepMs: clampMin([1500, 1220, 980][i] - m * 45, map >= 10 ? 600 : 680),
     offset: rng(),
   }));
   const memLen = map >= 7 ? 7 : 6;
@@ -82,7 +82,7 @@ function makePlan(rng, map) {
     }
     reaction.push({
       type: "green",
-      ms: clampMin([680, 620, 560, 500, 450][g] - m * 18, 360),
+      ms: clampMin([680, 620, 560, 500, 450][g] - m * 22, map >= 10 ? 310 : 340),
     });
     if (g < REACTION_GREENS - 1) reaction.push({ type: "wait", ms: 380 + rng() * 420 });
   }

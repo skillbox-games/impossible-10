@@ -25,6 +25,9 @@ import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
 import Level8SecretNumber from "@/components/levels/Level8SecretNumber";
 import Level9Backwards from "@/components/levels/Level9Backwards";
 import Level10Boss from "@/components/levels/Level10Boss";
+import { LevelTapOrder, LevelPatternEcho, LevelArrowRush } from "@/components/levels/NewLevels";
+import { twistFor, slotGame, twistClockSeconds, hasTwistClock, mirrorApplies } from "@/lib/mapTwists";
+import { t5 } from "@/lib/i18n5";
 import { BEST_KEY, FAIL_ROASTS, LEVEL_META } from "@/lib/gameData";
 import { levelPoints, makeRng, normalizeNick } from "@/lib/gameLogic";
 import { LEVEL_COINS, MAX_COIN_MULT, MAX_SKIPS, SKIP_PRICE, effectColors } from "@/lib/economy";
@@ -635,7 +638,46 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const LevelComponent = LEVEL_COMPONENTS[level - 1];
+  // v45: advanced maps swap specific slots for new mini-games.
+  const slot = slotGame(map, level);
+  const LevelComponent = slot === "tapOrder" ? LevelTapOrder
+    : slot === "patternEcho" ? LevelPatternEcho
+    : slot === "arrowRush" ? LevelArrowRush
+    : LEVEL_COMPONENTS[level - 1];
+  const twist = twistFor(map);
+  const clockSec = phase === "play" ? twistClockSeconds(map, level) : 0;
+  const clockFillRef = useRef(null);
+  const handleDoneRef = useRef(null);
+  handleDoneRef.current = handleDone;
+  // Poison (Map 2) / heat (Map 6, 10) clock: a real second deadline on
+  // top of each trap's own timer. Runs on real time, no pause anywhere.
+  useEffect(() => {
+    if (phase !== "play" || !hasTwistClock(map)) return undefined;
+    const totalMs = twistClockSeconds(map, level) * 1000;
+    const started = performance.now();
+    let raf = 0;
+    const paint = () => {
+      const left = Math.max(0, totalMs - (performance.now() - started));
+      if (clockFillRef.current) {
+        clockFillRef.current.style.transform = `scaleX(${left / totalMs})`;
+      }
+      if (left > 0) raf = requestAnimationFrame(paint);
+    };
+    raf = requestAnimationFrame(paint);
+    const id = window.setTimeout(() => {
+      handleDoneRef.current?.(false, totalMs, t5(lang, map === 2 ? "twistClockFail" : "twistHeatFail"));
+    }, totalMs);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(id); };
+  }, [phase, level, attempt, runId, map, lang]);
+  // Abyss/Doom spotlight follows finger/mouse over the trap.
+  const spotRef = useRef(null);
+  const moveSpot = (e) => {
+    const el = spotRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--spot-x", `${((e.clientX - r.left) / r.width) * 100}%`);
+    el.style.setProperty("--spot-y", `${((e.clientY - r.top) / r.height) * 100}%`);
+  };
   const roast = t3(lang, `roast${roastIdx}`).replace("{n}", level);
 
   return (
@@ -695,8 +737,24 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
         </div>
 
         {phase === "play" && (
-          <div key={`${level}-${attempt}-${runId}`} className="animate-level-in flex min-h-0 flex-1 flex-col">
-            <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} firstRun={firstRun} />
+          <div key={`${level}-${attempt}-${runId}`}
+            ref={spotRef}
+            onPointerMove={moveSpot}
+            onPointerDown={moveSpot}
+            className={`twist-wrap twist-${twist.id} animate-level-in flex min-h-0 flex-1 flex-col`}>
+            {clockSec > 0 && (
+              <div className={`twist-clock ${map === 2 ? "twist-clock-toxic" : "twist-clock-heat"}`} aria-hidden="true">
+                <div ref={clockFillRef} className="twist-clock-fill" />
+              </div>
+            )}
+            <div className="twist-stage flex min-h-0 flex-1 flex-col"
+              style={mirrorApplies(map, level) ? { transform: "scaleX(-1)" } : undefined}>
+              <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} firstRun={firstRun} />
+            </div>
+            {twist.id === "cryo" && <div className="twist-overlay twist-frost" aria-hidden="true" />}
+            {twist.id === "toxic" && <div className="twist-overlay twist-poison" aria-hidden="true" />}
+            {(twist.id === "molten" || twist.id === "doom") && <div className="twist-overlay twist-ember" aria-hidden="true" />}
+            {(twist.id === "abyss" || twist.id === "doom") && <div className="twist-overlay twist-dark" aria-hidden="true" />}
           </div>
         )}
       </div>
@@ -713,7 +771,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
 
       {phase === "intro" && (
         <>
-          <LevelIntro level={level} breather={breather} lives={lives} onSkip={goPlay} firstRun={firstRun} celebrateFirstWin={celebrateFirstWin} durationSec={introSec} />
+          <LevelIntro level={level} map={map} breather={breather} lives={lives} onSkip={goPlay} firstRun={firstRun} celebrateFirstWin={celebrateFirstWin} durationSec={introSec} />
           {botTarget && (
             <div className="fixed bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
               {t3(lang, "beatBot").replace("{n}", botTarget.level).replace("{name}", () => botTarget.nickname).replace("{score}", botTarget.score.toLocaleString("en-US"))}

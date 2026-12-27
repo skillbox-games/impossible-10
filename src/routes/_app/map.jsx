@@ -7,6 +7,7 @@ import { useProfile } from "@/lib/ProfileContext";
 import { MAPS } from "@/lib/maps";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
+import { t5 } from "@/lib/i18n5";
 
 export const Route = createFileRoute("/_app/map")({
   head: () => ({ meta: [{ title: "Maps — TRAP TOWN 10" }] }),
@@ -48,6 +49,7 @@ function MapPage() {
               <span className="text-3xl">{locked ? "🔒" : m.icon}</span>
               <span className="mt-1 block text-sm font-bold uppercase tracking-wide text-white">{t(lang, "map_mapN").replace("{n}", m.n)}</span>
               <span className="block truncate text-base font-bold" style={{ color: m.accent }}>{tr("mapName" + m.n, m.name)}</span>
+              <span className="mt-1 block text-xs font-bold text-amber-200">{t5(lang, `twistName${m.n}`)}</span>
               <span className="mt-1 block text-xs text-white/75">{locked ? t(lang, "map_beatPrev").replace("{n}", m.n - 1) : prog >= 10 ? t(lang, "map_beaten") : t(lang, "map_bestLevel").replace("{n}", prog)}</span>
               <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/15">
                 <span className="block h-full rounded-full" style={{ width: `${Math.min(100, prog * 10)}%`, background: m.accent }} />
@@ -60,6 +62,9 @@ function MapPage() {
       <section className={cn("mt-5 rounded-3xl border border-white/12 bg-gradient-to-b p-4 sm:p-6", meta.grad)}>
         <h2 className="font-heading text-center text-2xl text-white sm:text-3xl">{meta.icon} {t(lang, "map_mapN").replace("{n}", meta.n).toUpperCase()}: {tr("mapName" + meta.n, meta.name)}</h2>
         <p className="mt-1 text-center text-base text-white/80">{tr("mapTag" + meta.n, meta.tag)}</p>
+        <p className="mx-auto mt-2 max-w-md rounded-2xl border-2 border-amber-200/70 bg-black/40 px-4 py-2 text-center text-sm font-black leading-snug text-amber-100">
+          {t5(lang, `twistName${meta.n}`)} — {t5(lang, `twistDesc${meta.n}`)}
+        </p>
         <div className="mt-3"><LevelPath best={best} selected={selected} onSelect={setSelected} /></div>
         <NeonButton className="mt-3 w-full" size="lg"
           onClick={() => navigate({ to: "/play", search: { nick: profile?.nickname || "", map: selectedMap } })}>

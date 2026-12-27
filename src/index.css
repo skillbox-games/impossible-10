@@ -596,3 +596,50 @@ html[data-text="large"]{font-size:19.5px}
 
 :root{color-scheme:dark}
 input:-webkit-autofill{-webkit-text-fill-color:#fff!important;box-shadow:inset 0 0 0 1000px #1b1233!important;caret-color:#fff}
+
+/* ===== v45 per-map twists (owner: every map different) ===== */
+/* Wrapper around the live trap; overlays never block taps. */
+.twist-wrap{position:relative}
+.twist-overlay{position:absolute;inset:0;pointer-events:none;z-index:20;border-radius:1rem}
+/* Cryo: frost creeping from the edges + the trap slides on ice */
+.twist-cryo .twist-stage{animation:twist-ice 3.6s ease-in-out infinite}
+@keyframes twist-ice{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+.twist-frost{background:
+  radial-gradient(ellipse at 0% 0%,rgba(186,230,253,.55),transparent 42%),
+  radial-gradient(ellipse at 100% 0%,rgba(186,230,253,.5),transparent 42%),
+  radial-gradient(ellipse at 0% 100%,rgba(125,211,252,.45),transparent 45%),
+  radial-gradient(ellipse at 100% 100%,rgba(125,211,252,.5),transparent 45%)}
+/* Desert mirage: heat shimmer pulses */
+.twist-mirage .twist-stage{animation:twist-mirage 2.8s ease-in-out infinite}
+@keyframes twist-mirage{0%,72%,100%{filter:none;transform:none}80%{filter:blur(1.6px) hue-rotate(18deg);transform:translateY(2px) skewX(-1.2deg)}90%{filter:blur(.8px) hue-rotate(-12deg);transform:translateY(-1px)}}
+/* Void gravity: slow drift + tilt */
+.twist-gravity .twist-stage,.twist-doom .twist-stage{animation:twist-drift 5.2s ease-in-out infinite}
+@keyframes twist-drift{0%,100%{transform:rotate(-1.6deg) translateY(3px)}50%{transform:rotate(1.6deg) translateY(-4px)}}
+/* Glitch: jumps + invert flashes */
+.twist-glitch .twist-stage{animation:twist-glitch 2.4s steps(1,end) infinite}
+@keyframes twist-glitch{0%,86%,100%{transform:none;filter:none}88%{transform:translateX(-6px);filter:invert(.85) hue-rotate(90deg)}91%{transform:translateX(5px) skewX(2deg);filter:none}94%{transform:none;filter:invert(.6)}96%{transform:translateX(-3px);filter:none}}
+/* Abyss / Doom darkness: spotlight follows the finger (CSS vars set in JS) */
+.twist-dark{background:radial-gradient(circle 150px at var(--spot-x,50%) var(--spot-y,45%),transparent 0 62%,rgba(2,0,12,.88) 100%)}
+/* Mirror world */
+.twist-mirror .twist-stage{transform:scaleX(-1)}
+/* Toxic / molten / doom clock bar */
+.twist-clock{position:absolute;left:0;right:0;top:0;height:10px;z-index:30;pointer-events:none;background:rgba(0,0,0,.45);border-radius:999px;overflow:hidden}
+.twist-clock-fill{height:100%;width:100%;transform-origin:left;will-change:transform}
+.twist-clock-toxic .twist-clock-fill{background:linear-gradient(90deg,#a3e635,#65a30d)}
+.twist-clock-heat .twist-clock-fill{background:linear-gradient(90deg,#fbbf24,#dc2626)}
+.twist-ember{background:
+  radial-gradient(ellipse at 50% 115%,rgba(249,115,22,.5),transparent 55%),
+  radial-gradient(ellipse at 8% 108%,rgba(220,38,38,.4),transparent 45%),
+  radial-gradient(ellipse at 92% 108%,rgba(251,191,36,.35),transparent 45%)}
+.twist-poison{background:
+  radial-gradient(ellipse at 50% -12%,rgba(163,230,53,.42),transparent 52%),
+  radial-gradient(ellipse at 0% 60%,rgba(101,163,13,.34),transparent 45%),
+  radial-gradient(ellipse at 100% 60%,rgba(101,163,13,.34),transparent 45%)}
+@media (prefers-reduced-motion: reduce){
+  .twist-cryo .twist-stage,.twist-mirage .twist-stage,.twist-gravity .twist-stage,
+  .twist-doom .twist-stage,.twist-glitch .twist-stage{animation:none!important}
+}
+[data-motion="off"] .twist-stage{animation:none!important}
+.twist-doom .twist-dark{animation:twist-darkflicker 2.4s steps(1,end) infinite}
+@keyframes twist-darkflicker{0%,88%,100%{opacity:1}90%{opacity:.55}93%{opacity:1}95%{opacity:.7}}
+@media (prefers-reduced-motion: reduce){.twist-doom .twist-dark{animation:none!important}}

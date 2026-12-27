@@ -5,11 +5,14 @@ import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
 import { cn } from "@/lib/utils";
 import { fr } from "@/lib/firstRun";
+import { slotGame } from "@/lib/mapTwists";
+import { t5 } from "@/lib/i18n5";
 
 // Visual intro before every level: big icon, how-to in the player's
 // language, countdown bar + skip button. The Level 10 boss gets 8 seconds
 // and a numbered list of all five phases, so nobody meets a new rule cold.
-export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRun = false, celebrateFirstWin = false, durationSec }) {
+export function LevelIntro({ level, map = 1, breather = false, lives = 3, onSkip, firstRun = false, celebrateFirstWin = false, durationSec }) {
+  const slot = slotGame(map, level);
   const meta = LEVEL_META[level - 1];
   const boss = level === 10;
   const duration = durationSec || (boss ? 8 : 5);
@@ -54,12 +57,17 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRu
         boss || tutorial || celebrateFirstWin
           ? "mt-1 h-[clamp(3.2rem,13dvh,6rem)] w-[clamp(3.2rem,13dvh,6rem)] text-[clamp(2.2rem,8dvh,3.4rem)]"
           : "mt-2 h-[clamp(6rem,22dvh,9rem)] w-[clamp(6rem,22dvh,9rem)] text-[clamp(3.4rem,13dvh,5rem)]")}>
-        {meta.icon}
+        {slot === "tapOrder" ? "🧊" : slot === "patternEcho" ? "🛰️" : slot === "arrowRush" ? "🏹" : meta.icon}
       </div>
       <h2 className={cn("font-heading text-outline relative shrink-0 text-center font-extrabold uppercase leading-tight text-white",
         boss ? "mt-1.5 text-[clamp(1.45rem,5dvh,2.2rem)]" : "mt-3 text-[clamp(1.7rem,6dvh,2.4rem)]")}>
-        {t3(lang, `levelName${level}`)}
+        {slot ? t5(lang, `${slot}Name`) : t3(lang, `levelName${level}`)}
       </h2>
+      {map > 1 && (
+        <p className="relative mt-1.5 max-w-sm shrink-0 rounded-2xl border-2 border-amber-200 bg-black/45 px-3.5 py-1.5 text-center text-[clamp(0.8rem,2.7dvh,0.98rem)] font-black leading-snug text-amber-100">
+          {t5(lang, `twistName${map}`)} — {t5(lang, `twistDesc${map}`)}
+        </p>
+      )}
       {boss ? (
         <>
           <ol className="panel-cartoon relative mt-2 w-full max-w-sm shrink-0 space-y-0.5 px-4 py-2.5 text-start">
@@ -76,7 +84,7 @@ export function LevelIntro({ level, breather = false, lives = 3, onSkip, firstRu
         </>
       ) : (
         <div className="panel-cartoon relative mt-2 max-w-sm shrink-0 px-5 py-3 text-center">
-          <p className="text-[clamp(1rem,3.4dvh,1.2rem)] font-extrabold leading-snug text-indigo-950">{levelHow(lang, level)}</p>
+          <p className="text-[clamp(1rem,3.4dvh,1.2rem)] font-extrabold leading-snug text-indigo-950">{slot ? t5(lang, `${slot}How`) : levelHow(lang, level)}</p>
         </div>
       )}
       {celebrateFirstWin && (

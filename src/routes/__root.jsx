@@ -6,6 +6,7 @@ import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
 import { OfflineBanner } from "@/components/game/PwaPrompt";
+import { MaintenanceGate } from "@/components/game/MaintenanceGate";
 import { ProfileProvider } from "@/lib/ProfileContext";
 import { APP_VERSION } from "@/lib/version";
 import { getLang } from "@/lib/i18n";
@@ -66,6 +67,6 @@ export const Route = createRootRoute({
   errorComponent: DefaultCatchBoundary,
   notFoundComponent: () => <NotFound />,
   component: () => (
-    <AuthProvider><ProfileProvider><OfflineBanner /><VersionCheck /><Outlet /><Toaster position="top-center" /></ProfileProvider></AuthProvider>
+    <AuthProvider><ProfileProvider><OfflineBanner /><VersionCheck /><MaintenanceGate><Outlet /></MaintenanceGate><Toaster position="top-center" /></ProfileProvider></AuthProvider>
   ),
 });
