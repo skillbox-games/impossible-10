@@ -2,8 +2,8 @@
 // celebration (fireworks, falling gifts, party music). No third-party
 // names/assets. All prizes are in-game only, never real money.
 //
-// When: Saturday 2027-01-02 19:00-20:00 Asia/Jerusalem (UTC+2 in
-// winter) = 17:00-18:00 UTC. Fixed constants, so every player's
+// When: Saturday 2027-01-02 12:00-13:00 Eastern Time (ET) =
+// 17:00-18:00 UTC. Displayed in Eastern Time in every language. Fixed constants, so every player's
 // device clock timezone shows the same absolute moment.
 import { isAdminUnlocked } from "./admin.js";
 
@@ -103,7 +103,7 @@ export function isEventTestMode(nickname) {
 // --- Strings (10 languages) ------------------------------------------
 const D = {
   en: {
-    title: "CRAZY SATURDAY EVENT!", date: "Saturday, Jan 2, 2027 · 19:00–20:00 (Israel time)",
+    title: "CRAZY SATURDAY EVENT!", date: "Saturday, Jan 2, 2027 · 12:00–1:00 PM Eastern Time (ET)",
     startsIn: "Starts in", liveNow: "THE EVENT IS LIVE!", endsIn: "Ends in",
     tapPrizes: "Tap to see the prizes 🎁",
     entryTitle: "🎁 Entry gift", entryDesc: "Everyone who enters during the event gets {coins} coins + {gems} gems, once.",
@@ -123,7 +123,7 @@ const D = {
     unitD: "d", unitH: "h", unitM: "m", unitS: "s",
   },
   he: {
-    title: "איוונט שבת מטורף!", date: "שבת, 2 בינואר 2027 · 19:00–20:00 (שעון ישראל)",
+    title: "איוונט שבת מטורף!", date: "שבת, 2 בינואר 2027 · 12:00–13:00 שעון מזרחי (ET)",
     startsIn: "מתחיל בעוד", liveNow: "האיוונט חי עכשיו!", endsIn: "מסתיים בעוד",
     tapPrizes: "לחצו כדי לראות את הפרסים 🎁",
     entryTitle: "🎁 מתנת כניסה", entryDesc: "כל מי שנכנס במהלך האיוונט מקבל {coins} מטבעות + {gems} יהלומים, פעם אחת.",
@@ -143,7 +143,7 @@ const D = {
     unitD: "ימים", unitH: "שע׳", unitM: "דק׳", unitS: "שנ׳",
   },
   ar: {
-    title: "حدث السبت المجنون!", date: "السبت، 2 يناير 2027 · 19:00–20:00 (بتوقيت إسرائيل)",
+    title: "حدث السبت المجنون!", date: "السبت، 2 يناير 2027 · 12:00–1:00 ظهرًا بالتوقيت الشرقي (ET)",
     startsIn: "يبدأ بعد", liveNow: "الحدث مباشر الآن!", endsIn: "ينتهي بعد",
     tapPrizes: "اضغط لرؤية الجوائز 🎁",
     entryTitle: "🎁 هدية الدخول", entryDesc: "كل من يدخل أثناء الحدث يحصل على {coins} عملة + {gems} جوهرة، مرة واحدة.",
@@ -163,7 +163,7 @@ const D = {
     unitD: "يوم", unitH: "ساعة", unitM: "دقيقة", unitS: "ثانية",
   },
   ru: {
-    title: "БЕЗУМНЫЙ СУББОТНИЙ ИВЕНТ!", date: "Суббота, 2 января 2027 · 19:00–20:00 (время Израиля)",
+    title: "БЕЗУМНЫЙ СУББОТНИЙ ИВЕНТ!", date: "Суббота, 2 января 2027 · 12:00–13:00 по восточному времени (ET)",
     startsIn: "Начнётся через", liveNow: "ИВЕНТ УЖЕ ИДЁТ!", endsIn: "Закончится через",
     tapPrizes: "Нажми, чтобы увидеть призы 🎁",
     entryTitle: "🎁 Подарок за вход", entryDesc: "Каждый, кто зайдёт во время ивента, получит {coins} монет + {gems} самоцветов, один раз.",
@@ -183,7 +183,7 @@ const D = {
     unitD: "д", unitH: "ч", unitM: "м", unitS: "с",
   },
   es: {
-    title: "¡EVENTO LOCO DEL SÁBADO!", date: "Sábado, 2 de enero de 2027 · 19:00–20:00 (hora de Israel)",
+    title: "¡EVENTO LOCO DEL SÁBADO!", date: "Sábado, 2 de enero de 2027 · 12:00–1:00 PM hora del Este (ET)",
     startsIn: "Empieza en", liveNow: "¡EL EVENTO ESTÁ EN VIVO!", endsIn: "Termina en",
     tapPrizes: "Toca para ver los premios 🎁",
     entryTitle: "🎁 Regalo de entrada", entryDesc: "Quien entre durante el evento recibe {coins} monedas + {gems} gemas, una vez.",
@@ -203,7 +203,7 @@ const D = {
     unitD: "d", unitH: "h", unitM: "m", unitS: "s",
   },
   pt: {
-    title: "EVENTO MALUCO DE SÁBADO!", date: "Sábado, 2 de janeiro de 2027 · 19:00–20:00 (hora de Israel)",
+    title: "EVENTO MALUCO DE SÁBADO!", date: "Sábado, 2 de janeiro de 2027 · 12:00–1:00 PM horário do leste (ET)",
     startsIn: "Começa em", liveNow: "O EVENTO ESTÁ AO VIVO!", endsIn: "Termina em",
     tapPrizes: "Toque para ver os prêmios 🎁",
     entryTitle: "🎁 Presente de entrada", entryDesc: "Quem entrar durante o evento ganha {coins} moedas + {gems} gemas, uma vez.",
@@ -223,7 +223,7 @@ const D = {
     unitD: "d", unitH: "h", unitM: "m", unitS: "s",
   },
   fr: {
-    title: "ÉVÉNEMENT FOU DU SAMEDI !", date: "Samedi 2 janvier 2027 · 19:00–20:00 (heure d'Israël)",
+    title: "ÉVÉNEMENT FOU DU SAMEDI !", date: "Samedi 2 janvier 2027 · 12:00–13:00 heure de l'Est (ET)",
     startsIn: "Commence dans", liveNow: "L'ÉVÉNEMENT EST EN DIRECT !", endsIn: "Se termine dans",
     tapPrizes: "Touche pour voir les prix 🎁",
     entryTitle: "🎁 Cadeau d'entrée", entryDesc: "Qui entre pendant l'événement reçoit {coins} pièces + {gems} gemmes, une fois.",
@@ -243,7 +243,7 @@ const D = {
     unitD: "j", unitH: "h", unitM: "m", unitS: "s",
   },
   de: {
-    title: "VERRÜCKTES SAMSTAGS-EVENT!", date: "Samstag, 2. Januar 2027 · 19:00–20:00 (Israel-Zeit)",
+    title: "VERRÜCKTES SAMSTAGS-EVENT!", date: "Samstag, 2. Januar 2027 · 12:00–13:00 Uhr Eastern Time (ET)",
     startsIn: "Startet in", liveNow: "DAS EVENT LÄUFT!", endsIn: "Endet in",
     tapPrizes: "Tippen, um die Preise zu sehen 🎁",
     entryTitle: "🎁 Eintrittsgeschenk", entryDesc: "Wer während des Events reinkommt, bekommt {coins} Münzen + {gems} Edelsteine, einmalig.",
@@ -263,7 +263,7 @@ const D = {
     unitD: "T", unitH: "Std", unitM: "Min", unitS: "Sek",
   },
   hi: {
-    title: "शनिवार का पागल इवेंट!", date: "शनिवार, 2 जनवरी 2027 · 19:00–20:00 (इज़राइल समय)",
+    title: "शनिवार का पागल इवेंट!", date: "शनिवार, 2 जनवरी 2027 · 12:00–1:00 PM ईस्टर्न टाइम (ET)",
     startsIn: "शुरू होने में", liveNow: "इवेंट लाइव है!", endsIn: "ख़त्म होने में",
     tapPrizes: "इनाम देखने के लिए दबाओ 🎁",
     entryTitle: "🎁 एंट्री गिफ़्ट", entryDesc: "इवेंट के दौरान आने वाले हर खिलाड़ी को एक बार {coins} सिक्के + {gems} रत्न मिलेंगे।",
@@ -283,7 +283,7 @@ const D = {
     unitD: "दिन", unitH: "घंटे", unitM: "मिनट", unitS: "सेकंड",
   },
   tr: {
-    title: "ÇILGIN CUMARTESİ ETKİNLİĞİ!", date: "Cumartesi, 2 Ocak 2027 · 19:00–20:00 (İsrail saati)",
+    title: "ÇILGIN CUMARTESİ ETKİNLİĞİ!", date: "Cumartesi, 2 Ocak 2027 · 12:00–13:00 Doğu Saati (ET)",
     startsIn: "Başlamasına", liveNow: "ETKİNLİK CANLI!", endsIn: "Bitmesine",
     tapPrizes: "Ödülleri görmek için dokun 🎁",
     entryTitle: "🎁 Giriş hediyesi", entryDesc: "Etkinlik sırasında giren herkes bir kez {coins} altın + {gems} elmas alır.",

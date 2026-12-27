@@ -4,7 +4,7 @@ import { isAdminNick, isAdminUnlocked, setAdminUnlocked, verifyAdminCode } from 
 import { useLang } from "@/lib/i18n";
 
 // v45 maintenance mode (owner 27.12 07:35): game is closed for a big
-// renovation until 14:30 Israel time today, then it reopens BY ITSELF
+// renovation until 14:30 today, then it reopens BY ITSELF
 // (time-based, so it can never stay stuck). Admin (Codeliad + code)
 // can bypass to test.
 export const MAINTENANCE_END = Date.parse("2026-12-27T14:30:00+02:00");
