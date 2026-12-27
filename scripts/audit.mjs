@@ -1589,5 +1589,21 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "home countdown, whole-game layer, owner-only local test mode");
 }
 
+// v51 social channels + follow/like gift
+{
+  const i7 = await import("../src/lib/i18n7.js");
+  const langs10 = ["en","he","ar","ru","es","pt","fr","de","hi","tr"];
+  const ok = langs10.every(l=>i7.I18N7_KEYS.every(k=>typeof i7.I18N7_LANGS[l]?.[k]==="string"&&i7.I18N7_LANGS[l][k].length>0));
+  const read=(f)=>readFileSync(new URL(`../src/${f}`,import.meta.url),"utf8");
+  const home=read("routes/_app/index.jsx"), prof=read("lib/ProfileContext.jsx"), comp=read("components/home/SocialChannels.jsx");
+  check("v51 channels+gift x10 once-only",
+    ok && i7.CHANNELS.length===4 && i7.SOCIAL_GIFT_COINS===5000
+    && i7.CHANNELS[0].url.includes("@lunatownstories") && i7.CHANNELS[3].url.includes("traptown10")
+    && home.includes("<FollowUs />") && home.includes("<SocialGiftBanner")
+    && prof.includes("social_gift_claimed") && prof.includes("+ 5000")
+    && comp.includes("imp10_social_gift_claimed"),
+    "4 channels, 5000 once per device/profile, i18n7 x10");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

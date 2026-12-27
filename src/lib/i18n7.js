@@ -1,0 +1,23 @@
+// v51 social channels + follow/like gift (10 languages)
+const D = {
+  en:{followUs:"Follow us",giftTitle:"Follow + Like = 5,000 coins FREE!",giftBody:"Subscribe + like a video on YouTube (or follow on TikTok / Instagram), then tap I did it.",giftOpen:"Open YouTube ▶",giftDid:"I did it! +5,000 🪙",giftDone:"Gift claimed! Thank you ❤️",giftTrust:"We can't verify follows from here, so this is on trust — once per player.",giftLater:"Later"},
+  he:{followUs:"עקבו אחרינו",giftTitle:"עוקב + לייק = 5,000 מטבעות חינם!",giftBody:"הירשמו לערוץ + לייק לסרטון ביוטיוב (או עוקב בטיקטוק / אינסטגרם), ואז לחצו עשיתי.",giftOpen:"פתחו יוטיוב ▶",giftDid:"עשיתי! +5,000 🪙",giftDone:"המתנה נאספה! תודה ❤️",giftTrust:"אי אפשר לאמת עוקב מכאן, אז זה על אמון — פעם אחת לשחקן.",giftLater:"אחר כך"},
+  ar:{followUs:"تابعنا",giftTitle:"متابعة + إعجاب = 5,000 عملة مجانًا!",giftBody:"اشترك + أعجب بفيديو على يوتيوب (أو تابع على تيك توك / إنستغرام)، ثم اضغط فعلتها.",giftOpen:"افتح يوتيوب ▶",giftDid:"فعلتها! +5,000 🪙",giftDone:"تم استلام الهدية! شكرًا ❤️",giftTrust:"لا يمكننا التحقق من المتابعة من هنا، لذا هذا على الثقة — مرة واحدة لكل لاعب.",giftLater:"لاحقًا"},
+  ru:{followUs:"Подписывайся",giftTitle:"Подписка + лайк = 5,000 монет бесплатно!",giftBody:"Подпишись + лайк видео на YouTube (или подпишись в TikTok / Instagram), затем нажми Готово.",giftOpen:"Открыть YouTube ▶",giftDid:"Готово! +5,000 🪙",giftDone:"Подарок получен! Спасибо ❤️",giftTrust:"Мы не можем проверить подписку отсюда, поэтому это на доверии — один раз на игрока.",giftLater:"Позже"},
+  es:{followUs:"Síguenos",giftTitle:"Seguir + Me gusta = ¡5,000 monedas gratis!",giftBody:"Suscríbete + me gusta a un video en YouTube (o sigue en TikTok / Instagram) y toca Lo hice.",giftOpen:"Abrir YouTube ▶",giftDid:"¡Lo hice! +5,000 🪙",giftDone:"¡Regalo reclamado! Gracias ❤️",giftTrust:"No podemos verificar seguidores desde aquí, es de confianza — una vez por jugador.",giftLater:"Luego"},
+  pt:{followUs:"Siga a gente",giftTitle:"Seguir + Curtir = 5,000 moedas grátis!",giftBody:"Inscreva-se + curta um vídeo no YouTube (ou siga no TikTok / Instagram) e toque Eu fiz.",giftOpen:"Abrir YouTube ▶",giftDid:"Eu fiz! +5,000 🪙",giftDone:"Presente resgatado! Obrigado ❤️",giftTrust:"Não podemos verificar seguidores daqui, é na confiança — uma vez por jogador.",giftLater:"Depois"},
+  fr:{followUs:"Suis-nous",giftTitle:"Suivre + J'aime = 5,000 pièces gratuites !",giftBody:"Abonne-toi + j'aime une vidéo sur YouTube (ou suis sur TikTok / Instagram), puis touche C'est fait.",giftOpen:"Ouvrir YouTube ▶",giftDid:"C'est fait ! +5,000 🪙",giftDone:"Cadeau récupéré ! Merci ❤️",giftTrust:"On ne peut pas vérifier les abonnements d'ici, c'est sur la confiance — une fois par joueur.",giftLater:"Plus tard"},
+  de:{followUs:"Folge uns",giftTitle:"Folgen + Like = 5,000 Münzen gratis!",giftBody:"Abonniere + like ein Video auf YouTube (oder folge auf TikTok / Instagram), dann tippe Erledigt.",giftOpen:"YouTube öffnen ▶",giftDid:"Erledigt! +5,000 🪙",giftDone:"Geschenk erhalten! Danke ❤️",giftTrust:"Wir können Follows von hier nicht prüfen, also auf Vertrauen — einmal pro Spieler.",giftLater:"Später"},
+  hi:{followUs:"हमें फॉलो करो",giftTitle:"फॉलो + लाइक = 5,000 सिक्के मुफ़्त!",giftBody:"YouTube पर सब्सक्राइब + वीडियो लाइक करो (या TikTok / Instagram पर फॉलो), फिर दबाओ कर दिया।",giftOpen:"YouTube खोलो ▶",giftDid:"कर दिया! +5,000 🪙",giftDone:"उपहार मिल गया! धन्यवाद ❤️",giftTrust:"हम यहाँ से फॉलो जाँच नहीं सकते, यह भरोसे पर है — प्रति खिलाड़ी एक बार।",giftLater:"बाद में"},
+  tr:{followUs:"Bizi takip et",giftTitle:"Takip + Beğeni = 5,000 para ücretsiz!",giftBody:"YouTube'da abone ol + videoyu beğen (veya TikTok / Instagram'da takip et), sonra Yaptım'a dokun.",giftOpen:"YouTube'u aç ▶",giftDid:"Yaptım! +5,000 🪙",giftDone:"Hediye alındı! Teşekkürler ❤️",giftTrust:"Takipleri buradan doğrulayamayız, güvene dayalı — oyuncu başına bir kez.",giftLater:"Sonra"},
+};
+export function t7(lang,key){return D[lang]?.[key]||D.en[key]||key}
+export const I18N7_KEYS=Object.keys(D.en);
+export const I18N7_LANGS=D;
+export const CHANNELS=[
+ {id:"yt-main",icon:"▶️",label:"YouTube",name:"TRAP TOWN 10 🎮",url:"https://www.youtube.com/@lunatownstories",cls:"from-red-500 to-red-700"},
+ {id:"yt-town",icon:"▶️",label:"YouTube",name:"Town of Seven",url:"https://www.youtube.com/@townofseven",cls:"from-red-400 to-rose-600"},
+ {id:"tiktok",icon:"🎵",label:"TikTok",name:"@lunatown.stories",url:"https://www.tiktok.com/@lunatown.stories",cls:"from-zinc-800 to-black"},
+ {id:"instagram",icon:"📸",label:"Instagram",name:"@traptown10",url:"https://www.instagram.com/traptown10/",cls:"from-pink-500 to-purple-600"},
+];
+export const SOCIAL_GIFT_COINS=5000;

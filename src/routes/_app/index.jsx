@@ -16,6 +16,7 @@ import { DailyChallengeCard } from "@/components/home/DailyChallengeCard";
 import { t4 } from "@/lib/i18n4";
 import { MissionsCard } from "@/components/home/MissionsCard";
 import { RaffleBanner } from "@/components/home/RaffleBanner";
+import { SocialGiftBanner, FollowUs } from "@/components/home/SocialChannels";
 import { EventBanner } from "@/components/game/SaturdayEvent";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
@@ -306,6 +307,7 @@ function HomePage() {
 
       {/* 50 registered players -> crazy live raffles (in-game prizes only) */}
       <RaffleBanner registered={registered} />
+      <SocialGiftBanner ensureProfile={ensureProfile} />
 
       {/* nickname for guests */}
       {!profile && (
@@ -559,6 +561,7 @@ function HomePage() {
         </div>
       )}
 
+      <FollowUs />
       <WheelPopup open={wheel} onClose={() => setWheel(false)} />
       <InvitePopup open={invite} onClose={() => setInvite(false)} />
       <RewardedHeartModal open={ad} onClose={() => setAd(false)} remaining={adLeft}

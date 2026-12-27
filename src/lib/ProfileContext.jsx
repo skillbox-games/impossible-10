@@ -793,6 +793,15 @@ export function ProfileProvider({ children }) {
     return { ok: true, reward };
   }, [patch]);
 
+  const claimSocialGift = useCallback(async () => {
+    const cur = ref.current;
+    if (!cur || cur.social_gift_claimed) return { ok: false, reason: "claimed" };
+    try { if (window.localStorage.getItem("imp10_social_gift_claimed") === "1") return { ok: false, reason: "claimed" }; } catch { void 0; }
+    try { window.localStorage.setItem("imp10_social_gift_claimed", "1"); } catch { void 0; }
+    await patch({ social_gift_claimed: true, coins: (cur.coins || 0) + 5000 });
+    return { ok: true, coins: 5000 };
+  }, [patch]);
+
   const claimAdCoins = useCallback(async () => {
     const cur = ref.current; if (!cur) return { ok: false };
     const today = todayKey();
@@ -1155,7 +1164,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref, claimTrophyRoad, claimTournamentPrize, claimEventEntry, claimEventGift, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
+    setPref, claimTrophyRoad, claimTournamentPrize, claimEventEntry, claimEventGift, spinWheel, claimInviteTier, claimAdCoins, claimSocialGift, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

@@ -57,6 +57,7 @@ export function defaultProfile(nickname, refBy = "") {
     trophy_road_claimed: [],
     ref_by: refBy,
     ref_bonus_claimed: false,
+    social_gift_claimed: false,
     referral_claimed: false,
     cards: {},
     equipped_cards: [],
@@ -131,7 +132,7 @@ export function normalizeProfile(raw, nicknameHint = "") {
   }
   out.registered = Boolean(src.registered); out.marketing_opt_in = Boolean(src.marketing_opt_in);
   out.daily_best_won = Boolean(src.daily_best_won);
-  out.ref_bonus_claimed = Boolean(src.ref_bonus_claimed); out.referral_claimed = Boolean(src.referral_claimed);
+  out.ref_bonus_claimed = Boolean(src.ref_bonus_claimed); out.social_gift_claimed = Boolean(src.social_gift_claimed); out.referral_claimed = Boolean(src.referral_claimed);
   out.mascot_on = src.mascot_on !== false; out.animations_on = src.animations_on !== false;
   out.sound_on = src.sound_on !== false;
   out.large_text = src.large_text === true;
