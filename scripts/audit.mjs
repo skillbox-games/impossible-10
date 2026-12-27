@@ -1436,5 +1436,17 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "no tourney/challenge/best credit for admin runs");
 }
 
+// v44 admin code entry: paste normalization + pure-JS SHA-256 fallback
+// for webviews without crypto.subtle (correct code failed there in v43).
+{
+  const { normalizeAdminCode, sha256HexSync } = await import("../src/lib/admin.js");
+  check("v44 admin paste normalization + sha256 fallback",
+    normalizeAdminCode(" ` 12 34 ` ") === "1234"
+    && normalizeAdminCode("“1234”") === "1234"
+    && sha256HexSync("abc") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    && sha256HexSync("") === "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backticks/spaces/quotes stripped; sync hash matches SHA-256 vectors");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

@@ -31,7 +31,7 @@ export function AdminPanel() {
       setCode("");
       toast.success("👑 אדמין פתוח");
     } else {
-      toast.error("קוד לא נכון");
+      toast.error("הקוד לא נכון — נסה להזין או להדביק אותו שוב");
     }
   };
 
@@ -65,7 +65,11 @@ export function AdminPanel() {
             onChange={(e) => setCode(e.target.value)}
             placeholder="קוד אדמין"
             type="password"
+            dir="ltr"
             autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="קוד אדמין"
             className={input}
           />
