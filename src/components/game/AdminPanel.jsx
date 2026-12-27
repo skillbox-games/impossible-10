@@ -7,6 +7,7 @@ import {
   setAdminUnlocked, verifyAdminCode,
 } from "@/lib/admin";
 import { adminListPlayers, adminSendGift } from "@/lib/adminGifts";
+import { slotsForMap } from "@/lib/mapTwists";
 
 // v43 owner-only admin panel. Rendered ONLY for the owner nickname
 // (settings page checks before mounting), and every action needs the
@@ -169,6 +170,23 @@ export function AdminPanel() {
             <p className="mt-2 text-xs leading-relaxed text-white/60">
               ריצת אדמין לא נספרת בטורניר/אתגר. בתוך משחק יש כפתור 👑 לדילוג שלב חינם.
             </p>
+            <p className="mb-1.5 mt-3 text-xs font-extrabold text-rose-200">🆕 בדיקת משימות חדשות במפה {map}:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {slotsForMap(map).map(({ level: lv, game }) => (
+                <button key={lv} disabled={busy}
+                  className="min-h-11 rounded-full border border-rose-300/60 bg-rose-500/20 px-3 py-1.5 text-xs font-extrabold text-white active:scale-95 disabled:opacity-50"
+                  onClick={async () => {
+                    await grant({ unlockAll: true, currentMap: map }, "🗺️ כל המפות פתוחות");
+                    queueAdminStart(map, lv);
+                    navigate({ to: "/play", search: { map } });
+                  }}>
+                  שלב {lv} · {game}
+                </button>
+              ))}
+              {slotsForMap(map).length === 0 && (
+                <span className="text-xs text-white/60">מפה 1 = המשימות הקלאסיות</span>
+              )}
+            </div>
           </div>
           <div className="rounded-xl border border-emerald-300/30 bg-emerald-400/10 p-3">
             <p className="mb-2 text-sm font-extrabold text-emerald-200">🎁 חלק מתנות לנרשמים</p>

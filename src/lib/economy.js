@@ -1,13 +1,16 @@
 // Economy: prices, rewards, missions, achievements, shop catalogue.
 
-// Economy tuning core: earnings roughly double the old curve so a
-// normal run visibly progresses toward shop prices, while sinks are
-// repriced to match (power-ups 250-1200, chest 600, packs 400/1000).
+// v46 pricing (owner 27.12: "skip costs 540?! A skip should cost at
+// least 10,000 — make logical prices"). Coins are hard to earn
+// (~150-300 per good run), so power-ups are serious sinks now:
+// hint 1,500 / freeze 3,000 / shield 4,500 / +5s 5,000 / life 9,000 /
+// skip token 15,000, chest 5,000, in-run skip from 12,000 (so even
+// after the 10% registration discount it stays above 10,000).
 export const LEVEL_COINS = (level, map = 1) => 8 + level * 4 + (map - 1) * 4;
 export const RUN_BONUS = (level, map = 1) => (level >= 10 ? 200 + map * 30 : level * 8);
-export const SKIP_PRICE = (level) => 200 + level * 100;
+export const SKIP_PRICE = (level, map = 1) => 12000 + (level - 1) * 1500 + (map - 1) * 1000;
 export const MAX_SKIPS = 2;
-export const CHEST_PRICE = 600;
+export const CHEST_PRICE = 5000;
 export const BOT_BONUS = 60;
 export const BOT_BONUS_DAILY_CAP = 3;
 export const BOSS_GEMS_FIRST = 4;
@@ -99,18 +102,18 @@ export function comebackBonus(gap, prevStreak) {
 }
 
 export const POWER_UPS = [
-  { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 600, currency: "coins", icon: "⏭", rarity: "rare" },
-  { id: "extra_life", kind: "powerup", field: "extra_lives", name: "Extra Life", desc: "Revive once when your lives run out.", price: 1200, currency: "coins", icon: "❤️", rarity: "rare" },
-  { id: "plus5s", kind: "powerup", field: "plus5s", name: "+5 Seconds", desc: "Adds 5 seconds to any timed level.", price: 1000, currency: "coins", icon: "⏱", rarity: "common" },
-  { id: "shield", kind: "powerup", field: "shields", name: "Shield", desc: "Absorbs one failed level automatically.", price: 500, currency: "coins", icon: "🛡", rarity: "rare" },
-  { id: "hint", kind: "powerup", field: "hints", name: "Hint", desc: "Clue on memory, shape and backwards levels.", price: 250, currency: "coins", icon: "💡", rarity: "common" },
-  { id: "streak_freeze", kind: "powerup", field: "streak_freezes", name: "Streak Freeze", desc: "Protects your daily streak for one missed day.", price: 400, currency: "coins", icon: "🧊", rarity: "rare" },
+  { id: "skip_token", kind: "powerup", field: "skip_tokens", name: "Skip Level Token", desc: "Skips one level. Never works on Level 10.", price: 15000, currency: "coins", icon: "⏭", rarity: "rare" },
+  { id: "extra_life", kind: "powerup", field: "extra_lives", name: "Extra Life", desc: "Revive once when your lives run out.", price: 9000, currency: "coins", icon: "❤️", rarity: "rare" },
+  { id: "plus5s", kind: "powerup", field: "plus5s", name: "+5 Seconds", desc: "Adds 5 seconds to any timed level.", price: 5000, currency: "coins", icon: "⏱", rarity: "common" },
+  { id: "shield", kind: "powerup", field: "shields", name: "Shield", desc: "Absorbs one failed level automatically.", price: 4500, currency: "coins", icon: "🛡", rarity: "rare" },
+  { id: "hint", kind: "powerup", field: "hints", name: "Hint", desc: "Clue on memory, shape and backwards levels.", price: 1500, currency: "coins", icon: "💡", rarity: "common" },
+  { id: "streak_freeze", kind: "powerup", field: "streak_freezes", name: "Streak Freeze", desc: "Protects your daily streak for one missed day.", price: 3000, currency: "coins", icon: "🧊", rarity: "rare" },
 ];
 
 export const SKINS = [
   { id: "neon", kind: "skin", name: "Neon Default", desc: "The classic look.", price: 0, currency: "coins", rarity: "common", starter: true },
-  { id: "synthwave", kind: "skin", name: "Synthwave Sunset", desc: "Pink haze, 1984 energy.", price: 3500, currency: "coins", rarity: "rare" },
-  { id: "toxic", kind: "skin", name: "Toxic Sludge", desc: "Radioactive and rude.", price: 5000, currency: "coins", rarity: "rare" },
+  { id: "synthwave", kind: "skin", name: "Synthwave Sunset", desc: "Pink haze, 1984 energy.", price: 15000, currency: "coins", rarity: "rare" },
+  { id: "toxic", kind: "skin", name: "Toxic Sludge", desc: "Radioactive and rude.", price: 25000, currency: "coins", rarity: "rare" },
   { id: "ice", kind: "skin", name: "Cryo Freeze", desc: "Cold blooded.", price: 120, currency: "gems", rarity: "epic" },
   { id: "gold", kind: "skin", name: "Molten Gold", desc: "Chest-exclusive legendary theme.", price: null, currency: "coins", rarity: "legendary", chestOnly: true },
   { id: "champion", kind: "skin", name: "Champion Aura", desc: "Tournament-only. Win a week to earn it.", price: null, currency: "gems", rarity: "legendary", tournamentOnly: true },
@@ -118,7 +121,7 @@ export const SKINS = [
 
 export const FRAMES = [
   { id: "frame_none", kind: "frame", name: "No Frame", desc: "Just your face.", price: 0, currency: "coins", rarity: "common", starter: true },
-  { id: "frame_neon", kind: "frame", name: "Neon Ring", desc: "Glowing outline.", price: 1800, currency: "coins", rarity: "rare" },
+  { id: "frame_neon", kind: "frame", name: "Neon Ring", desc: "Glowing outline.", price: 8000, currency: "coins", rarity: "rare" },
   { id: "frame_gold", kind: "frame", name: "Gold Halo", desc: "For the wealthy.", price: 100, currency: "gems", rarity: "epic" },
   { id: "frame_champion", kind: "frame", name: "Champion Crown", desc: "Tournament-only. Top 1 of the week.", price: null, currency: "gems", rarity: "legendary", tournamentOnly: true },
   { id: "frame_crown", kind: "frame", name: "Crown of the 1%", desc: "Earned by beating Level 10. Cannot be bought.", price: null, currency: "gems", rarity: "legendary", bossOnly: true },
@@ -153,7 +156,7 @@ export const MAX_HEART_UPGRADES = [
 
 export const EFFECTS = [
   { id: "effect_none", kind: "effect", name: "Standard Confetti", desc: "The default explosion.", price: 0, currency: "coins", rarity: "common", starter: true },
-  { id: "effect_void", kind: "effect", name: "Void Storm", desc: "Purple chaos on a win.", price: 4500, currency: "coins", rarity: "rare" },
+  { id: "effect_void", kind: "effect", name: "Void Storm", desc: "Purple chaos on a win.", price: 20000, currency: "coins", rarity: "rare" },
   { id: "effect_plasma", kind: "effect", name: "Plasma Burst", desc: "Electric cyan sparks.", price: 90, currency: "gems", rarity: "epic" },
   { id: "effect_gold", kind: "effect", name: "Gold Rain", desc: "Legendary victory shower.", price: 180, currency: "gems", rarity: "legendary" },
 ];
@@ -246,7 +249,7 @@ export function syncAchievements(profile) {
 
 export function rollChest(random = Math.random) {
   const r = random();
-  if (r < 0.6) return { type: "coins", amount: 200 + Math.floor(random() * 300) };
+  if (r < 0.6) return { type: "coins", amount: 2500 + Math.floor(random() * 2500) };
   if (r < 0.85) {
     const item = POWER_UPS[Math.floor(random() * POWER_UPS.length)];
     return { type: "powerup", id: item.id, name: item.name, icon: item.icon };

@@ -136,7 +136,7 @@ export function FailScreen({
                 )}
               >
                 <SkipForward className="h-4 w-4" />
-                {t3(lang, "skipLevel")} · {freeSkips > 0 ? t(lang, "freeBadge") : skipTokens > 0 ? t3(lang, "oneToken") : `${skipPrice} 🪙`}
+                {t3(lang, "skipLevel")} · {freeSkips > 0 ? t(lang, "freeBadge") : skipTokens > 0 ? t3(lang, "oneToken") : `${skipPrice.toLocaleString("en-US")} 🪙`}
               </button>
               <p className="mt-1.5 text-xs text-white/70">
                 {skipsLeft === 1 ? t3(lang, "skipsLeft1") : t3(lang, "skipsLeftN").replace("{n}", skipsLeft)}

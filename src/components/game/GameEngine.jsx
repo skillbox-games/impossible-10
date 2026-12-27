@@ -26,6 +26,8 @@ import Level8SecretNumber from "@/components/levels/Level8SecretNumber";
 import Level9Backwards from "@/components/levels/Level9Backwards";
 import Level10Boss from "@/components/levels/Level10Boss";
 import { LevelTapOrder, LevelPatternEcho, LevelArrowRush } from "@/components/levels/NewLevels";
+import { LevelPairs, LevelCountFlash, LevelSortSize, LevelNextSeq, LevelBalance, LevelWhack } from "@/components/levels/NewLevels2";
+import { discountedPrice } from "@/lib/discount";
 import { twistFor, slotGame, twistClockSeconds, hasTwistClock, mirrorApplies } from "@/lib/mapTwists";
 import { t5 } from "@/lib/i18n5";
 import { BEST_KEY, FAIL_ROASTS, LEVEL_META } from "@/lib/gameData";
@@ -461,11 +463,11 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     const ok =
       (profile?.skip_tokens || 0) > 0
         ? await consumeItem("skip_tokens")
-        : await spend({ coins: SKIP_PRICE(level, map) });
+        : await spend({ coins: discountedPrice(SKIP_PRICE(level, map), profile) });
     setBusy(false);
     if (!ok) {
       toast.error(t3(lang, "cantAffordSkip"), {
-        description: t3(lang, "needCoins").replace("{n}", SKIP_PRICE(level, map)),
+        description: t3(lang, "needCoins").replace("{n}", discountedPrice(SKIP_PRICE(level, map), profile).toLocaleString("en-US")),
       });
       return;
     }
@@ -643,6 +645,12 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
   const LevelComponent = slot === "tapOrder" ? LevelTapOrder
     : slot === "patternEcho" ? LevelPatternEcho
     : slot === "arrowRush" ? LevelArrowRush
+    : slot === "pairs" ? LevelPairs
+    : slot === "count" ? LevelCountFlash
+    : slot === "sort" ? LevelSortSize
+    : slot === "next" ? LevelNextSeq
+    : slot === "balance" ? LevelBalance
+    : slot === "whack" ? LevelWhack
     : LEVEL_COMPONENTS[level - 1];
   const twist = twistFor(map);
   const clockSec = phase === "play" ? twistClockSeconds(map, level) : 0;
@@ -804,7 +812,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
           shielded={shielded}
           onRetry={retry}
           onSkip={skipLevel}
-          skipPrice={SKIP_PRICE(level, map)}
+          skipPrice={discountedPrice(SKIP_PRICE(level, map), profile)}
           canSkip={level < 10 && skipsUsed < MAX_SKIPS}
           skipsLeft={MAX_SKIPS - skipsUsed}
           skipTokens={profile?.skip_tokens || 0}

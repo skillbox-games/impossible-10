@@ -47,6 +47,9 @@ export function MaintenanceGate({ children }) {
   const sec = Math.floor((left % 60000) / 1000);
   const pad = (n) => String(n).padStart(2, "0");
   const tryEnter = async () => {
+    // v46: entry button is always shown (on the owner's phone the
+    // profile/nickname can load late, which hid the button in v45);
+    // the code + Codeliad nickname are still both required.
     if (isAdminNick(profile?.nickname) && (await verifyAdminCode(code))) {
       setAdminUnlocked(true);
       setBypass(true);
@@ -65,7 +68,7 @@ export function MaintenanceGate({ children }) {
         {s.back} {pad(h)}:{pad(m)}:{pad(sec)}
       </p>
       <p className="mt-3 text-3xl" aria-hidden="true">🌆 ☣️ 🏔️ 🌵 🛰️ 🌋 👾 🦑 👑 💀</p>
-      {isAdminNick(profile?.nickname) && (
+      {(
         <div className="mt-6">
           {!showAdmin ? (
             <button onClick={() => setShowAdmin(true)}

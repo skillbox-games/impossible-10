@@ -1242,15 +1242,15 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && RUN_BONUS(5, 1) === 40 && RUN_BONUS(10, 1) === 230 && RUN_BONUS(10, 10) === 500,
     `L1=${LEVEL_COINS(1, 1)} L10=${LEVEL_COINS(10, 1)} bonus5=${RUN_BONUS(5, 1)} win1=${RUN_BONUS(10, 1)} win10=${RUN_BONUS(10, 10)}`);
   check("economy: power-up + skip + chest + pack + heart prices",
-    price("hint") === 250 && price("shield") === 500 && price("streak_freeze") === 400
-    && price("skip_token") === 600 && price("plus5s") === 1000 && price("extra_life") === 1200
-    && SKIP_PRICE(1) === 300 && SKIP_PRICE(9) === 1100
-    && CHEST_PRICE === 600
-    && pack("pack_basic").price === 400 && pack("pack_pro").price === 1000
-    && pack("pack_mythic").price === 25 && pack("pack_mythic").currency === "gems"
+    price("hint") === 1500 && price("shield") === 4500 && price("streak_freeze") === 3000
+    && price("skip_token") === 15000 && price("plus5s") === 5000 && price("extra_life") === 9000
+    && SKIP_PRICE(1, 1) === 12000 && SKIP_PRICE(9, 10) === 33000
+    && CHEST_PRICE === 5000
+    && pack("pack_basic").price === 4000 && pack("pack_pro").price === 10000
+    && pack("pack_mythic").price === 60 && pack("pack_mythic").currency === "gems"
     && heart("max_hearts_4") === 40 && heart("max_hearts_5") === 150,
-    "hint250 shield500 freeze400 skip600 +5s1000 life1200; direct skip 200+100L; chest600; packs 400/1000/25g; hearts 40/150g");
-  // Chest returns: coin roll 200-499, gem roll 4-8 (odds unchanged).
+    "v46: hint1500 shield4500 freeze3000 skip15000 +5s5000 life9000; direct skip 12000+; chest5000; packs 4000/10000/60g; hearts 40/150g");
+  // Chest returns: coin roll 2500-4999 (v46 chest price 5000), gem roll 4-8 (odds unchanged).
   let seed3 = 7;
   const rand3 = () => { seed3 = (seed3 * 1103515245 + 12345) % 2147483648; return seed3 / 2147483648; };
   let coinMin = Infinity, coinMax = 0, gemMin = Infinity, gemMax = 0;
@@ -1260,7 +1260,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     if (r.type === "gems") { gemMin = Math.min(gemMin, r.amount); gemMax = Math.max(gemMax, r.amount); }
   }
   check("economy: chest returns + invite sum + caps",
-    coinMin >= 200 && coinMax <= 499 && gemMin >= 4 && gemMax <= 8
+    coinMin >= 2500 && coinMax <= 4999 && gemMin >= 4 && gemMax <= 8
     && INVITE_TIERS.reduce((a, b) => a + b, 0) === 8000
     && BOT_BONUS_DAILY_CAP === 3 && BOSS_GEMS_FIRST === 4 && BOSS_GEMS_REPEAT === 1
     && MAX_COIN_MULT === 3,
@@ -1457,15 +1457,15 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const i18nOk = langs10.every((l) => I18N5_KEYS.every((k) => (I18N5_LANGS[l]?.[k] || "").length > 2));
   const twistsOk = MAP_TWISTS.length === 10
     && new Set(MAP_TWISTS.map((t) => t.id)).size === 10
-    && Object.keys(SLOT_GAMES).length === 7
-    && twistClockSeconds(2, 5) > twistClockSeconds(6, 5)
-    && twistClockSeconds(6, 5) > twistClockSeconds(10, 5)
+    && Object.keys(SLOT_GAMES).length === 29
+    && twistClockSeconds(2, 1) > twistClockSeconds(6, 1)
+    && twistClockSeconds(6, 1) > twistClockSeconds(10, 1)
     && twistClockSeconds(1, 5) === 0
     && mirrorApplies(9, 2) && !mirrorApplies(9, 9) && !mirrorApplies(9, 10);
   const engine = readFileSync(new URL("../src/components/game/GameEngine.jsx", import.meta.url), "utf8");
   const gate = readFileSync(new URL("../src/components/game/MaintenanceGate.jsx", import.meta.url), "utf8");
   const giftSql = readFileSync(new URL("../supabase-admin-gifts-v45.sql", import.meta.url), "utf8");
-  check("v45 maps: 10 distinct twists + 7 slot mini-games + clock curve",
+  check("v45 maps: 10 distinct twists + slot mini-games + clock curve",
     twistsOk && i18nOk && t5("he", "twistName10").includes("הכול"),
     "poison>heat>doom clocks; mirror exempts typing/boss; i18n5 x10 complete");
   check("v45 maintenance: auto-reopen 14:30 IL + admin bypass",
@@ -1477,6 +1477,47 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && giftSql.includes("idempotency_key") && giftSql.includes("lower(nickname) = 'codeliad'")
     && !giftSql.includes("grant execute on function public.admin_send_gift(text,int,int,int,int,text) to anon"),
     "only server-marked admin; nicknames only; caps + gift log");
+}
+
+// v46: every map 2-10 has >=3 truly-different tasks + logical prices
+// (owner: v45 felt like only design changed; skip must cost >=10,000).
+{
+  const { slotsForMap, twistClockSeconds } = await import("../src/lib/mapTwists.js");
+  const { I18N6_KEYS, I18N6_LANGS } = await import("../src/lib/i18n6.js");
+  const langs10 = ["en","he","ar","ru","es","pt","fr","de","hi","tr"];
+  const i18nOk = langs10.every((l) => I18N6_KEYS.every((k) => (I18N6_LANGS[l]?.[k] || "").length > 2));
+  const perMapOk = [2,3,4,5,6,7,8,9,10].every((m) => {
+    const slots = slotsForMap(m);
+    return slots.length >= 3
+      && new Set(slots.map((x) => x.game)).size === slots.length
+      && slots.every((x) => x.level >= 2 && x.level <= 9);
+  });
+  const clockOk = [2,6,10].every((m) => slotsForMap(m).every(
+    ({ level }) => twistClockSeconds(m, level) >= 10));
+  const engine = readFileSync(new URL("../src/components/game/GameEngine.jsx", import.meta.url), "utf8");
+  const intro = readFileSync(new URL("../src/components/game/LevelIntro.jsx", import.meta.url), "utf8");
+  check("v46 maps: >=3 different tasks per map 2-10 + i18n6 x10",
+    perMapOk && clockOk && i18nOk
+    && engine.includes("LevelPairs") && engine.includes("LevelWhack")
+    && intro.includes("SLOT_I18N5") && intro.includes("newTrapsHere"),
+    "29 slots, distinct games per map, clocks never make a slot impossible");
+  const { SKIP_PRICE, CHEST_PRICE, POWER_UPS } = await import("../src/lib/economy.js");
+  const { PACKS } = await import("../src/lib/cards.js");
+  const { discountedPrice } = await import("../src/lib/discount.js");
+  const fakeDiscount = { shop_discount_until: new Date(Date.now() + 3600000).toISOString() };
+  const priceOf = (id) => POWER_UPS.find((x) => x.id === id)?.price;
+  check("v46 prices: skip >=10,000 even discounted, logical sinks",
+    SKIP_PRICE(1, 1) >= 12000
+    && discountedPrice(SKIP_PRICE(1, 1), fakeDiscount) >= 10000
+    && SKIP_PRICE(9, 10) > SKIP_PRICE(1, 1)
+    && priceOf("skip_token") === 15000
+    && priceOf("hint") === 1500 && priceOf("shield") === 4500
+    && priceOf("plus5s") === 5000 && priceOf("extra_life") === 9000
+    && CHEST_PRICE === 5000
+    && PACKS.find((x) => x.id === "pack_basic")?.price === 4000
+    && PACKS.find((x) => x.id === "pack_pro")?.price === 10000
+    && engine.includes("discountedPrice(SKIP_PRICE(level, map), profile)"),
+    "displayed skip price = charged price, discount still applies");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
