@@ -16,6 +16,7 @@ import { DailyChallengeCard } from "@/components/home/DailyChallengeCard";
 import { t4 } from "@/lib/i18n4";
 import { MissionsCard } from "@/components/home/MissionsCard";
 import { RaffleBanner } from "@/components/home/RaffleBanner";
+import { EventBanner } from "@/components/game/SaturdayEvent";
 import { useProfile } from "@/lib/ProfileContext";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
@@ -218,6 +219,9 @@ function HomePage() {
           )}
         </div>
       </section>
+
+      {/* Saturday Party event: countdown now, live celebration Sat 19:00 */}
+      <EventBanner />
 
       {/* PLAY — the one clear hero action */}
       <div className="mx-auto mt-4 max-w-sm">

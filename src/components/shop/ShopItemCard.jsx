@@ -3,12 +3,17 @@ import { CHEST_PRICE, RARITY, isOwned } from "@/lib/economy";
 import { DISCOUNT_PCT, discountedPrice, isDiscountActive } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
+import { tEvent } from "@/lib/saturdayEvent";
 
 const KIND_ICON = { skin: "🎨", frame: "🖼", effect: "✨", powerup: "⚡" };
 
 export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
   const lang = useLang();
-  const tr = (key, fallback) => { const s = t(lang, key); return s === key ? fallback : s; };
+  const tr = (key, fallback) => {
+    if (key === "item_party") return tEvent(lang, "skinName");
+    if (key === "item_frame_party") return tEvent(lang, "frameName");
+    const s = t(lang, key); return s === key ? fallback : s;
+  };
   const rarity = RARITY[item.rarity] || RARITY.common;
   const maxHearts = profile?.max_hearts || 3;
   const owned = isOwned(profile, item);
@@ -75,6 +80,10 @@ export function ShopItemCard({ item, profile, onBuy, onEquip, busy }) {
         ) : item.tournamentOnly ? (
           <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-bold uppercase tracking-wider text-amber-300">
             <Lock className="h-3.5 w-3.5" /> {t(lang, "shop_tournamentOnly")}
+          </div>
+        ) : item.eventOnly && !owned ? (
+          <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-fuchsia-400/40 bg-fuchsia-400/10 text-sm font-bold uppercase tracking-wider text-fuchsia-200">
+            <Lock className="h-3.5 w-3.5" /> 🎆 {tEvent(lang, "eventOnly")}
           </div>
         ) : item.chestOnly ? (
           <div className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-sm font-bold uppercase tracking-wider text-white/75">

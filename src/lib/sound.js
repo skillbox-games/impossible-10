@@ -36,3 +36,46 @@ export function playTone(kind, enabled = true, step = 0) {
     });
   } catch { /* sound is optional */ }
 }
+
+// v49 Saturday Party music: a short original WebAudio loop (no audio
+// files, no third-party tune) — bouncy square-wave melody + soft bass,
+// ~8 seconds, repeats while the event layer is on. startEventMusic is
+// idempotent and safe before a user gesture (the context just stays
+// suspended until the overlay's next pointerdown resumes it).
+let eventTimer = null;
+let eventStep = 0;
+const EVENT_MELODY = [523, 659, 784, 1047, 784, 659, 880, 784,
+  587, 740, 880, 1175, 880, 740, 659, 587,
+  523, 659, 784, 1047, 1319, 1047, 880, 784,
+  659, 587, 523, 587, 659, 0, 784, 0];
+const EVENT_BASS = [131, 0, 196, 0, 147, 0, 220, 0,
+  131, 0, 196, 0, 175, 0, 147, 0];
+function eventNote(freq, type, gain, dur) {
+  if (!freq || !ctx) return;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = type; o.frequency.value = freq;
+  const t = ctx.currentTime;
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+export function startEventMusic(enabled = true) {
+  if (typeof window === "undefined" || !enabled) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+  } catch { return; }
+  if (eventTimer) return;
+  const tick = () => {
+    const i = eventStep % EVENT_MELODY.length;
+    eventNote(EVENT_MELODY[i], "square", 0.035, 0.22);
+    if (i % 2 === 0) eventNote(EVENT_BASS[(i / 2) % EVENT_BASS.length], "triangle", 0.07, 0.4);
+    eventStep++;
+  };
+  tick();
+  eventTimer = window.setInterval(tick, 250);
+}
+export function stopEventMusic() {
+  if (eventTimer) { window.clearInterval(eventTimer); eventTimer = null; }
+  eventStep = 0;
+}

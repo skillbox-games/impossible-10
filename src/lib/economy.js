@@ -117,6 +117,7 @@ export const SKINS = [
   { id: "ice", kind: "skin", name: "Cryo Freeze", desc: "Cold blooded.", price: 120, currency: "gems", rarity: "epic" },
   { id: "gold", kind: "skin", name: "Molten Gold", desc: "Chest-exclusive legendary theme.", price: null, currency: "coins", rarity: "legendary", chestOnly: true },
   { id: "champion", kind: "skin", name: "Champion Aura", desc: "Tournament-only. Win a week to earn it.", price: null, currency: "gems", rarity: "legendary", tournamentOnly: true },
+  { id: "party", kind: "skin", name: "Saturday Party", desc: "Saturday event only. Beat Level 10 during the event.", price: null, currency: "gems", rarity: "legendary", eventOnly: true },
 ];
 
 export const FRAMES = [
@@ -125,6 +126,7 @@ export const FRAMES = [
   { id: "frame_gold", kind: "frame", name: "Gold Halo", desc: "For the wealthy.", price: 100, currency: "gems", rarity: "epic" },
   { id: "frame_champion", kind: "frame", name: "Champion Crown", desc: "Tournament-only. Top 1 of the week.", price: null, currency: "gems", rarity: "legendary", tournamentOnly: true },
   { id: "frame_crown", kind: "frame", name: "Crown of the 1%", desc: "Earned by beating Level 10. Cannot be bought.", price: null, currency: "gems", rarity: "legendary", bossOnly: true },
+  { id: "frame_party", kind: "frame", name: "Party Frame", desc: "Saturday event only. Beat Level 10 during the event.", price: null, currency: "gems", rarity: "legendary", eventOnly: true },
 ];
 
 export const MAX_HEART_UPGRADES = [
@@ -185,6 +187,7 @@ export function frameClass(id) {
   if (id === "frame_gold") return "ring-2 ring-amber-300 shadow-[0_0_16px_-2px_rgba(255,210,59,0.9)]";
   if (id === "frame_champion") return "ring-2 ring-fuchsia-400 shadow-[0_0_18px_-2px_rgba(232,64,255,0.9)]";
   if (id === "frame_crown") return "ring-2 ring-amber-300 shadow-[0_0_22px_-2px_rgba(255,210,59,1)]";
+  if (id === "frame_party") return "ring-2 ring-fuchsia-300 shadow-[0_0_22px_-2px_rgba(232,64,255,1)]";
   return "ring-1 ring-white/20";
 }
 

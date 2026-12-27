@@ -1521,5 +1521,73 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "displayed skip price = charged price, discount still applies");
 }
 
+// v49 Saturday Party event: fixed date, once-only prizes, 10 langs.
+{
+  const ev = await import("../src/lib/saturdayEvent.js");
+  const langs10 = ["en","he","ar","ru","es","pt","fr","de","hi","tr"];
+  // Sat 2027-01-02 19:00 Asia/Jerusalem (UTC+2) = 17:00 UTC, 1 hour.
+  check("v49 event dates: Sat 2027-01-02 19:00-20:00 Israel",
+    ev.EVENT_START_MS === Date.UTC(2027, 0, 2, 17, 0, 0)
+    && ev.EVENT_END_MS - ev.EVENT_START_MS === 3600000
+    && new Date(ev.EVENT_START_MS).getUTCDay() === 6
+    && ev.eventPhase(ev.EVENT_START_MS - 1) === "before"
+    && ev.eventPhase(ev.EVENT_START_MS) === "live"
+    && ev.eventPhase(ev.EVENT_END_MS - 1) === "live"
+    && ev.eventPhase(ev.EVENT_END_MS) === "ended",
+    "19:00 IST = 17:00 UTC; live for exactly one hour");
+  const p = ev.countdownParts(2 * 86400000 + 3 * 3600000 + 4 * 60000 + 5000);
+  check("v49 event countdown parts",
+    p.days === 2 && p.hours === 3 && p.mins === 4 && p.secs === 5
+    && ev.countdownParts(-1000).secs === 0);
+  const fresh = { event_claimed: [], event_gift_count: 0 };
+  const live = ev.EVENT_START_MS + 60000;
+  check("v49 event prizes once-only + admin/quit excluded",
+    ev.canClaimEventEntry(fresh, live)
+    && !ev.canClaimEventEntry({ ...fresh, event_claimed: [ev.EVENT_ENTRY_KEY] }, live)
+    && !ev.canClaimEventEntry(fresh, ev.EVENT_START_MS - 1)
+    && !ev.canClaimEventEntry(fresh, ev.EVENT_END_MS)
+    && !ev.canClaimEventEntry(null, live)
+    && ev.canClaimEventWin(fresh, { won: true }, live)
+    && !ev.canClaimEventWin({ ...fresh, event_claimed: [ev.EVENT_WIN_KEY] }, { won: true }, live)
+    && !ev.canClaimEventWin(fresh, { won: true, quit: true }, live)
+    && !ev.canClaimEventWin(fresh, { won: false }, live)
+    && !ev.canClaimEventWin(fresh, { won: true }, ev.EVENT_END_MS),
+    "entry+win once per profile; quit/admin runs and off-hours pay nothing");
+  check("v49 event gift cap + win prize scales with map",
+    ev.canClaimEventGift({ ...fresh, event_gift_count: ev.EVENT_GIFT_MAX - 1 }, live)
+    && !ev.canClaimEventGift({ ...fresh, event_gift_count: ev.EVENT_GIFT_MAX }, live)
+    && ev.eventWinPrize(1).coins === 50000 && ev.eventWinPrize(1).gems === 250
+    && ev.eventWinPrize(10).coins === 140000 && ev.eventWinPrize(10).gems === 700
+    && ev.eventWinPrize(5).coins > ev.eventWinPrize(1).coins
+    && ev.eventWinPrize(99).map === 10 && ev.eventWinPrize(0).map === 1
+    && ev.EVENT_ENTRY.coins === 2500 && ev.EVENT_ENTRY.gems === 10
+    && ev.EVENT_WIN_CARDS.length === 3,
+    "gifts capped; map1 50k/250 -> map10 140k/700 + 3 rare cards + party skin/frame");
+  const ph = (v) => [...String(v).matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort().join(",");
+  const i18nOk = langs10.every((l) => ev.EVENT_I18N_KEYS.every((k) => {
+    const v = ev.EVENT_I18N_LANGS[l]?.[k];
+    return typeof v === "string" && v.length > 0
+      && ph(v) === ph(ev.EVENT_I18N_LANGS.en[k]);
+  }));
+  check("v49 event i18n x10 complete + placeholders",
+    i18nOk && ev.tEvent("he", "title").includes("איוונט שבת")
+    && ev.tEvent("he", "disclaimer").includes("לא כסף אמיתי"),
+    `${ev.EVENT_I18N_KEYS.length} keys x 10 langs, in-game-only disclaimer in Hebrew`);
+  const readSrc49 = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const overlay = readSrc49("components/game/SaturdayEvent.jsx");
+  const profile = readSrc49("lib/ProfileContext.jsx");
+  const panel = readSrc49("components/game/AdminPanel.jsx");
+  const root = readSrc49("routes/__root.jsx");
+  const home = readSrc49("routes/_app/index.jsx");
+  const sound = readSrc49("lib/sound.js");
+  check("v49 event wired: banner+overlay+admin test, no test prizes",
+    home.includes("<EventBanner />") && root.includes("<EventOverlay />")
+    && overlay.includes("Fireworks") && overlay.includes("claimEventGift")
+    && profile.includes("canClaimEventWin(cur, run)")
+    && panel.includes("setEventTestMode")
+    && sound.includes("startEventMusic") && sound.includes("stopEventMusic"),
+    "home countdown, whole-game layer, owner-only local test mode");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

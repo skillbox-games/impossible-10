@@ -71,6 +71,8 @@ export function defaultProfile(nickname, refBy = "") {
     xp: 0,
     pass_claimed: [],
     team_box_claimed: [],
+    event_claimed: [],
+    event_gift_count: 0,
     group_code: "",
     gift_notice: "",
     mascot_on: true,
@@ -81,9 +83,9 @@ export function defaultProfile(nickname, refBy = "") {
 }
 
 
-const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements","missions_claimed","invite_claimed","tourney_claimed","trophy_road_claimed","equipped_cards","team_box_claimed","pass_claimed"];
+const ARRAY_FIELDS = ["owned_skins","owned_frames","owned_effects","achievements","missions_claimed","invite_claimed","tourney_claimed","trophy_road_claimed","equipped_cards","team_box_claimed","pass_claimed","event_claimed"];
 const OBJECT_FIELDS = ["map_progress","cards"];
-const NUMBER_FIELDS = ["nickname_changes","coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","bot_bonus_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days","xp"];
+const NUMBER_FIELDS = ["nickname_changes","coins","gems","unlocked_map","current_map","invites_count","ad_coins_today","max_hearts","streak_freezes","rewarded_hearts_today","bot_bonus_today","skip_tokens","extra_lives","plus5s","shields","hints","daily_streak","best_level","best_score","levels_passed_total","games_played","bots_beaten","bosses_beaten","gems_earned_total","trophies","daily_runs_total","daily_best_score","daily_best_level","best_streak_days","xp","event_gift_count"];
 const STRING_FIELDS = ["user_id","email","shop_discount_until","wheel_last_at","wheel_ad_date","ad_coins_date","rewarded_hearts_date","bot_bonus_date","equipped_skin","equipped_frame","equipped_effect","last_daily_claim","awarded_week","ref_by","group_code","daily_run_date","daily_best_date","gift_notice"];
 // Sane ceilings: a corrupt/edited save (or a hostile cloud row) must not
 // mint fractional/huge balances or break rendering with Infinity.
@@ -153,6 +155,8 @@ export function normalizeProfile(raw, nicknameHint = "") {
   out.trophy_road_claimed = [...new Set(out.trophy_road_claimed.filter((x) => Number.isInteger(x) && x >= 0 && x <= 100000))];
   out.tourney_claimed = [...new Set(out.tourney_claimed.filter((x) => typeof x === "string" && x.length <= 40))].slice(-100);
   out.team_box_claimed = [...new Set(out.team_box_claimed.filter((x) => typeof x === "string" && x.length <= 40))].slice(-100);
+  out.event_claimed = [...new Set(out.event_claimed.filter((x) => typeof x === "string" && x.length <= 60))].slice(-20);
+  out.event_gift_count = Math.min(1000, out.event_gift_count);
   out.unlocked_map = Math.min(10, Math.max(1, out.unlocked_map || 1));
   out.current_map = Math.min(out.unlocked_map, Math.max(1, out.current_map || 1));
   out.max_hearts = Math.min(5, Math.max(3, out.max_hearts || 3));

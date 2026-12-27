@@ -77,6 +77,13 @@
     --skin-accent: 45 100% 55%;
   }
 
+  [data-skin="party"] {
+    --skin-1: rgba(255, 64, 200, 0.3);
+    --skin-2: rgba(64, 220, 255, 0.22);
+    --skin-glow: rgba(255, 64, 200, 0.65);
+    --skin-accent: 315 100% 62%;
+  }
+
   [data-skin="champion"] {
     --skin-1: rgba(255, 215, 0, 0.3);
     --skin-2: rgba(232, 64, 255, 0.24);
@@ -643,3 +650,16 @@ input:-webkit-autofill{-webkit-text-fill-color:#fff!important;box-shadow:inset 0
 .twist-doom .twist-dark{animation:twist-darkflicker 2.4s steps(1,end) infinite}
 @keyframes twist-darkflicker{0%,88%,100%{opacity:1}90%{opacity:.55}93%{opacity:1}95%{opacity:.7}}
 @media (prefers-reduced-motion: reduce){.twist-doom .twist-dark{animation:none!important}}
+
+/* v49 Saturday Party falling gifts (overlay, edges of the screen). */
+@keyframes tt-gift-fall {
+  0% { transform: translateY(-70px) rotate(-14deg); }
+  50% { transform: translateY(52vh) rotate(14deg); }
+  100% { transform: translateY(112vh) rotate(-10deg); }
+}
+.tt-gift { animation: tt-gift-fall 8s linear forwards; }
+@keyframes tt-live-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.07); }
+}
+.tt-live-pill { animation: tt-live-pulse 1.1s ease-in-out infinite; }

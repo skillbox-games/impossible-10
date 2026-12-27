@@ -32,6 +32,7 @@ import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
 import { fr } from "@/lib/firstRun";
+import { tEvent } from "@/lib/saturdayEvent";
 
 const BOSS_VICTIM = { min: -1, color: "text-rose-300" };
 
@@ -237,6 +238,9 @@ export function EndScreen({
             {rewards.gems > 0 && <Chip tone="cyan">+{rewards.gems} 💎</Chip>}
             {rewards.xp > 0 && <Chip tone="cyan">+{rewards.xp} ⭐ XP</Chip>}
             {rewards.dailyClaim && <Chip tone="amber">🔥 {rewards.dailyClaim.streak} · +{rewards.dailyClaim.coins} 🪙</Chip>}
+            {rewards.eventPrize && (
+              <Chip tone="fuchsia">👑 {tEvent(lang, "winToast", { coins: rewards.eventPrize.coins.toLocaleString("en-US"), gems: rewards.eventPrize.gems })}</Chip>
+            )}
             {rewards.unlocked?.map((a) => (
               <Chip key={a.id} tone="fuchsia">
                 🏅 {t2(lang, "ach_" + a.id + "_title")}

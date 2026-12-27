@@ -15,6 +15,7 @@ import { detectCountryCode } from "@/lib/country";
 import { visitorHash, visitPayloads } from "@/lib/visitor";
 import { APP_VERSION } from "@/lib/version";
 import { SKINS, frameClass, isOwned } from "@/lib/economy";
+import { tEvent } from "@/lib/saturdayEvent";
 
 // Avatar disc per equipped theme skin (mirrors the [data-skin] palettes).
 const SKIN_BG = {
@@ -24,6 +25,7 @@ const SKIN_BG = {
   ice: "linear-gradient(180deg,#38bdf8,#1d4ed8)",
   gold: "linear-gradient(180deg,#f59e0b,#ea580c)",
   champion: "linear-gradient(180deg,#eab308,#c026d3)",
+  party: "linear-gradient(180deg,#ec4899,#06b6d4)",
 };
 
 // Center green PLAY goes to the home screen (owner 27.12); the big
@@ -45,7 +47,7 @@ export function AppShell({ children }) {
   const lang = useLang();
   const [skinOpen, setSkinOpen] = useState(false);
   const equippedSkin = SKINS.find((s) => s.id === (profile?.equipped_skin || "neon")) || SKINS[0];
-  const skinName = (skin) => { const v = t(lang, "item_" + skin.id); return v === "item_" + skin.id ? skin.name : v; };
+  const skinName = (skin) => skin.id === "party" ? tEvent(lang, "skinName") : (() => { const v = t(lang, "item_" + skin.id); return v === "item_" + skin.id ? skin.name : v; })();
   useEffect(() => {
     if (!skinOpen) return undefined;
     const onKey = (e) => { if (e.key === "Escape") setSkinOpen(false); };

@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin";
 import { adminListPlayers, adminSendGift } from "@/lib/adminGifts";
 import { slotsForMap } from "@/lib/mapTwists";
+import { isEventTestMode, setEventTestMode } from "@/lib/saturdayEvent";
 
 // v43 owner-only admin panel. Rendered ONLY for the owner nickname
 // (settings page checks before mounting), and every action needs the
@@ -28,6 +29,7 @@ export function AdminPanel() {
   const [giftGems, setGiftGems] = useState(10);
   const [giftLives, setGiftLives] = useState(3);
   const [giftCards, setGiftCards] = useState(1);
+  const [eventTest, setEventTest] = useState(() => isEventTestMode(profile?.nickname));
 
   if (!isAdminNick(profile?.nickname)) return null;
 
@@ -216,9 +218,24 @@ export function AdminPanel() {
               </div>
             )}
           </div>
+          <div className="rounded-xl border border-fuchsia-300/40 bg-fuchsia-400/10 p-3">
+            <p className="mb-2 text-sm font-extrabold text-fuchsia-200">🎆 בדיקת איוונט שבת</p>
+            <button className={btn}
+              onClick={() => {
+                const next = !eventTest;
+                setEventTestMode(next);
+                setEventTest(next);
+                toast.success(next ? "🎆 מצב בדיקת איוונט פעיל — רק במכשיר הזה" : "מצב בדיקת איוונט כבוי");
+              }}>
+              {eventTest ? "כבה מצב בדיקה ⏹️" : "הפעל איוונט עכשיו לבדיקה ▶️"}
+            </button>
+            <p className="mt-2 text-xs leading-relaxed text-white/60">
+              זיקוקים, מתנות נופלות ומוזיקה מיד, רק אצלך במכשיר. לא משפיע על שחקנים אחרים ולא נותן פרסים אמיתיים. האיוונט האמיתי: שבת 2.1.2027, 19:00–20:00.
+            </p>
+          </div>
           <button
             className="min-h-11 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-sm font-bold text-white active:scale-95"
-            onClick={() => { setAdminUnlocked(false); setUnlocked(false); }}
+            onClick={() => { setEventTestMode(false); setEventTest(false); setAdminUnlocked(false); setUnlocked(false); }}
           >
             🔒 נעל אדמין
           </button>

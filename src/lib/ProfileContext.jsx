@@ -24,7 +24,8 @@ import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
 import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, deleteCloudSocialData, signOutCloud, loadPendingRegistration, clearPendingRegistration, nicknameTaken, claimReferral, myReferralCount, isNicknameConflict } from "@/lib/account";
 import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice, loadSocial, saveSocial } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
-import { CARDS, MAX_CARD_COPIES, consumeEquippedCards } from "@/lib/cards";
+import { CARDS, MAX_CARD_COPIES, consumeEquippedCards, addCardCopies } from "@/lib/cards";
+import { EVENT_ENTRY, EVENT_ENTRY_KEY, EVENT_GIFT_COINS, EVENT_WIN_KEY, canClaimEventEntry, canClaimEventGift, canClaimEventWin, eventWinPrize, tEvent } from "@/lib/saturdayEvent";
 import { isAdminNick } from "@/lib/admin";
 import { TROPHY_ROAD } from "@/lib/tournaments";
 import { getLang, t } from "@/lib/i18n";
@@ -404,6 +405,7 @@ export function ProfileProvider({ children }) {
       if (item.tournamentOnly) return { ok: false, reason: "tournament" };
       if (item.bossOnly) return { ok: false, reason: "boss" };
       if (item.chestOnly) return { ok: false, reason: "chest" };
+      if (item.eventOnly) return { ok: false, reason: "event" };
       if (item.starter) return { ok: false, reason: "owned" };
       if (item.kind==="skin" && (cur.owned_skins||[]).includes(item.id)) return { ok:false, reason:"owned" };
       if (item.kind==="frame" && (cur.owned_frames||[]).includes(item.id)) return { ok:false, reason:"owned" };
@@ -610,6 +612,31 @@ export function ProfileProvider({ children }) {
           patchObj.equipped_frame = "frame_crown";
         }
       }
+      // v49 Saturday Party win prize: real Level-10 win during the
+      // live hour, any map (higher map pays more), once per profile.
+      // Admin runs arrive as quit=true and already returned above;
+      // test mode never reaches here (real clock check inside).
+      let eventPrize = null;
+      if (canClaimEventWin(cur, run)) {
+        eventPrize = eventWinPrize(map);
+        const cardGrant = addCardCopies(cur.cards, eventPrize.cards);
+        patchObj.event_claimed = [...(cur.event_claimed || []), EVENT_WIN_KEY];
+        patchObj.cards = cardGrant.cards;
+        patchObj.coins = (patchObj.coins || cur.coins || 0) + eventPrize.coins + cardGrant.refund;
+        gemsGained += eventPrize.gems;
+        if (!(cur.owned_skins || []).includes(eventPrize.skin)) {
+          patchObj.owned_skins = [...(cur.owned_skins || []), eventPrize.skin];
+        }
+        patchObj.equipped_skin = eventPrize.skin;
+        if (!(cur.owned_frames || []).includes(eventPrize.frame)) {
+          patchObj.owned_frames = [...(patchObj.owned_frames || cur.owned_frames || []), eventPrize.frame];
+        }
+        patchObj.equipped_frame = eventPrize.frame;
+        toast.success(tEvent(getLang() || "en", "winToast", {
+          coins: eventPrize.coins.toLocaleString("en-US"),
+          gems: eventPrize.gems,
+        }), { duration: 9000 });
+      }
       if (run.botBeaten && !alreadyRewarded) patchObj.bots_beaten = (cur.bots_beaten || 0) + 1;
       if (botBonus > 0) {
         patchObj.bot_bonus_date = todayKey();
@@ -703,10 +730,35 @@ export function ProfileProvider({ children }) {
         console.error("leaderboard save failed", e);
       }
 
-      return { coins: coinsGained + dailyBonus, gems: gemsGained, xp: xpGained, unlocked: newAch, botBonus, dailyClaim, claimStrip };
+      return { coins: coinsGained + dailyBonus + (eventPrize?.coins || 0), gems: gemsGained, xp: xpGained, unlocked: newAch, botBonus, dailyClaim, claimStrip, eventPrize };
     },
     [patch, syncAchievementsNow, claimDaily],
   );
+
+  /** v49 Saturday Party entry gift: once per profile, real live hour
+   *  only (admin test mode pays nothing — see saturdayEvent.js). */
+  const claimEventEntry = useCallback(async () => {
+    const cur = ref.current;
+    if (!canClaimEventEntry(cur)) return { ok: false };
+    await patch({
+      event_claimed: [...(cur.event_claimed || []), EVENT_ENTRY_KEY],
+      coins: (cur.coins || 0) + EVENT_ENTRY.coins,
+      gems: (cur.gems || 0) + EVENT_ENTRY.gems,
+      gems_earned_total: (cur.gems_earned_total || 0) + EVENT_ENTRY.gems,
+    });
+    return { ok: true, ...EVENT_ENTRY };
+  }, [patch]);
+
+  /** v49 falling gift tap: small coins, capped per player per event. */
+  const claimEventGift = useCallback(async () => {
+    const cur = ref.current;
+    if (!canClaimEventGift(cur)) return { ok: false };
+    await patch({
+      event_gift_count: (cur.event_gift_count || 0) + 1,
+      coins: (cur.coins || 0) + EVENT_GIFT_COINS,
+    });
+    return { ok: true, coins: EVENT_GIFT_COINS };
+  }, [patch]);
 
   const spinWheel = useCallback(async (viaAd = false) => {
     const cur = ref.current; if (!cur) return { ok: false };
@@ -1103,7 +1155,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref, claimTrophyRoad, claimTournamentPrize, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
+    setPref, claimTrophyRoad, claimTournamentPrize, claimEventEntry, claimEventGift, spinWheel, claimInviteTier, claimAdCoins, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
