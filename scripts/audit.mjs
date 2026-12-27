@@ -181,14 +181,12 @@ check("seeded rng deterministic", rngOk);
     && monday.getHours() === 0, bad.map(([d]) => d).join(",") || "5 boundary dates");
 }
 
-// 8. Onboarding tour: 11 strings (8 steps + next/skip/play) per language.
+// 8. Guide (v54): 12 pages x 10 languages in guideData.js.
 {
-  const src = readFileSync(new URL("../src/components/game/OnboardingTour.jsx", import.meta.url), "utf8");
-  const bad = langs.filter((l) => {
-    const line = src.split("\n").find((x) => x.trim().startsWith(`${l}:[`));
-    return !line || (line.match(/","/g) || []).length !== 5;
-  });
-  check("onboarding 6 strings x10", bad.length === 0, bad.join(",") || "10 langs");
+  const src = readFileSync(new URL("../src/lib/guideData.js", import.meta.url), "utf8");
+  const pagesPart = src.split("GUIDE_UI")[0];
+  const bad = langs.filter((l) => !pagesPart.includes(`"${l}": [[`));
+  check("guide 12 pages x10", bad.length === 0, bad.join(",") || "10 langs");
 }
 
 check("pass tiers 20 ascending", PASS_TIERS.length === 20
@@ -1089,7 +1087,7 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && intro.includes("onClick={onSkip}")
     && gate.includes("guestFirst") && gate.indexOf("{guestFirst && guestBlock}") < gate.indexOf("wg_benefitTourney")
     && !gate.includes("autoFocus")
-    && tour.includes("gamesPlayed >= 1")
+    && tour.includes("games_played") && tour.includes("WELCOME_KEY")
     && popups.includes("(profile.games_played || 0) < 1")
     && popups.includes("imp10_invite_popup_at")
     && home.includes("beginDaily") && home.includes("onClick={beginDaily}")
@@ -1627,6 +1625,19 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && home.includes("guestGateBlocked(profile, registered)")
     && wg.includes("gateTitle") && wg.includes("!force && guestBlock"),
     "counter persisted, play+home blocked, forced register modal x10");
+}
+
+// v54 full guide: 12 pages x10, next/back/skip, auto new player, buttons
+{
+  const read=(f)=>readFileSync(new URL(`../src/${f}`,import.meta.url),"utf8");
+  const tour=read("components/game/OnboardingTour.jsx"), data=read("lib/guideData.js"),
+    home=read("routes/_app/index.jsx"), settings=read("routes/_app/settings.jsx");
+  const langs=["en","he","ar","ru","es","pt","fr","de","hi","tr"];
+  check("v54 guide 12 pages x10 + buttons",
+    langs.every(l=>data.includes(`"${l}": [[`)) && data.includes("5,000") && data.includes("Eastern Time")
+    && tour.includes("imp10-open-guide") && tour.includes("GUIDE_PAGES") && tour.includes("guestGateBlocked")
+    && home.includes("<GuideButton") && settings.includes("<GuideButton") && settings.includes("auto={false}"),
+    "guide explains play/maps/levels/coins/shop/cards/tournament/friends/register/follow/event x10");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

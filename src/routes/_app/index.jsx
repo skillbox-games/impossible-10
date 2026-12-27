@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { RegisterPrompt } from "@/components/game/RegisterPrompt";
 import { InstallPrompt } from "@/components/game/PwaPrompt";
 import { WelcomeGate } from "@/components/game/WelcomeGate";
-import { OnboardingTour } from "@/components/game/OnboardingTour";
+import { OnboardingTour, GuideButton } from "@/components/game/OnboardingTour";
 import { HomePopups, WheelPopup, InvitePopup } from "@/components/game/Popups";
 import { BattleCard } from "@/components/game/BattleCards";
 import { RewardedHeartModal } from "@/components/game/RewardedHeartModal";
@@ -256,6 +256,7 @@ function HomePage() {
         <p className="mt-2 text-center text-sm font-bold text-white text-outline-sm">
           {profile ? `${t(lang, "home_unlimitedRetries")} · ${today ? new Date().toLocaleDateString(lang, { month: "short", day: "numeric", year: "numeric" }) : t(lang, "home_today")}` : t4(lang, "home_first30")}
         </p>
+        <GuideButton className="btn-3d btn-purple mt-3 w-full px-3 py-2.5 text-white" />
         {/* how it works, in 3 short steps */}
         <ol className="mt-3 grid grid-cols-3 gap-2">
           {["home_step1", "home_step2", "home_step3"].map((k) => (

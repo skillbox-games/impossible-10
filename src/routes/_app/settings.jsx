@@ -14,6 +14,7 @@ import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { VerifiedBadge } from "@/components/game/VerifiedNick";
 import { AdminPanel } from "@/components/game/AdminPanel";
+import { OnboardingTour, GuideButton } from "@/components/game/OnboardingTour";
 import { isAdminNick } from "@/lib/admin";
 import { validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
 
@@ -147,6 +148,7 @@ function SettingsPage() {
 
   return (
     <div>
+      <OnboardingTour auto={false} />
       <header className="arena-banner px-4 py-5 text-center">
         <div className="animate-bounce-soft relative text-5xl">🦊</div>
         <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">⚙️ {t(lang, "settings")}</h1>
@@ -368,6 +370,7 @@ function SettingsPage() {
             {registered ? t4(lang, "invite_steps") : t4(lang, "invite_registerFirst")}
           </span>
         </button>
+        <GuideButton className="rounded-xl border border-fuchsia-400/40 bg-fuchsia-400/[0.10] px-4 py-3 text-left text-white" />
         <Link
           to="/how-to-play"
           className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"
