@@ -1205,13 +1205,14 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const home = readSrc("routes/_app/index.jsx");
   const begin = readSrc("lib/useBeginRun.js");
   const ctx = readSrc("lib/ProfileContext.jsx");
-  check("v37 PLAY: bottom nav starts run, shared begin, catch+guest fallback",
-    shell.includes("useBeginRun") && shell.includes("onClick={beginRun}")
-    && home.includes("useBeginRun({ nick, setNick })")
+  check("v48 PLAY: bottom green PLAY goes home, home PLAY NOW starts run",
+    shell.includes('<Link to="/" aria-label={t(lang, "home")}')
+    && !shell.includes("useBeginRun") && !shell.includes("onClick={beginRun}")
+    && home.includes("useBeginRun({ nick, setNick })") && home.includes("onClick={begin}")
     && begin.includes("catch") && begin.includes("play_guestFallback")
     && begin.includes("randomGuestNick()") && begin.includes('navigate({ to: "/play"')
     && ctx.includes("finally") && ctx.includes("setReady(true)"),
-    "nav PLAY = home PLAY; failure toasts and still starts a guest run; ready in finally");
+    "nav PLAY = home screen; home PLAY NOW starts run with guest fallback");
   const guard = readFileSync(new URL("../public/chunk-guard.js", import.meta.url), "utf8");
   const main = readSrc("main.jsx");
   const rootRoute = readSrc("routes/__root.jsx");

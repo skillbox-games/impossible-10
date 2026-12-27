@@ -14,7 +14,6 @@ import { supabase } from "@/lib/supabase";
 import { detectCountryCode } from "@/lib/country";
 import { visitorHash, visitPayloads } from "@/lib/visitor";
 import { APP_VERSION } from "@/lib/version";
-import { useBeginRun } from "@/lib/useBeginRun";
 import { SKINS, frameClass, isOwned } from "@/lib/economy";
 
 // Avatar disc per equipped theme skin (mirrors the [data-skin] palettes).
@@ -27,8 +26,8 @@ const SKIN_BG = {
   champion: "linear-gradient(180deg,#eab308,#c026d3)",
 };
 
-// Center PLAY starts a run from any tab (shared useBeginRun logic),
-// so the first tab is a dedicated Tournaments tab, not duplicate Home.
+// Center green PLAY goes to the home screen (owner 27.12); the big
+// PLAY NOW button on home is what actually starts a run.
 const NAV = [
   { to: "/tournament", label: "tournament", icon: Trophy, bg: "linear-gradient(180deg,#d97706,#be185d)" },
   { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#ec4899,#be185d)" },
@@ -43,7 +42,6 @@ let visitCountStarted = false;
 
 export function AppShell({ children }) {
   const { profile, equip } = useProfile();
-  const { begin: beginRun, busy: playBusy } = useBeginRun();
   const lang = useLang();
   const [skinOpen, setSkinOpen] = useState(false);
   const equippedSkin = SKINS.find((s) => s.id === (profile?.equipped_skin || "neon")) || SKINS[0];
@@ -237,15 +235,14 @@ export function AppShell({ children }) {
         <div className="relative mx-auto flex items-end justify-between rounded-[26px] border-[3px] border-white bg-indigo-950/70 px-2 pb-2 pt-2 shadow-[0_8px_0_rgba(30,27,75,.6),0_20px_36px_rgba(0,0,0,.4)] backdrop-blur-xl">
           {NAV.slice(0, 2).map((item) => <NavItem key={item.to} item={item} active={pathname === item.to}
             badge={item.to === "/cards" && ownedCards > 0 ? ownedCards : null} />)}
-          <button type="button" onClick={beginRun} disabled={playBusy}
-            aria-label={t2(lang, "playCaps")}
-            className="btn-3d btn-green animate-play relative -mt-9 h-[74px] w-[74px] shrink-0 !rounded-full disabled:opacity-70">
+          <Link to="/" aria-label={t(lang, "home")} aria-current={pathname === "/" ? "page" : undefined}
+            className="btn-3d btn-green animate-play relative -mt-9 h-[74px] w-[74px] shrink-0 !rounded-full">
             <span className="flex flex-col items-center leading-none">
               <Play className="h-8 w-8 fill-white" />
               <span className="text-[11px] font-black tracking-wide">{t2(lang, "playCaps")}</span>
             </span>
             {wheelReady && <span className="badge-dot">!</span>}
-          </button>
+          </Link>
           {NAV.slice(2).map((item) => <NavItem key={item.to} item={item} active={pathname === item.to} />)}
         </div>
       </nav>
