@@ -112,16 +112,43 @@ export function queueAdminStart(map, level) {
   } catch { /* ignore */ }
 }
 
+let consumedAdminStart = null;
+let consumedAdminStartAt = 0;
+
+/** Peek at a queued admin jump WITHOUT consuming it (play route needs
+ *  the map before GameEngine mounts; v47 QA found the route clamped
+ *  the map to unlocked_map, so an admin jump to a locked map silently
+ *  played Map 1's classic tasks). */
+export function peekAdminStart(nickname) {
+  if (!isAdminUnlocked(nickname)) return null;
+  if (consumedAdminStart && Date.now() - consumedAdminStartAt < 30000) return consumedAdminStart;
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(ADMIN_START_KEY) || "null");
+    if (!parsed) return null;
+    return {
+      map: Math.min(10, Math.max(1, Math.floor(Number(parsed?.map) || 1))),
+      level: Math.min(10, Math.max(1, Math.floor(Number(parsed?.level) || 1))),
+    };
+  } catch { return null; }
+}
+
 export function consumeAdminStart(nickname) {
   if (!isAdminUnlocked(nickname)) return null;
+  // v47 QA: GameEngine can remount (route key changes when the profile
+  // finishes loading) — the first mount consumed the queue and the
+  // remount silently started Map 1 Level 1. Cache the consumed jump
+  // for this page load so every mount of the same run agrees.
+  if (consumedAdminStart && Date.now() - consumedAdminStartAt < 30000) return consumedAdminStart;
   try {
     const raw = window.sessionStorage.getItem(ADMIN_START_KEY);
     window.sessionStorage.removeItem(ADMIN_START_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return {
+    consumedAdminStart = {
       map: Math.min(10, Math.max(1, Math.floor(Number(parsed?.map) || 1))),
       level: Math.min(10, Math.max(1, Math.floor(Number(parsed?.level) || 1))),
     };
+    consumedAdminStartAt = Date.now();
+    return consumedAdminStart;
   } catch { return null; }
 }

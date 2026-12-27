@@ -5,8 +5,11 @@ import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
+import { slotGame } from "@/lib/mapTwists";
+import { t5 } from "@/lib/i18n5";
+import { t6 } from "@/lib/i18n6";
 
-export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3, bestLevel = 0, beatTarget = null }) {
+export function HUD({ level, map = 1, lives, score, streak, daily, runCoins, maxLives = 3, bestLevel = 0, beatTarget = null }) {
   const lang = useLang();
   const meta = LEVEL_META[Math.min(level, 10) - 1];
   const heartSlots = Math.max(maxLives, lives, 3);
@@ -68,7 +71,8 @@ export function HUD({ level, lives, score, streak, daily, runCoins, maxLives = 3
         />
       </div>
       <p className="hud-name mt-1 truncate text-center text-xs font-black uppercase leading-tight tracking-[0.24em] text-white text-outline-sm">
-        {meta ? t3(lang, `levelName${meta.n}`) : ""}
+        {(() => { const slot = slotGame(map, level); const pre = { tapOrder: "tapOrder", patternEcho: "pattern", arrowRush: "arrow" }[slot];
+          return slot ? (pre ? t5(lang, `${pre}Name`) : t6(lang, `${slot}Name`)) : meta ? t3(lang, `levelName${meta.n}`) : ""; })()}
       </p>
     </div>
   );

@@ -56,20 +56,20 @@ export function MaintenanceGate({ children }) {
     } else setWrong(true);
   };
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-indigo-950 via-purple-900 to-rose-900 px-5 py-8 text-center">
-      <div className="animate-bounce-soft text-[clamp(4rem,16dvh,7rem)]" aria-hidden="true">🔧🎮</div>
-      <h1 className="font-heading text-outline mt-2 max-w-lg text-[clamp(1.9rem,7dvh,3rem)] font-extrabold leading-tight text-white">
+    <div className="flex h-[100dvh] flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-indigo-950 via-purple-900 to-rose-900 px-5 py-4 text-center">
+      <div className="animate-bounce-soft text-[clamp(2.6rem,10dvh,5rem)]" aria-hidden="true">🔧🎮</div>
+      <h1 className="font-heading text-outline mt-2 max-w-lg text-[clamp(1.6rem,5.5dvh,2.6rem)] font-extrabold leading-tight text-white">
         {s.title}
       </h1>
       <p className="mt-3 max-w-md text-[clamp(1rem,3.4dvh,1.25rem)] font-bold leading-snug text-white/90">
         {s.sub}
       </p>
-      <p className="mt-5 rounded-3xl border-4 border-white bg-black/45 px-6 py-3 font-heading text-[clamp(1.6rem,6dvh,2.6rem)] font-black tabular-nums text-amber-300" dir="ltr" aria-live="polite">
+      <p className="mt-4 rounded-3xl border-4 border-white bg-black/45 px-6 py-3 font-heading text-[clamp(1.6rem,6dvh,2.6rem)] font-black tabular-nums text-amber-300" dir="ltr" aria-live="polite">
         {s.back} {pad(h)}:{pad(m)}:{pad(sec)}
       </p>
       <p className="mt-3 text-3xl" aria-hidden="true">🌆 ☣️ 🏔️ 🌵 🛰️ 🌋 👾 🦑 👑 💀</p>
       {(
-        <div className="mt-6">
+        <div className="mt-4">
           {!showAdmin ? (
             <button onClick={() => setShowAdmin(true)}
               className="rounded-full border border-white/40 bg-black/35 px-4 py-2 text-sm font-bold text-white/85 active:scale-95">

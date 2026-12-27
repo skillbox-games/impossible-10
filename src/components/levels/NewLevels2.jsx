@@ -257,8 +257,8 @@ export function LevelBalance({ rng, onDone, boost = 0, map = 5, soundOn = true }
       last = now;
       if (!doneRef.current) {
         // Random gusts push the needle; gravity pulls it off-centre.
-        if (rng() < dt * 0.9) s.drift = (rng() * 2 - 1) * (0.55 + map * 0.06);
-        s.vel += (s.pos * (0.55 + map * 0.05) + s.drift) * dt;
+        if (rng() < dt * 0.55) s.drift = (rng() * 2 - 1) * (0.32 + map * 0.035);
+        s.vel += (s.pos * (0.34 + map * 0.03) + s.drift) * dt;
         s.vel *= 0.985;
         s.pos += s.vel * dt * 2.2;
         if (Math.abs(s.pos) >= 1) {

@@ -727,6 +727,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
         <div className="mt-1.5 shrink-0">
           <HUD
             level={level}
+            map={map}
             lives={lives}
             score={score}
             streak={streak}

@@ -9,6 +9,7 @@ import { getLang, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { useProfile } from "@/lib/ProfileContext";
 import { safeLocalGet } from "@/lib/storage";
+import { peekAdminStart } from "@/lib/admin";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (search) => ({
@@ -39,6 +40,11 @@ function PlayPage() {
   const isDaily = Boolean(daily) && daily === todayKey();
   const dateKey = todayKey();
   const unlockedMap = Math.min(10, Math.max(1, profile?.unlocked_map || 1));
+  // v47: a queued admin jump (owner + code) plays the CHOSEN map even
+  // if it is still locked in the profile — otherwise the jump silently
+  // fell back to Map 1 and its classic tasks.
+  const adminJump = ready ? peekAdminStart(profile?.nickname) : null;
+  const playMap = adminJump ? adminJump.map : Math.min(unlockedMap, Math.max(1, map || 1));
 
   return (
     <div className="play-screen flex h-[100dvh] flex-col overflow-hidden">
@@ -55,13 +61,13 @@ function PlayPage() {
       </div>
       {ready ? (
         <GameEngine
-          key={`${isDaily ? dateKey : "classic"}-${bot || "solo"}-${Math.min(unlockedMap, Math.max(1, map || 1))}-${name}-${rival}-${beat}-${lvl}`}
+          key={`${isDaily ? dateKey : "classic"}-${bot || "solo"}-${playMap}-${name}-${rival}-${beat}-${lvl}`}
           nick={name}
           daily={isDaily}
           dateKey={dateKey}
           bot={bot.slice(0, 32)}
           beatTarget={lvl > 0 ? { nick: rival, score: beat, level: lvl, daily: isDaily ? dateKey : "" } : null}
-          map={Math.min(unlockedMap, Math.max(1, map || 1))}
+          map={playMap}
         />
       ) : (
         <div className="flex flex-1 items-center justify-center" aria-busy="true">
