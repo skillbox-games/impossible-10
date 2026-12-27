@@ -1605,5 +1605,17 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "4 channels, 5000 once per device/profile, i18n7 x10");
 }
 
+
+// v52 social gift gate: 20s away + return + confirm, no fake verification
+{
+  const read=(f)=>readFileSync(new URL(`../src/${f}`,import.meta.url),"utf8");
+  const comp=read("components/home/SocialChannels.jsx");
+  check("v52 gift gate 20s-away+confirm",
+    comp.includes("AWAY_MS = 20000") && comp.includes("visibilitychange")
+    && comp.includes("imp10_social_gift_pending") && comp.includes("giftConfirmQ")
+    && comp.includes("giftTooFast") && !comp.includes('onClick={claim} disabled={busy} className="btn-3d btn-green mt-4 w-full py-3 text-lg disabled:opacity-60">\n              {t7(lang, "giftDid")}'),
+    "must open channel, stay away 20s, return, confirm; once-only claim unchanged");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);
