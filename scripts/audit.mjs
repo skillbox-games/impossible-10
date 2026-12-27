@@ -1617,5 +1617,17 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "must open channel, stay away 20s, return, confirm; once-only claim unchanged");
 }
 
+// v53 guest gate: 3 games then registration
+{
+  const read=(f)=>readFileSync(new URL(`../src/${f}`,import.meta.url),"utf8");
+  const gate=read("lib/guestGate.js"), play=read("routes/play.jsx"), home=read("routes/_app/index.jsx"), wg=read("components/game/WelcomeGate.jsx");
+  check("v53 guest 3-game registration gate",
+    gate.includes("GUEST_GAME_LIMIT = 3") && gate.includes("imp10_guest_games")
+    && play.includes("guestGateBlocked") && play.includes("countGuestGame") && play.includes("<WelcomeGate force />")
+    && home.includes("guestGateBlocked(profile, registered)")
+    && wg.includes("gateTitle") && wg.includes("!force && guestBlock"),
+    "counter persisted, play+home blocked, forced register modal x10");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

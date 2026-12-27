@@ -10,6 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { requestMagicLink, normEmail, savePendingRegistration, getKnownRegisteredEmail, ALREADY_REGISTERED, NO_ACCOUNT } from "@/lib/account";
 import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
+import { t7 } from "@/lib/i18n7";
 import { currentBeatTarget } from "@/lib/share";
 
 // v3 key: players who saw the old gate (or a cached old version) see this new one.
@@ -17,7 +18,7 @@ const SEEN_KEY = "imp10_welcome_seen_v32";
 export { APP_VERSION } from "@/lib/version";
 import { APP_VERSION } from "@/lib/version";
 
-export function WelcomeGate() {
+export function WelcomeGate({ force = false } = {}) {
   const lang = useLang();
   const { user, register, isLoadingAuth } = useAuth();
   const { profile, ready, startProfile } = useProfile();
@@ -28,13 +29,14 @@ export function WelcomeGate() {
   const [mode, setMode] = useState(knownEmail ? "login" : "register"); // register | login
   const [step, setStep] = useState("form"); // form | sent
   const [nick, setNick] = useState("");
+  const nickValue = nick || profile?.nickname || "";
   const [email, setEmail] = useState(knownReal);
   const [optIn, setOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  if (!ready || isLoadingAuth || dismissed || user || profile?.registered || profile?.user_id || profile?.email) return null;
+  if (!ready || isLoadingAuth || (!force && dismissed) || user || profile?.registered || profile?.user_id || profile?.email) return null;
   const close = () => { try { window.localStorage.setItem(SEEN_KEY, "1"); } catch { /* ignore */ } setDismissed(true); };
 
   // First-run quick play: ONE tap from this gate into a run — no email,
@@ -74,7 +76,7 @@ export function WelcomeGate() {
   const sendLink = async (e) => {
     e?.preventDefault();
     const cleanEmail = normEmail(email);
-    const cleanNick = normalizeNick(nick);
+    const cleanNick = normalizeNick(nickValue);
     if (mode === "register" && cleanNick.length < 2) { setError(t(lang, "wg_errNick")); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) { setError(t(lang, "wg_errEmail")); return; }
     setBusy(true); setError("");
@@ -116,14 +118,14 @@ export function WelcomeGate() {
           : "font-heading mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-white/25 bg-white/[0.06] text-base text-white active:scale-95 disabled:opacity-60"}>
         <Play className="h-6 w-6" /> {t(lang, "wg_playGuest")}
       </button>
-      <p className="mt-1.5 text-center text-[12px] text-white/70">{t(lang, "guest")}</p>
+      <p className="mt-1.5 text-center text-[12px] text-white/70">{t7(lang, "gateNote")}</p>
     </>
   );
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/80 focus:border-emerald-400/60 focus:outline-none";
   // aria-modal promises keyboard users stay inside: trap Tab within the
   // dialog and let Escape dismiss it like the ✕ button does.
   const trapKeys = (e) => {
-    if (e.key === "Escape") { close(); return; }
+    if (e.key === "Escape") { if (!force) close(); return; }
     if (e.key !== "Tab") return;
     const els = [...e.currentTarget.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href]')]
       .filter((el) => el.offsetParent !== null);
@@ -135,20 +137,22 @@ export function WelcomeGate() {
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm" onKeyDown={trapKeys}>
-      <div role="dialog" aria-modal="true" aria-labelledby="wg-title" className="relative my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border-2 border-emerald-400/40 bg-[#120b24] p-6 shadow-2xl"><button type="button" onClick={close} aria-label={t(lang,"closeBtn")} className="absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-xl text-white">✕</button>
+      <div role="dialog" aria-modal="true" aria-labelledby="wg-title" className="relative my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border-2 border-emerald-400/40 bg-[#120b24] p-6 shadow-2xl">{!force && <button type="button" onClick={close} aria-label={t(lang,"closeBtn")} className="absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-xl text-white">✕</button>}
         <p className="text-center text-4xl" aria-hidden="true">🎮</p>
         <h2 id="wg-title" className="font-heading mt-2 text-center text-[26px] leading-tight text-white">
-          {step === "sent" ? <>{t(lang, "wg_checkYour")}<br /><span className="text-emerald-400">{t(lang, "wg_emailWord")}</span></> :
+          {force && step !== "sent" ? <span className="text-emerald-400">{t7(lang, "gateTitle")}</span> :
+           step === "sent" ? <>{t(lang, "wg_checkYour")}<br /><span className="text-emerald-400">{t(lang, "wg_emailWord")}</span></> :
            mode === "login" ? <>{t(lang, "wg_welcome")}<br /><span className="text-emerald-400">{t(lang, "wg_backWord")}</span></> :
            <>{t(lang, "wg_welcomeTo")}<br /><span className="text-emerald-400">TRAP TOWN 10</span></>}
         </h2>
         <p className="mt-2 text-center text-sm leading-relaxed text-white/70">
-          {step === "sent" ? <>{t(lang, "wg_sentTap")}<br /><b className="text-emerald-300">{email}</b><br />{t(lang, "wg_sentReturn")}</> :
+          {force && step !== "sent" ? t7(lang, "gateBody") :
+           step === "sent" ? <>{t(lang, "wg_sentTap")}<br /><b className="text-emerald-300">{email}</b><br />{t(lang, "wg_sentReturn")}</> :
            mode === "login" ? t(lang, "wg_loginBody") :
            <>{t(lang, "wg_regBody1")}<br /><b className="text-white">{t(lang, "wg_regFree")}</b><br />{t(lang, "wg_regEmailNote")}</>}
         </p>
 
-        {guestFirst && guestBlock}
+        {guestFirst && !force && guestBlock}
 
         {step === "form" && mode === "register" && (
           <ul className="mt-4 space-y-2 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] font-medium text-white/85">
@@ -164,7 +168,7 @@ export function WelcomeGate() {
             {mode === "register" && (
               <div>
                 <label htmlFor="wg-nick" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/75">{t(lang, "nickname")}</label>
-                <input id="wg-nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="nickname" className={inputCls} />
+                <input id="wg-nick" value={nickValue} onChange={(e) => setNick(e.target.value)} maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="nickname" className={inputCls} />
               </div>
             )}
             <div>
@@ -201,7 +205,7 @@ export function WelcomeGate() {
           </div>
         )}
 
-        {!guestFirst && guestBlock}
+        {!guestFirst && !force && guestBlock}
 
         <div className="mt-4 flex items-center justify-between text-[13px]">
           {knownEmail ? <span className="text-white/70">{t(lang, "wg_alreadyRegistered")}</span> : (

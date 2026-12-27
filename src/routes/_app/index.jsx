@@ -25,6 +25,8 @@ import { resetCountdown, todayKey } from "@/lib/gameLogic";
 import { safeLocalGet } from "@/lib/storage";
 import { useBeginRun } from "@/lib/useBeginRun";
 import { isRegistered } from "@/lib/discount";
+import { guestGateBlocked } from "@/lib/guestGate";
+import { isAdminUnlocked } from "@/lib/admin";
 import { TROPHY_ROAD, fetchQueue, leagueFor, tournamentDefs } from "@/lib/tournaments";
 import { DAILY_REWARDS, MISSIONS, activeEvent, dailyQuests, missionProgress, nextPassTier } from "@/lib/economy";
 import { BOTS, botSnapshot } from "@/lib/bots";
@@ -177,7 +179,7 @@ function HomePage() {
 
   return (
     <div>
-      <WelcomeGate />
+      <WelcomeGate force={guestGateBlocked(profile, registered) && !isAdminUnlocked(profile?.nickname)} />
       <OnboardingTour />
       <HomePopups />
 
