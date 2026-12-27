@@ -17,64 +17,32 @@ export const MOUNT_GRACE_MS = 350;
 export const inMountGrace = (startRef) =>
   performance.now() - startRef.current < MOUNT_GRACE_MS;
 
-// v37 pause core -----------------------------------------------------------
-// Pausing must never buy thinking/viewing time: countdowns freeze via
-// useCountdown's running flag, every non-countdown setTimeout goes through
-// usePausableTimers (remaining time is banked on pause, re-armed on resume),
-// and elapsed-time refs are shifted forward by the paused duration so
-// speed scoring and reaction windows exclude the pause entirely. The
-// GameEngine overlay is fully opaque, so memorize/timing/reaction content
-// is never visible while paused either.
-export function usePausableTimers(paused) {
+// v42: NO pause anywhere (owner 27.12: "pause = cheat, remove it").
+// Timers are plain setTimeouts on real time. Hiding the tab/app never
+// freezes a trap: countdown deadlines are performance.now() based with a
+// setTimeout backup that still fires in a hidden tab, so switching away
+// only burns your own time.
+export function useTimers() {
   const state = useRef(null);
-  if (state.current === null) state.current = { next: 1, jobs: new Map(), paused: false };
+  if (state.current === null) state.current = { next: 1, jobs: new Map() };
   const s = state.current;
-  const arm = (job) => {
-    job.due = performance.now() + job.remaining;
-    job.id = window.setTimeout(() => { s.jobs.delete(job.key); job.fn(); }, Math.max(0, job.remaining));
-  };
-  useEffect(() => {
-    if (paused === s.paused) return;
-    s.paused = paused;
-    const now = performance.now();
-    for (const job of s.jobs.values()) {
-      if (paused) {
-        if (job.id) { window.clearTimeout(job.id); job.id = 0; job.remaining = Math.max(0, job.due - now); }
-      } else if (!job.id) arm(job);
-    }
-  }, [paused]);
   useEffect(() => () => {
-    for (const job of s.jobs.values()) if (job.id) window.clearTimeout(job.id);
+    for (const id of s.jobs.values()) window.clearTimeout(id);
     s.jobs.clear();
   }, [s]);
   return useMemo(() => ({
     later: (ms, fn) => {
       const key = s.next++;
-      const job = { key, fn, remaining: ms, due: 0, id: 0 };
-      s.jobs.set(key, job);
-      if (!s.paused) arm(job);
+      const id = window.setTimeout(() => { s.jobs.delete(key); fn(); }, Math.max(0, ms));
+      s.jobs.set(key, id);
       return key;
     },
     clear: (key) => {
-      const job = s.jobs.get(key);
-      if (job?.id) window.clearTimeout(job.id);
+      const id = s.jobs.get(key);
+      if (id) window.clearTimeout(id);
       s.jobs.delete(key);
     },
   }), [s]);
-}
-
-// Shift performance.now()/Date.now() start refs forward by however long
-// the game was paused, so elapsed = now - start excludes paused time.
-// Refs still at 0 (not started yet) are left alone.
-export function useShiftOnResume(paused, ...refs) {
-  const since = useRef(0);
-  useEffect(() => {
-    if (paused) { since.current = performance.now(); return; }
-    if (!since.current) return;
-    const delta = performance.now() - since.current;
-    since.current = 0;
-    for (const r of refs) if (r && r.current > 0) r.current += delta;
-  }, [paused]);
 }
 
 export function useCountdown(totalMs, onExpire, running = true, resetKey = 0, boost = 0) {

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown, inMountGrace, usePausableTimers, useShiftOnResume } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, inMountGrace, useTimers } from "./shared";
 import { STROOP_COLORS } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ function nextQuestion(rng) {
   };
 }
 
-export default function Level2Stroop({ rng, onDone, boost, map = 1, firstRun = false, paused = false }) {
+export default function Level2Stroop({ rng, onDone, boost, map = 1, firstRun = false }) {
   const lang = useLang();
   const TOTAL = Math.max(6500, 9000 - (map - 1) * 350); // >=~590ms/answer on Map 10 (wrong tap resets the streak)
   const NEEDED = Math.min(11, 7 + Math.floor((map - 1) / 2));
@@ -29,8 +29,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1, firstRun = f
   const [streak, setStreak] = useState(0);
   const [q, setQ] = useState(() => nextQuestion(rng));
   const [wrongFlash, setWrongFlash] = useState(false);
-  const timers = usePausableTimers(paused);
-  useShiftOnResume(paused, startRef);
+  const timers = useTimers();
 
   const finish = (pass, why = "") => {
     if (doneRef.current) return;
@@ -45,13 +44,13 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1, firstRun = f
         false,
         t3(lang, "l2Fail").replace("{x}", streak).replace("{y}", NEEDED),
       ),
-    !paused,
+    true,
     0,
     boost,
   );
 
   const pick = (color) => {
-    if (paused || inMountGrace(startRef)) return;
+    if (inMountGrace(startRef)) return;
     if (doneRef.current) return;
     if (color.name === q.ink.name) {
       const next = streak + 1;

@@ -1171,7 +1171,9 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "first EXIT tap with progress only arms; second tap quits");
 }
 
-// v37: pause (boolean, opaque, timers freeze), PLAY starts a run from
+// v37/v42: pause was REMOVED in v42 (owner: pause = cheat) — no button,
+// no Esc/P, no auto-pause, no overlay, no paused plumbing in levels.
+// PLAY starts a run from
 // the bottom nav via shared logic, ready flips in finally, bundle-cache
 // self-healing (resource guard, boot watchdog, guard clearing,
 // version.json update check on focus, never mid-run).
@@ -1183,22 +1185,22 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "Level5StarCatch","Level6GreenLight","Level7OddEmoji","Level8SecretNumber",
     "Level9Backwards","Level10Boss"];
   const levels = levelFiles.map((n) => readSrc(`components/levels/${n}.jsx`));
-  check("v37 pause: boolean in engine, button, Esc/P, opaque, auto-pause",
-    engine.includes("const [paused, setPaused] = useState(false)")
-    && !engine.includes('setPhase("paused")')
-    && engine.includes("pause_btn") && engine.includes("⏸")
-    && engine.includes('e.key === "Escape"') && engine.includes('e.code === "KeyP"')
-    && engine.includes("bg-indigo-950 px-6") && !engine.includes("bg-indigo-950/9")
-    && engine.includes("visibilitychange") && engine.includes("setPaused(true)")
-    && engine.includes("paused={paused}"),
-    "paused boolean (not a phase), opaque overlay, visibility auto-pause");
-  check("v37 pause: every level freezes countdown + non-countdown timers",
-    shared.includes("usePausableTimers") && shared.includes("useShiftOnResume")
-    && levels.every((src) => src.includes("paused"))
-    && levels.filter((src) => src.includes("!paused")).length >= 8
-    && levels.filter((src) => src.includes("usePausableTimers(paused)")).length >= 7
-    && levels.every((src) => src.includes("useShiftOnResume(paused")),
-    "countdowns get !paused; show/spawn/reaction/boss timers bank remaining; elapsed refs shift");
+  const endScreen = readSrc("components/game/EndScreen.jsx");
+  check("v42 no pause: no button/Esc/P/auto-pause/overlay in engine",
+    !engine.includes("setPaused") && !engine.includes("pause_btn")
+    && !engine.includes("\u23f8") && !engine.includes('e.code === "KeyP"')
+    && !engine.includes("visibilitychange") && !engine.includes("paused={"),
+    "pause removed entirely; timers keep running on real time");
+  check("v42 no pause: levels/shared have no paused plumbing",
+    !shared.includes("usePausableTimers") && !shared.includes("useShiftOnResume")
+    && shared.includes("export function useTimers")
+    && levels.every((src) => !src.includes("paused")),
+    "no level can be frozen; hiding the tab only burns your own time");
+  check("v42 end screen: exactly one restart button (sticky, one line)",
+    (endScreen.match(/onClick=\{onPlayAgain\}/g) || []).length === 1
+    && endScreen.includes("whitespace-nowrap")
+    && !endScreen.includes("retryFrom1"),
+    "duplicate hero+sticky restart buttons merged into the sticky one");
   const shell = readSrc("components/layout/AppShell.jsx");
   const home = readSrc("routes/_app/index.jsx");
   const begin = readSrc("lib/useBeginRun.js");

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
-import { Pause, Volume2, VolumeX, X } from "lucide-react";
+import { Volume2, VolumeX, X } from "lucide-react";
 import { HUD } from "./HUD";
 import { LevelIntro } from "./LevelIntro";
 import { FailScreen } from "./FailScreen";
@@ -35,7 +35,7 @@ import { t4 } from "@/lib/i18n4";
 import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
 import { hasCelebratedFirstWin, introSeconds, isFirstRunProfile, markFirstWinCelebrated } from "@/lib/firstRun";
-import { usePausableTimers, useShiftOnResume } from "@/components/levels/shared";
+import { useTimers } from "@/components/levels/shared";
 
 const LEVEL_COMPONENTS = [
   Level1Timing,
@@ -79,13 +79,10 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
   const [bestStreak, setBestStreak] = useState(0);
   const [skipsUsed, setSkipsUsed] = useState(0);
   const [phase, setPhase] = useState("intro");
-  // v37 pause: a boolean overlay on top of the current phase (never a
-  // phase of its own, so fail/end/intro state survives a pause intact).
-  // Levels receive `paused` and freeze countdowns + non-countdown timers;
-  // the overlay below is fully opaque, so memorize/timing/reaction
-  // content is hidden while paused and no window can be stretched.
-  const [paused, setPaused] = useState(false);
-  const engineTimers = usePausableTimers(paused);
+  // v42: NO pause (owner 27.12: pause = cheat). No button, no Esc/P, no
+  // auto-pause on tab/app switch — every timer keeps running on real
+  // time, so leaving mid-trap only burns your own seconds.
+  const engineTimers = useTimers();
   const [attempt, setAttempt] = useState(0);
   const [roastIdx, setRoastIdx] = useState(0);
   const [reason, setReason] = useState("");
@@ -160,29 +157,12 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     bestLevel: profile?.best_level || 0,
     celebrateFirstWin,
   });
-  const goPlay = () => { setCelebrateFirstWin(false); setPaused(false); setPhase("play"); };
+  const goPlay = () => { setCelebrateFirstWin(false); setPhase("play"); };
   useEffect(() => {
     if (phase !== "intro") return undefined;
-    const t = engineTimers.later(introSec * 1000, goPlay); // how-to intro, skippable, pause-frozen
+    const t = engineTimers.later(introSec * 1000, goPlay); // how-to intro, skippable
     return () => engineTimers.clear(t);
   }, [phase, level, attempt, breather, introSec]);
-  // Run-duration clock excludes paused time.
-  useShiftOnResume(paused, startedAt);
-  const canPause = phase === "intro" || phase === "play";
-  // Auto-pause when the tab/app is hidden mid-run; the player resumes
-  // manually, so returning never drops them into a live trap.
-  useEffect(() => {
-    const onVis = () => {
-      if (document.visibilityState === "hidden" && (phase === "intro" || phase === "play") && !savedRef.current) {
-        setPaused(true);
-      }
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [phase]);
-  // Fail/end screens are static: never leave a stale pause over them.
-  useEffect(() => { if (phase === "fail" || phase === "end") setPaused(false); }, [phase]);
-
   const animationsOn = motionOk(profile);
   const soundOn = profile?.sound_on !== false;
 
@@ -399,7 +379,6 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
   };
 
   const retry = () => {
-    setPaused(false);
     setShielded(false);
     setBreather(false);
     setAttempt((a) => a + 1);
@@ -407,7 +386,6 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
   };
 
   const resumeRun = (hearts) => {
-    setPaused(false);
     savedRef.current = false;
     setRunCoins(0);
     setLevelsPassed(0);
@@ -550,7 +528,6 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
   };
 
   const playAgain = () => {
-    setPaused(false);
     runSeed.current = Math.floor(Math.random() * 1e9);
     startedAt.current = Date.now();
     prevBest.current = { score: profile?.best_score || 0, level: profile?.best_level || 0 };
@@ -596,26 +573,6 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target?.tagName;
     const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-    // Esc always toggles pause; P too, except while typing (words use P).
-    if (!e.repeat && canPause && (e.key === "Escape" || (e.code === "KeyP" && !typing))) {
-      e.preventDefault(); setPaused((v) => !v); return;
-    }
-    if (paused) {
-      // Keep focus inside the pause overlay and swallow play keys, so
-      // Tab+Enter/Space/1-9 can never reach the frozen level behind it.
-      if (e.key === "Tab") {
-        const btns = [...document.querySelectorAll("[data-pause-ui]")];
-        if (btns.length) {
-          e.preventDefault();
-          const cur = btns.indexOf(document.activeElement);
-          const next = cur < 0 ? 0 : (cur + (e.shiftKey ? -1 : 1) + btns.length) % btns.length;
-          btns[next].focus();
-        }
-        return;
-      }
-      if (!e.target?.closest?.("[data-pause-ui]")) e.preventDefault();
-      return;
-    }
     if (phase === "play" && !typing) {
       const choices = [...document.querySelectorAll("[data-kbd]:not(:disabled)")];
       if (/^[1-9]$/.test(e.key) && choices[Number(e.key) - 1]) {
@@ -665,18 +622,6 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
           >
             <X className="h-3 w-3" /> {quitArmed ? t2(lang, "quitSure") : t3(lang, "exit")}
           </button>
-          {canPause && (
-            <button
-              type="button"
-              onClick={() => setPaused(true)}
-              aria-pressed={paused}
-              aria-label={t4(lang, "pause_btn")}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-white/30 bg-black/30 px-2.5 py-1.5 text-white active:scale-95"
-            >
-              <Pause className="h-4 w-4" aria-hidden="true" />
-              <span aria-hidden="true" className="sr-only">⏸</span>
-            </button>
-          )}
           <button
             onClick={() => setPref?.("sound_on", !soundOn)}
             aria-pressed={soundOn}
@@ -718,7 +663,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
 
         {phase === "play" && (
           <div key={`${level}-${attempt}-${runId}`} className="animate-level-in flex min-h-0 flex-1 flex-col">
-            <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} firstRun={firstRun} paused={paused} />
+            <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} firstRun={firstRun} />
           </div>
         )}
       </div>
@@ -730,23 +675,6 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
         <div key={gainFx.key} aria-live="polite"
           className="animate-gain-float pointer-events-none fixed left-1/2 top-[22%] z-50 -translate-x-1/2 rounded-full border-[3px] border-white bg-emerald-600 px-4 py-1.5 font-heading text-2xl font-extrabold text-white shadow-[0_6px_0_rgba(6,78,59,.8),0_16px_30px_rgba(0,0,0,.4)]">
           +{gainFx.pts.toLocaleString("en-US")} ⭐{gainFx.streak >= 3 ? ` 🔥×${gainFx.streak}` : ""}
-        </div>
-      )}
-
-      {paused && canPause && (
-        <div role="dialog" aria-modal="true" aria-label={t4(lang, "paused_title")}
-          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-indigo-950 px-6 text-center">
-          <span aria-hidden="true" className="text-7xl leading-none">⏸</span>
-          <p className="font-heading text-4xl font-extrabold text-white text-outline-sm">{t4(lang, "paused_title")}</p>
-          <p className="max-w-sm text-sm font-bold text-white/85">{t4(lang, "pause_hint")}</p>
-          <button type="button" data-pause-ui autoFocus onClick={() => setPaused(false)}
-            className="btn-3d btn-green min-h-14 w-full max-w-xs px-6 py-3 text-2xl">
-            {t4(lang, "resume_btn")}
-          </button>
-          <button type="button" data-pause-ui onClick={exitRun}
-            className={`btn-3d min-h-12 w-full max-w-xs px-6 py-2 text-base ${quitArmed ? "btn-pink" : "btn-purple"}`}>
-            {quitArmed ? t2(lang, "quitSure") : t3(lang, "exit")}
-          </button>
         </div>
       )}
 

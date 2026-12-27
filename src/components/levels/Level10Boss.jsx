@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LevelFrame, inMountGrace, usePausableTimers, useShiftOnResume } from "./shared";
+import { LevelFrame, inMountGrace, useTimers } from "./shared";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -136,11 +136,9 @@ function DeadlineBar({ deadline }) {
   );
 }
 
-function TimingStage({ target, tapLabel, onTap, paused = false }) {
+function TimingStage({ target, tapLabel, onTap }) {
   const markerRef = useRef(null);
   const startRef = useRef(performance.now());
-  // Marker sweep freezes across a pause (start shifts on resume).
-  useShiftOnResume(paused, startRef);
   const position = () => {
     const cycle = ((performance.now() - startRef.current) / target.sweepMs + target.offset) % 2;
     return (cycle <= 1 ? cycle : 2 - cycle) * 100;
@@ -173,7 +171,7 @@ function TimingStage({ target, tapLabel, onTap, paused = false }) {
   );
 }
 
-export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = false }) {
+export default function Level10Boss({ rng, onDone, boost = 0, map = 1 }) {
   const lang = useLang();
   const plan = useMemo(() => makePlan(rng, map), []);
   const startRef = useRef(performance.now());
@@ -183,14 +181,9 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
   const lastBoostRef = useRef(0);
   const [deadline, setDeadlineState] = useState(null);
   const [s, setS] = useState({ phase: 1, step: 0, mode: "timing", event: 0, flash: -1, entry: 0 });
-  // Pause: phase-driver timers freeze (memory playback, reaction waits,
-  // intermissions), the active deadline banks its remaining time, and
-  // elapsed scoring shifts — timing/memory/reaction windows cannot be
-  // stretched, and the opaque overlay hides the stage meanwhile.
-  const timers = usePausableTimers(paused);
-  useShiftOnResume(paused, startRef);
-  const pausedRef = useRef(paused); pausedRef.current = paused;
-  const frozenDeadlineRef = useRef(null);
+  // Every phase driver and deadline runs on real time; leaving the
+  // tab/app never stretches a timing/memory/reaction window.
+  const timers = useTimers();
   const m = Math.max(0, map - 1);
 
   const setDeadline = (next) => {
@@ -202,23 +195,8 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
     if (eligible) boostBankRef.current = 0;
     const total = baseMs + banked;
     const next = { at: performance.now() + total, total, eligible, phase, id: `${phase}-${performance.now()}` };
-    if (pausedRef.current) { frozenDeadlineRef.current = { ...next, remaining: total }; setDeadline(null); }
-    else setDeadline(next);
+    setDeadline(next);
   };
-  // Bank / restore the active deadline across a pause.
-  useEffect(() => {
-    if (paused) {
-      const cur = deadlineRef.current;
-      if (cur) {
-        frozenDeadlineRef.current = { ...cur, remaining: Math.max(0, cur.at - performance.now()) };
-        setDeadline(null);
-      }
-    } else if (frozenDeadlineRef.current) {
-      const f = frozenDeadlineRef.current;
-      frozenDeadlineRef.current = null;
-      setDeadline({ at: performance.now() + f.remaining, total: f.total, eligible: f.eligible, phase: f.phase, id: f.id });
-    }
-  }, [paused]);
   const finish = (pass, why = "") => {
     if (doneRef.current) return;
     doneRef.current = true;
@@ -238,25 +216,22 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
     lastBoostRef.current = boost;
     const add = delta * 5000;
     const cur = deadlineRef.current;
-    const frozen = frozenDeadlineRef.current;
     if (cur?.eligible && cur.at > performance.now()) {
       setDeadline({ ...cur, at: cur.at + add, total: cur.total + add });
-    } else if (frozen?.eligible) {
-      frozenDeadlineRef.current = { ...frozen, remaining: frozen.remaining + add, total: frozen.total + add };
     } else {
       boostBankRef.current += add;
     }
   }, [boost]);
 
-  // Deadline expiry (backup to the per-phase timers below). While
-  // paused the deadline is banked (null), so this cannot fire.
+  // Deadline expiry (backup to the per-phase timers below); the
+  // setTimeout still fires in a hidden tab, so hiding cannot save you.
   useEffect(() => {
-    if (!deadline || paused) return undefined;
+    if (!deadline) return undefined;
     const id = window.setTimeout(() => {
       if (!doneRef.current && deadlineRef.current?.id === deadline.id) failTime(deadline.phase);
     }, Math.max(0, deadline.at - performance.now()) + 20);
     return () => window.clearTimeout(id);
-  }, [deadline, paused]);
+  }, [deadline]);
 
   const startPhase = (phase) => {
     setDeadline(null);
@@ -308,7 +283,7 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
   }, [s.phase, s.step, s.mode, s.event]);
 
   const tapTiming = (pos) => {
-    if (paused || doneRef.current || s.mode !== "timing" || inMountGrace(startRef)) return;
+    if (doneRef.current || s.mode !== "timing" || inMountGrace(startRef)) return;
     if (expired()) return failTime(1);
     const target = plan.timing[s.step];
     if (Math.abs(pos - target.center) > target.width / 2) return fail("bossFailTiming", 1);
@@ -318,7 +293,7 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
   };
 
   const tapPad = (pad) => {
-    if (paused || doneRef.current) return;
+    if (doneRef.current) return;
     if (s.mode === "memory-watch") return fail("bossFailMemory", 2);
     if (s.mode !== "memory-input") return;
     if (expired()) return failTime(2);
@@ -331,7 +306,7 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
   const reactionEvent = plan.reaction[s.event];
   const greensDone = plan.reaction.slice(0, s.event).filter((e) => e.type === "green").length;
   const tapReaction = () => {
-    if (paused || doneRef.current || s.mode !== "reaction") return;
+    if (doneRef.current || s.mode !== "reaction") return;
     if (reactionEvent?.type !== "green") return fail("bossFailReaction", 3);
     if (expired()) return failTime(3);
     setDeadline(null);
@@ -342,7 +317,7 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
   const round = s.phase === 4 ? plan.reverseRounds[s.step]
     : s.phase === 5 ? plan.overdrive[s.step] : null;
   const pickChoice = (option) => {
-    if (paused || doneRef.current || s.mode !== "choice" || !round) return;
+    if (doneRef.current || s.mode !== "choice" || !round) return;
     if (expired()) return failTime(s.phase);
     if (option !== round.answer) {
       return fail(s.phase === 5 ? "bossFailOverdrive" : "bossFailReverse", s.phase);
@@ -405,7 +380,7 @@ export default function Level10Boss({ rng, onDone, boost = 0, map = 1, paused = 
         )}
 
         {s.mode === "timing" && (
-          <TimingStage key={s.step} target={plan.timing[s.step]} paused={paused}
+          <TimingStage key={s.step} target={plan.timing[s.step]}
             tapLabel={t3(lang, "bossTap")} onTap={tapTiming} />
         )}
 

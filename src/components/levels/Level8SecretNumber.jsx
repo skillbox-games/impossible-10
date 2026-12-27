@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown, inMountGrace, usePausableTimers, useShiftOnResume } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, inMountGrace, useTimers } from "./shared";
 import { makeSecretRounds, SECRET_ROUNDS } from "@/lib/secretNumber";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -13,7 +13,7 @@ import { t3 } from "@/lib/i18n3";
 // paid hint only eliminates ONE decoy in ONE round — it never names the
 // answer. (The old Higher/Lower level auto-filled the middle guess, so
 // repeated GUESS presses always won, and its fail text printed the secret.)
-export default function Level8SecretNumber({ rng, onDone, boost, hint, map = 1, paused = false }) {
+export default function Level8SecretNumber({ rng, onDone, boost, hint, map = 1 }) {
   const lang = useLang();
   const TOTAL = Math.max(12000, 21000 - (map - 1) * 900); // map1: 21s … map10: 12.9s for 3 rounds
   const startRef = useRef(performance.now());
@@ -27,8 +27,7 @@ export default function Level8SecretNumber({ rng, onDone, boost, hint, map = 1, 
   const hintAppliedRef = useRef(false);
   const hintPendingRef = useRef(false);
   const round = rounds[roundIdx];
-  const timers = usePausableTimers(paused);
-  useShiftOnResume(paused, startRef);
+  const timers = useTimers();
 
   const finish = (pass, why = "") => {
     if (doneRef.current) return;
@@ -36,7 +35,7 @@ export default function Level8SecretNumber({ rng, onDone, boost, hint, map = 1, 
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l8FailTime")), !paused, 0, boost);
+  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l8FailTime")), true, 0, boost);
 
   // Paid hint, once per level: cross out one tempting decoy (one that
   // matches exactly one clue) in the current round. Never the secret.
@@ -57,7 +56,7 @@ export default function Level8SecretNumber({ rng, onDone, boost, hint, map = 1, 
   }, [hint]); // applyHint reads refs/rounds only, stable for the level
 
   const pick = (value) => {
-    if (paused || doneRef.current || lockRef.current || inMountGrace(startRef)) return;
+    if (doneRef.current || lockRef.current || inMountGrace(startRef)) return;
     if (eliminated?.round === roundIdx && eliminated.value === value) return;
     lockRef.current = true;
     const ok = value === round.secret;

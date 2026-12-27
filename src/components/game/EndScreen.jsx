@@ -256,17 +256,9 @@ export function EndScreen({
         )}
 
         <div className="mt-4 grid gap-2.5">
-          {/* Retry is the hero: the one-more-run urge dies if sharing
-              (leaving the game) is the biggest button on this screen. */}
-          {!won ? (
-            <NeonButton onClick={onPlayAgain} variant="danger" size="lg" className="w-full">
-              <RotateCcw className="h-5 w-5" /> {t4(lang, "end_oneMore")} {t3(lang, "retryFrom1")}
-            </NeonButton>
-          ) : (
-            <NeonButton onClick={onPlayAgain} variant="accent" size="lg" className="w-full">
-              <RotateCcw className="h-5 w-5" /> {t3(lang, "playAgain")}
-            </NeonButton>
-          )}
+          {/* v42: exactly ONE restart button — the sticky bar below, always
+              visible without scrolling. (There used to be a second hero
+              button here too; owner asked why twice.) */}
           {strip && (
             <div className="rounded-2xl border-2 border-amber-300/50 bg-amber-400/[0.09] p-3 text-left">
               {strip.claimable ? (
@@ -381,10 +373,12 @@ export function EndScreen({
         </p>
       </div>
 
-      {/* sticky one-more-run: the retry urge should never need a scroll */}
+      {/* sticky one-more-run: THE restart button (only one on this screen), so
+          the retry urge never needs a scroll. Starts a fresh run at
+          Level 1 via onPlayAgain. */}
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-white/15 bg-black/70 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <div className="mx-auto flex w-full max-w-sm gap-2.5">
-          <NeonButton onClick={onPlayAgain} variant={won ? "accent" : "danger"} size="lg" className="flex-1">
+          <NeonButton onClick={onPlayAgain} variant={won ? "accent" : "danger"} size="lg" className="min-w-0 flex-1 whitespace-nowrap px-4 text-lg sm:text-xl">
             <RotateCcw className="h-5 w-5" /> {won ? t3(lang, "playAgain") : t4(lang, "end_oneMore")}
           </NeonButton>
           <button onClick={share} aria-label={t3(lang, "shareThisResult")}

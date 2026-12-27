@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown, usePausableTimers, useShiftOnResume } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, useTimers } from "./shared";
 import { SHAPES } from "@/lib/gameData";
 import { shuffle } from "@/lib/gameLogic";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { t3 } from "@/lib/i18n3";
 
 
 
-export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1, paused = false }) {
+export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }) {
   const lang = useLang();
   const TOTAL = Math.max(2600, 4500 - (map - 1) * 260);
   const SHOW = Math.max(700, 1200 - (map - 1) * 70); // 6 shapes must actually be seeable
@@ -28,9 +28,8 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1, 
     return shuffle(rng, [missing, ...decoys]);
   }, [missing, shown]);
 
-  // Memorize window freezes under the opaque overlay (see Level3).
-  const timers = usePausableTimers(paused);
-  useShiftOnResume(paused, startRef);
+  // Memorize window runs on real time (see Level3).
+  const timers = useTimers();
   useEffect(() => {
     const t = timers.later(SHOW, () => setPhase("guess"));
     return () => timers.clear(t);
@@ -45,7 +44,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1, 
   const timer = useCountdown(
     TOTAL,
     () => finish(false, t3(lang, "l4FailTime").replace("{x}", missing.glyph)),
-    phase === "guess" && !paused,
+    phase === "guess",
     0,
     boost,
   );
@@ -82,10 +81,10 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1, 
                 data-kbd
                 aria-keyshortcuts={String(i + 1)}
                 aria-label={`${s.glyph} ${i + 1}`}
-                onClick={() => { if (!paused) finish(
+                onClick={() => finish(
                     s.id === missing.id,
                     s.id === missing.id ? "" : t3(lang, "l4FailWrong").replace("{x}", missing.glyph).replace("{y}", s.glyph),
-                  ); } }
+                  )}
                 className={cn(
                   "font-heading flex h-[clamp(4rem,13.5dvh,6rem)] items-center justify-center rounded-2xl border border-white/15 bg-white/[0.05]",
                   "text-3xl text-white transition-transform active:scale-95 hover:border-cyan-400/50",

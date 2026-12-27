@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LevelFrame, usePausableTimers, useShiftOnResume } from "./shared";
+import { LevelFrame, useTimers } from "./shared";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
@@ -8,7 +8,7 @@ import { fr } from "@/lib/firstRun";
 // v13: elapsed time is painted by direct DOM writes from rAF (no setState per
 // frame), so the counter is perfectly smooth and matches real time. Result
 // gets a big ✓/✗ badge that stays ~1.9s so success/fail is unmistakable.
-export default function Level1Timing({ onDone, map = 1, firstRun = false, paused = false }) {
+export default function Level1Timing({ onDone, map = 1, firstRun = false }) {
   const lang = useLang();
   const TARGET = 5000 + (map - 1) * 600;
   const TOLERANCE = Math.max(70, 150 - (map - 1) * 10); // 70ms floor: below that it is luck, not timing
@@ -24,12 +24,7 @@ export default function Level1Timing({ onDone, map = 1, firstRun = false, paused
   const finishedRef = useRef(false);
   const resultTimeoutRef = useRef(0);
   const timerRef = useRef(null);
-  // Pause freezes the timing window: hide/auto/result timers bank their
-  // remaining time and startRef shifts on resume, so pausing mid-count
-  // cannot stretch the felt interval (overlay is opaque too).
-  const timers = usePausableTimers(paused);
-  useShiftOnResume(paused, startRef);
-  const pausedRef = useRef(paused); pausedRef.current = paused;
+  const timers = useTimers();
   useEffect(() => () => {
     timers.clear(timeoutRef.current);
     timers.clear(hideTimeoutRef.current);
@@ -45,7 +40,6 @@ export default function Level1Timing({ onDone, map = 1, firstRun = false, paused
     setTimerVisible(true);
     startRef.current = performance.now();
     const paint = () => {
-      if (pausedRef.current) { rafRef.current = requestAnimationFrame(paint); return; }
       const el = performance.now() - startRef.current;
       if (timerRef.current) timerRef.current.textContent = (Math.min(el, 2000) / 1000).toFixed(2);
       if (el < 2000 && !doneRef.current) rafRef.current = requestAnimationFrame(paint);
@@ -57,7 +51,6 @@ export default function Level1Timing({ onDone, map = 1, firstRun = false, paused
   const tapRef = useRef(null);
 
   const tap = (auto = false) => {
-    if (paused && !auto) return;
     if (phase === "idle" && !auto) return begin();
     if (phase !== "running" || doneRef.current) return;
     doneRef.current = true;
@@ -145,7 +138,7 @@ export default function Level1Timing({ onDone, map = 1, firstRun = false, paused
         <button
           data-kbd-primary
           aria-keyshortcuts="Space"
-          onClick={() => { if (!paused) (phase === "result" ? finishRef.current?.() : tap()); }}
+          onClick={() => (phase === "result" ? finishRef.current?.() : tap())}
           className={cn(
             "font-heading mt-2 flex h-[clamp(6.5rem,30dvh,12rem)] w-[clamp(6.5rem,30dvh,12rem)] shrink-0 items-center justify-center rounded-full border-2 text-xl transition-transform active:scale-95",
             phase === "running"

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { LevelFrame, TimerBar, inMountGrace, useCountdown, usePausableTimers, useShiftOnResume } from "./shared";
+import { LevelFrame, TimerBar, inMountGrace, useCountdown, useTimers } from "./shared";
 import { playTone } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 
 // Catch the Star — tap ⭐, never tap 💣. Kid-friendly reflex, no math.
-export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true, paused = false }) {
+export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn = true }) {
   const lang = useLang();
   // Balanced by simulation (perfect-player Monte Carlo, 20k runs/map):
   // difficulty must come from speed/bombs, not from star supply luck.
@@ -28,8 +28,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
   const [tiles, setTiles] = useState({}); // cell -> {id, kind}
   const [caught, setCaught] = useState(0);
   const [boom, setBoom] = useState(null);
-  const timers = usePausableTimers(paused);
-  useShiftOnResume(paused, startRef);
+  const timers = useTimers();
   const spawnedOnce = useRef(false);
 
   const finish = (pass, why = "") => {
@@ -38,7 +37,7 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l5FailTime")), !paused, 0, boost);
+  const timer = useCountdown(TOTAL, () => finish(false, t3(lang, "l5FailTime")), true, 0, boost);
 
   useEffect(() => {
     const spawn = () => {
@@ -55,15 +54,14 @@ export default function Level5StarCatch({ rng, onDone, boost, map = 1, soundOn =
         return { ...prev, [cell]: { id, kind } };
       });
     };
-    if (paused) return undefined; // no spawns while paused; tile life freezes via timers
     if (!spawnedOnce.current) { spawnedOnce.current = true; spawn(); }
     const speed = Math.max(200, SPAWN - caught * 22); // faster with every star
     const iv = window.setInterval(spawn, speed);
     return () => window.clearInterval(iv);
-  }, [caught, paused]);
+  }, [caught]);
 
   const tap = (cell) => {
-    if (paused || doneRef.current || inMountGrace(startRef)) return;
+    if (doneRef.current || inMountGrace(startRef)) return;
     const tile = tiles[cell];
     if (!tile) return;
     if (tile.kind === "bomb") {

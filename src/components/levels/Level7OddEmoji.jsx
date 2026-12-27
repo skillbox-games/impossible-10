@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { LevelFrame, TimerBar, useCountdown, inMountGrace, useShiftOnResume } from "./shared";
+import { LevelFrame, TimerBar, useCountdown, inMountGrace } from "./shared";
 import { EMOJI_PAIRS } from "@/lib/gameData";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
@@ -12,13 +12,12 @@ const ROUNDS = [
   { size: 8, ms: 2800 },
 ];
 
-export default function Level7OddEmoji({ rng, onDone, boost, map = 1, paused = false }) {
+export default function Level7OddEmoji({ rng, onDone, boost, map = 1 }) {
   const lang = useLang();
   const ROUNDS2 = ROUNDS.map((r)=>({size: Math.min(9, r.size + Math.floor((map-1)/3)), ms: Math.max(1800, r.ms - (map-1)*140)})); // 1800ms floor: 9x9 scan must be skill, not a guess
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
   const [round, setRound] = useState(0);
-  useShiftOnResume(paused, startRef);
 
   const boards = useMemo(
     () =>
@@ -41,13 +40,13 @@ export default function Level7OddEmoji({ rng, onDone, boost, map = 1, paused = f
   const timer = useCountdown(
     board.ms,
     () => finish(false, t3(lang, "l7FailTime").replace("{x}", round + 1).replace("{y}", boards.length)),
-    !paused,
+    true,
     round,
     boost,
   );
 
   const tap = (index) => {
-    if (paused || doneRef.current || inMountGrace(startRef)) return;
+    if (doneRef.current || inMountGrace(startRef)) return;
     if (index !== board.oddIndex) {
       return finish(
         false,

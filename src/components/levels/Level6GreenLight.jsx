@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LevelFrame, TimerBar, inMountGrace, useCountdown, usePausableTimers, useShiftOnResume } from "./shared";
+import { LevelFrame, TimerBar, inMountGrace, useCountdown, useTimers } from "./shared";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
@@ -7,7 +7,7 @@ import { t3 } from "@/lib/i18n3";
 // Fake flashes are NEVER green — green always means TAP.
 const FAKE_COLORS = ["#ff3b5c", "#38bdf8", "#ffd23b", "#a855f7", "#fb923c", "#f472b6"];
 
-export default function Level6GreenLight({ rng, onDone, map = 1, paused = false }) {
+export default function Level6GreenLight({ rng, onDone, map = 1 }) {
   const lang = useLang();
   const LIMIT = Math.max(300, 600 - (map - 1) * 38); // 300ms floor: median tap reaction + display lag
   const startRef = useRef(performance.now());
@@ -17,10 +17,8 @@ export default function Level6GreenLight({ rng, onDone, map = 1, paused = false 
   const [flash, setFlash] = useState(null);
   const [reaction, setReaction] = useState(null);
   const [greenKey, setGreenKey] = useState(0);
-  // Reaction window: fake/green schedule freezes, greenAt shifts on
-  // resume and the countdown stops — pausing on green buys nothing.
-  const timers = usePausableTimers(paused);
-  useShiftOnResume(paused, startRef, greenAt);
+  // Reaction window runs on real time; leaving the tab buys nothing.
+  const timers = useTimers();
 
   useEffect(() => {
     const ids = [];
@@ -48,9 +46,9 @@ export default function Level6GreenLight({ rng, onDone, map = 1, paused = false 
     onDone(pass, performance.now() - startRef.current, why);
   };
 
-  const timer = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green" && !paused, greenKey);
+  const timer = useCountdown(LIMIT, () => { if (phase === "green") { setPhase("done"); finish(false, t3(lang, "l6FailSlow").replace("{x}", LIMIT).replace("{y}", LIMIT)); } }, phase === "green", greenKey);
   const tap = () => {
-    if (paused || doneRef.current || inMountGrace(startRef)) return;
+    if (doneRef.current || inMountGrace(startRef)) return;
     if (phase !== "green") {
       setPhase("early");
       finish(
