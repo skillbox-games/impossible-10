@@ -681,8 +681,14 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
   const roast = t3(lang, `roast${roastIdx}`).replace("{n}", level);
 
   return (
-    <div className={`relative flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b ${theme.grad}`}>
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden" style={{ background: theme.sky }}>
       <Starfield />
+      <div className="pointer-events-none absolute inset-x-0 top-14 z-0 flex justify-between px-2 text-3xl opacity-35" aria-hidden="true">
+        <span className="animate-float">{theme.deco[0]}</span>
+        <span className="animate-float">{theme.deco[1]}</span>
+        <span className="animate-float">{theme.deco[2]}</span>
+        <span className="animate-float">{theme.deco[3]}</span>
+      </div>
       <div className={`${flash && animationsOn ? "animate-shake " : ""}mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-4 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-1.5 sm:max-w-xl lg:max-w-2xl`}>
         <div className="flex items-center justify-between gap-2">
           <button

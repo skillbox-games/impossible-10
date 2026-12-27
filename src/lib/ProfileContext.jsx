@@ -237,6 +237,11 @@ export function ProfileProvider({ children }) {
           const p = await restoreProfileSnapshot(restored);
           if (!p) { cloudCheckedFor.current=""; setTimeout(()=>setCloudTick(t=>t+1),3000); return; }
           window.localStorage.setItem(NICK_KEY, p.nickname); ref.current = p; setProfile(p);
+          if (p.gift_notice) {
+            toast.success(p.gift_notice, { duration: 8000 });
+            p.gift_notice = "";
+            ref.current = p; setProfile({ ...p });
+          }
           clearPendingRegistration();
           cloudLoadedFor.current = user.id;
           upsertCloudProfile(user, p).catch(()=>{});

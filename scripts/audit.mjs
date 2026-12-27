@@ -467,9 +467,9 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const noStroop = !/STROOP_COLORS|bossInk|bossWord|decoy|l10FailDecoy/.test(boss)
     && !/bossInk|bossWord|"decoy\d"|l10FailDecoy/.test(i18n3)
     && !data.includes("decoys") && !i18n2.includes("28 ✓");
-  const floors = boss.includes("clampMin([680, 620, 560, 500, 450][g] - m * 18, 360)")
+  const floors = boss.includes("clampMin([680, 620, 560, 500, 450][g] - m * 22, map >= 10 ? 310 : 340)")
     && boss.includes("clampMin(1900 - s.step * 135 - m * 35, 800)")
-    && boss.includes("clampMin([15, 12, 9.5][i] - m * 0.35, 6.5)");
+    && boss.includes("clampMin([15, 12, 9.5][i] - m * 0.45, map >= 10 ? 5 : 6)");
   const keyboard = boss.includes("data-kbd") && boss.includes("data-kbd-primary");
   const introOk = intro.includes("boss ? 8 : 5")
     && intro.includes("bossStep${p}") && intro.includes("bossOneMistake");
@@ -1446,6 +1446,37 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && sha256HexSync("abc") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     && sha256HexSync("") === "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "backticks/spaces/quotes stripped; sync hash matches SHA-256 vectors");
+}
+
+// v45 every map different: twists, slot mini-games, maintenance gate,
+// admin gift distribution, difficulty curve.
+{
+  const { MAP_TWISTS, SLOT_GAMES, twistClockSeconds, mirrorApplies } = await import("../src/lib/mapTwists.js");
+  const { I18N5_KEYS, I18N5_LANGS, t5 } = await import("../src/lib/i18n5.js");
+  const langs10 = ["en","he","ar","ru","es","pt","fr","de","hi","tr"];
+  const i18nOk = langs10.every((l) => I18N5_KEYS.every((k) => (I18N5_LANGS[l]?.[k] || "").length > 2));
+  const twistsOk = MAP_TWISTS.length === 10
+    && new Set(MAP_TWISTS.map((t) => t.id)).size === 10
+    && Object.keys(SLOT_GAMES).length === 7
+    && twistClockSeconds(2, 5) > twistClockSeconds(6, 5)
+    && twistClockSeconds(6, 5) > twistClockSeconds(10, 5)
+    && twistClockSeconds(1, 5) === 0
+    && mirrorApplies(9, 2) && !mirrorApplies(9, 9) && !mirrorApplies(9, 10);
+  const engine = readFileSync(new URL("../src/components/game/GameEngine.jsx", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../src/components/game/MaintenanceGate.jsx", import.meta.url), "utf8");
+  const giftSql = readFileSync(new URL("../supabase-admin-gifts-v45.sql", import.meta.url), "utf8");
+  check("v45 maps: 10 distinct twists + 7 slot mini-games + clock curve",
+    twistsOk && i18nOk && t5("he", "twistName10").includes("הכול"),
+    "poison>heat>doom clocks; mirror exempts typing/boss; i18n5 x10 complete");
+  check("v45 maintenance: auto-reopen 14:30 IL + admin bypass",
+    gate.includes("2026-12-27T14:30:00+02:00") && gate.includes("isAdminNick")
+    && engine.includes("twist-") && engine.includes("slotGame"),
+    "time-based gate cannot stay stuck; Codeliad+code bypasses");
+  check("v45 admin gifts: server-gated RPC + log + idempotency",
+    giftSql.includes("admin_users") && giftSql.includes("is_game_admin")
+    && giftSql.includes("idempotency_key") && giftSql.includes("lower(nickname) = 'codeliad'")
+    && !giftSql.includes("grant execute on function public.admin_send_gift(text,int,int,int,int,text) to anon"),
+    "only server-marked admin; nicknames only; caps + gift log");
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

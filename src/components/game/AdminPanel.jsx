@@ -6,6 +6,7 @@ import {
   isAdminNick, isAdminUnlocked, queueAdminStart,
   setAdminUnlocked, verifyAdminCode,
 } from "@/lib/admin";
+import { adminListPlayers, adminSendGift } from "@/lib/adminGifts";
 
 // v43 owner-only admin panel. Rendered ONLY for the owner nickname
 // (settings page checks before mounting), and every action needs the
@@ -20,6 +21,12 @@ export function AdminPanel() {
   const [map, setMap] = useState(1);
   const [level, setLevel] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [players, setPlayers] = useState(null);
+  const [giftTarget, setGiftTarget] = useState("");
+  const [giftCoins, setGiftCoins] = useState(1000);
+  const [giftGems, setGiftGems] = useState(10);
+  const [giftLives, setGiftLives] = useState(3);
+  const [giftCards, setGiftCards] = useState(1);
 
   if (!isAdminNick(profile?.nickname)) return null;
 
@@ -42,6 +49,41 @@ export function AdminPanel() {
       const res = await adminGrant(patch);
       if (res?.ok) toast.success(label);
       else toast.error("לא עבד");
+    } finally { setBusy(false); }
+  };
+
+  const loadPlayers = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const list = await adminListPlayers();
+      setPlayers(list);
+      toast.success(`נמצאו ${list.length} נרשמים`);
+    } catch (e) {
+      toast.error(String(e?.message || e).includes("not_admin")
+        ? "החשבון לא מסומן אדמין בשרת עדיין"
+        : "השרת עוד לא מותקן לחלוקת מתנות");
+    } finally { setBusy(false); }
+  };
+
+  const sendGift = async () => {
+    if (busy) return;
+    const who = giftTarget || "כל הנרשמים";
+    const summary = `${who}: +${Number(giftCoins) || 0} 🪙 +${Number(giftGems) || 0} 💎 +${Number(giftLives) || 0} ❤️ 🎴×${Number(giftCards) || 0}`;
+    if (!window.confirm(`לשלוח מתנה?\n${summary}`)) return;
+    setBusy(true);
+    try {
+      const n = await adminSendGift({
+        nickname: giftTarget || null,
+        coins: giftCoins, gems: giftGems,
+        extraLives: giftLives, cardsEach: giftCards,
+      });
+      toast.success(`🎁 המתנה נשלחה ל־${n} שחקנים`);
+    } catch (e) {
+      const msg = String(e?.message || e);
+      toast.error(msg.includes("not_admin") ? "החשבון לא מסומן אדמין בשרת עדיין"
+        : msg.includes("no_such_player") ? "לא נמצא שחקן כזה"
+        : "שליחת המתנה נכשלה בשרת");
     } finally { setBusy(false); }
   };
 
@@ -127,6 +169,34 @@ export function AdminPanel() {
             <p className="mt-2 text-xs leading-relaxed text-white/60">
               ריצת אדמין לא נספרת בטורניר/אתגר. בתוך משחק יש כפתור 👑 לדילוג שלב חינם.
             </p>
+          </div>
+          <div className="rounded-xl border border-emerald-300/30 bg-emerald-400/10 p-3">
+            <p className="mb-2 text-sm font-extrabold text-emerald-200">🎁 חלק מתנות לנרשמים</p>
+            {players === null ? (
+              <button disabled={busy} className={btn} onClick={loadPlayers}>טען רשימת נרשמים</button>
+            ) : (
+              <div className="grid gap-2">
+                <select value={giftTarget} onChange={(e) => setGiftTarget(e.target.value)}
+                  aria-label="שחקן" className={input}>
+                  <option value="">🌍 כל הנרשמים ({players.length})</option>
+                  {players.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs font-bold text-white/70">מטבעות 🪙
+                    <input type="number" min="0" value={giftCoins} onChange={(e) => setGiftCoins(e.target.value)} className={input} /></label>
+                  <label className="text-xs font-bold text-white/70">יהלומים 💎
+                    <input type="number" min="0" value={giftGems} onChange={(e) => setGiftGems(e.target.value)} className={input} /></label>
+                  <label className="text-xs font-bold text-white/70">חיים ❤️
+                    <input type="number" min="0" value={giftLives} onChange={(e) => setGiftLives(e.target.value)} className={input} /></label>
+                  <label className="text-xs font-bold text-white/70">כל הקלפים ×
+                    <input type="number" min="0" max="50" value={giftCards} onChange={(e) => setGiftCards(e.target.value)} className={input} /></label>
+                </div>
+                <button disabled={busy} className={btn} onClick={sendGift}>שלח מתנה 🎁</button>
+                <p className="text-xs leading-relaxed text-white/60">
+                  המתנה נכנסת לחשבון בענן; השחקן רואה אותה בכניסה/רענון הבא.
+                </p>
+              </div>
+            )}
           </div>
           <button
             className="min-h-11 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-sm font-bold text-white active:scale-95"

@@ -43,10 +43,13 @@ function MapPage() {
           return (
             <button key={m.n} disabled={locked} aria-pressed={selectedMap === m.n}
               onClick={() => { setSelectedMap(m.n); setSelected(null); setCurrentMap(m.n); }}
-              className={cn("mode-tile bg-gradient-to-b p-3 text-left", m.grad,
-                selectedMap === m.n ? "border-white/60 scale-[1.02]" : "border-white/12",
-                locked && "opacity-45 saturate-0")}>
-              <span className="text-3xl">{locked ? "🔒" : m.icon}</span>
+              style={{ background: m.sky }}
+              className={cn("mode-tile relative overflow-hidden p-3 text-left",
+                selectedMap === m.n ? "border-white/70 scale-[1.02] ring-2" : "border-white/12",
+                locked && "opacity-55 saturate-50")}
+              >
+              <span className="pointer-events-none absolute -right-1 top-1 text-lg opacity-50" aria-hidden="true">{m.deco[1]}{m.deco[2]}</span>
+              <span className="block text-[clamp(1.6rem,6vw,2.2rem)] leading-none drop-shadow" aria-hidden="true">{locked ? "🔒" : m.scene}</span>
               <span className="mt-1 block text-sm font-bold uppercase tracking-wide text-white">{t(lang, "map_mapN").replace("{n}", m.n)}</span>
               <span className="block truncate text-base font-bold" style={{ color: m.accent }}>{tr("mapName" + m.n, m.name)}</span>
               <span className="mt-1 block text-xs font-bold text-amber-200">{t5(lang, `twistName${m.n}`)}</span>
@@ -59,8 +62,12 @@ function MapPage() {
         })}
       </div>
 
-      <section className={cn("mt-5 rounded-3xl border border-white/12 bg-gradient-to-b p-4 sm:p-6", meta.grad)}>
-        <h2 className="font-heading text-center text-2xl text-white sm:text-3xl">{meta.icon} {t(lang, "map_mapN").replace("{n}", meta.n).toUpperCase()}: {tr("mapName" + meta.n, meta.name)}</h2>
+      <section className="relative mt-5 overflow-hidden rounded-3xl border border-white/20 p-4 sm:p-6" style={{ background: meta.sky }}>
+        <div className="pointer-events-none absolute inset-x-0 top-1 flex justify-between px-3 text-2xl opacity-60" aria-hidden="true">
+          <span>{meta.deco[0]} {meta.deco[3]}</span><span>{meta.deco[2]} {meta.deco[1]}</span>
+        </div>
+        <div className="relative text-center text-[clamp(2.6rem,10vw,4rem)] leading-none drop-shadow-lg" aria-hidden="true">{meta.scene}</div>
+        <h2 className="font-heading relative mt-2 text-center text-2xl text-white sm:text-3xl">{meta.icon} {t(lang, "map_mapN").replace("{n}", meta.n).toUpperCase()}: {tr("mapName" + meta.n, meta.name)}</h2>
         <p className="mt-1 text-center text-base text-white/80">{tr("mapTag" + meta.n, meta.tag)}</p>
         <p className="mx-auto mt-2 max-w-md rounded-2xl border-2 border-amber-200/70 bg-black/40 px-4 py-2 text-center text-sm font-black leading-snug text-amber-100">
           {t5(lang, `twistName${meta.n}`)} — {t5(lang, `twistDesc${meta.n}`)}

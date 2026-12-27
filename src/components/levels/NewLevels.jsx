@@ -65,7 +65,7 @@ export function LevelTapOrder({ rng, onDone, boost = 0, map = 3, soundOn = true 
 const PADS = [
   { glyph: "▲", cls: "border-sky-200 bg-sky-500 text-white" },
   { glyph: "●", cls: "border-amber-200 bg-amber-400 text-indigo-950" },
-  { glyph: "■", cls: "border-fuchsia-200 bg-fuchsia-500 text-white" },
+  { glyph: "■", cls: "border-fuchsia-200 bg-fuchsia-500 text-indigo-950" },
   { glyph: "★", cls: "border-emerald-200 bg-emerald-500 text-white" },
 ];
 
