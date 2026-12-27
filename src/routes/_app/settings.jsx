@@ -13,6 +13,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { isRegistered } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { VerifiedBadge } from "@/components/game/VerifiedNick";
+import { AdminPanel } from "@/components/game/AdminPanel";
+import { isAdminNick } from "@/lib/admin";
 import { validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
 
 export const Route = createFileRoute("/_app/settings")({
@@ -169,6 +171,8 @@ function SettingsPage() {
           <Mini label={t(lang, "bestLevel")} value={profile?.best_level || 0} />
         </div>
       </div>
+
+      {isAdminNick(profile?.nickname) && <AdminPanel />}
 
       <div className="panel-dark mt-4 p-4">
         <p className="font-heading text-lg font-extrabold text-white text-outline-sm">{t4(lang, "nickc_title")}</p>

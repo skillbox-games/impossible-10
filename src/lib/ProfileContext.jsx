@@ -24,7 +24,8 @@ import { INVITE_TIERS, WHEEL_PRIZES } from "@/lib/maps";
 import { fetchCloudProfile, upsertCloudProfile, deleteCloudProfile, deleteCloudSocialData, signOutCloud, loadPendingRegistration, clearPendingRegistration, nicknameTaken, claimReferral, myReferralCount, isNicknameConflict } from "@/lib/account";
 import { deviceNicknames, rememberDeviceNickname, referralBonusClaimedOnDevice, markReferralBonusClaimedOnDevice, loadSocial, saveSocial } from "@/lib/social";
 import { sendRegistrationEmail } from "@/lib/registrationEmail";
-import { consumeEquippedCards } from "@/lib/cards";
+import { CARDS, MAX_CARD_COPIES, consumeEquippedCards } from "@/lib/cards";
+import { isAdminNick } from "@/lib/admin";
 import { TROPHY_ROAD } from "@/lib/tournaments";
 import { getLang, t } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
@@ -1029,13 +1030,56 @@ export function ProfileProvider({ children }) {
     return true;
   }, []);
 
+  /** v43 owner admin grants (self only). The settings panel unlocks
+   *  with the secret code first; this re-checks the owner nickname so
+   *  no other profile can be granted through this path. Giving items
+   *  to OTHER players needs a server RPC + admin role — not faked. */
+  const adminGrant = useCallback(async (grant = {}) => {
+    const cur = ref.current;
+    if (!cur || !isAdminNick(cur.nickname)) return { ok: false };
+    const amount = (v, cap) => Math.min(cap, Math.max(0, Math.floor(Number(v) || 0)));
+    const patchObj = {};
+    const coins = amount(grant.coins, 1000000);
+    const gems = amount(grant.gems, 100000);
+    if (coins) patchObj.coins = (cur.coins || 0) + coins;
+    if (gems) {
+      patchObj.gems = (cur.gems || 0) + gems;
+      patchObj.gems_earned_total = (cur.gems_earned_total || 0) + gems;
+    }
+    if (grant.maxHearts) patchObj.max_hearts = Math.min(5, Math.max(3, Math.floor(Number(grant.maxHearts) || 3)));
+    for (const field of ["extra_lives", "skip_tokens", "shields", "hints", "plus5s"]) {
+      const n = amount(grant[field], 999);
+      if (n) patchObj[field] = (cur[field] || 0) + n;
+    }
+    if (grant.allCards) {
+      const cards = { ...(cur.cards || {}) };
+      for (const card of CARDS) cards[card.id] = MAX_CARD_COPIES;
+      patchObj.cards = cards;
+    }
+    if (grant.unlockAll) {
+      patchObj.unlocked_map = 10;
+      patchObj.map_progress = Object.fromEntries(
+        Array.from({ length: 10 }, (_, i) => [i + 1, 10]),
+      );
+    }
+    if (grant.currentMap) {
+      patchObj.current_map = Math.min(
+        patchObj.unlocked_map || cur.unlocked_map || 1,
+        Math.max(1, Math.floor(Number(grant.currentMap) || 1)),
+      );
+    }
+    if (!Object.keys(patchObj).length) return { ok: false };
+    await patch(patchObj);
+    return { ok: true };
+  }, [patch]);
+
   const restoreAccount = useCallback(async (snapshot)=>{
     const p=await restoreProfileSnapshot(snapshot);
     if(p){ window.localStorage.setItem(NICK_KEY,p.nickname); ref.current=p; setProfile(p); }
     return p;
   },[]);
   const value = {
-    profile, restoreAccount,
+    profile, restoreAccount, adminGrant,
     ready,
     startProfile,
     changeNickname,

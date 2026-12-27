@@ -1413,5 +1413,28 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     "blocked storage cannot crash result/home/play; R retries, modals guard");
 }
 
+// v43 owner admin panel: hash-only code, owner-nick gate, non-competitive runs.
+{
+  const readSrc43 = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const admin = readSrc43("lib/admin.js");
+  const panel = readSrc43("components/game/AdminPanel.jsx");
+  const settings = readSrc43("routes/_app/settings.jsx");
+  const engine = readSrc43("components/game/GameEngine.jsx");
+  const profile = readSrc43("lib/ProfileContext.jsx");
+  check("v43 admin gate: owner nick + hash-only code",
+    admin.includes('ADMIN_NICK = "Codeliad"')
+    && /ADMIN_CODE_HASH = "[0-9a-f]{64}"/.test(admin)
+    && !/TRAP-[0-9A-F]{6}/.test(admin + panel + engine + profile)
+    && settings.includes("isAdminNick(profile?.nickname) && <AdminPanel />")
+    && panel.includes("verifyAdminCode"),
+    "panel renders only for Codeliad, code never in source");
+  check("v43 admin grants self-only + non-competitive runs",
+    profile.includes("isAdminNick(cur.nickname)") && profile.includes("adminGrant")
+    && engine.includes("adminRunRef.current ? null : loadSocial().pendingTourney")
+    && engine.includes("quit: quit || adminRunRef.current")
+    && engine.includes("adminSkip"),
+    "no tourney/challenge/best credit for admin runs");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

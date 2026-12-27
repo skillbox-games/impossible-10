@@ -36,6 +36,7 @@ import { t3 } from "@/lib/i18n3";
 import { t2 } from "@/lib/i18n2";
 import { hasCelebratedFirstWin, introSeconds, isFirstRunProfile, markFirstWinCelebrated } from "@/lib/firstRun";
 import { useTimers } from "@/components/levels/shared";
+import { consumeAdminStart, isAdminUnlocked } from "@/lib/admin";
 
 const LEVEL_COMPONENTS = [
   Level1Timing,
@@ -70,7 +71,15 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
 
   const maxHearts = Math.min(9, Math.min(5, Math.max(3, profile?.max_hearts || 3)) + fx.hearts);
 
-  const [level, setLevel] = useState(1);
+  // v43 owner admin: a queued jump (settings panel, code-unlocked,
+  // owner nickname only) starts this run at the chosen level and marks
+  // the whole run non-competitive — no tournament/challenge submission,
+  // no best-score/leaderboard credit (recordRun sees quit=true).
+  const [adminStart] = useState(() => consumeAdminStart(profile?.nickname));
+  const adminRunRef = useRef(Boolean(adminStart));
+  const setAdminRun = (v) => { adminRunRef.current = v; };
+  const adminMode = isAdminUnlocked(profile?.nickname);
+  const [level, setLevel] = useState(adminStart?.level || 1);
   const [lives, setLives] = useState(maxHearts);
   const [score, setScore] = useState(0);
   const [runCoins, setRunCoins] = useState(0);
@@ -204,7 +213,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     setPhase("end");
     if (won) fireConfetti();
     try {
-      const tourney = loadSocial().pendingTourney; try{sessionStorage.setItem("imp10_competitive", (tourney||loadSocial().pendingChallenge)?"1":"0");}catch{ /* ignore */ }
+      const tourney = adminRunRef.current ? null : loadSocial().pendingTourney; try{sessionStorage.setItem("imp10_competitive", (tourney||loadSocial().pendingChallenge)?"1":"0");}catch{ /* ignore */ }
       const tourneyMine = tourney && profile?.nickname
         && (!tourney.nickname || tourney.nickname.toLowerCase() === profile.nickname.toLowerCase());
       if (tourneyMine) {
@@ -219,7 +228,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
       }
     } catch { /* ignore */ }
     try {
-      const pending = loadSocial().pendingChallenge;
+      const pending = adminRunRef.current ? null : loadSocial().pendingChallenge;
       if (pending) {
         saveSocial({ pendingChallenge: null });
         const stake = Math.max(0, Math.min(500, Math.floor(Number(pending.stake) || 0)));
@@ -259,8 +268,8 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
       coinsEarned: coins,
       bestStreak: finalStreak,
       mode: daily ? "daily" : "classic", map,
-      botBeaten,
-      quit,
+      botBeaten: adminRunRef.current ? false : botBeaten,
+      quit: quit || adminRunRef.current,
       alreadyRewarded: rewardedRef.current,
     });
     if (!quit) rewardedRef.current = true;
@@ -273,7 +282,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
           : t4(lang, "bot_bonusCapped"),
       });
     }
-    if (quit) return; // no best-score / progress credit for a quit run
+    if (quit || adminRunRef.current) return; // no best-score credit for quit/admin runs
     try {
       const prev = JSON.parse(window.localStorage.getItem(BEST_KEY) || "null");
       if (prev && finalScore > (prev.score || 0)) {
@@ -469,6 +478,23 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     toast(t3(lang, "levelSkipped"), { description: t3(lang, "skippedDesc") });
   };
 
+  // v43 owner admin skip: free, unlimited, marks the run
+  // non-competitive. Visible only when the panel was code-unlocked.
+  const adminSkip = () => {
+    if (!adminMode || (phase !== "play" && phase !== "intro" && phase !== "fail")) return;
+    setAdminRun(true);
+    setStreak(0); setShielded(false); setBreather(false); setHint(0); setBoost(0);
+    setAttempt(0);
+    if (level >= 10) {
+      finishRun({ won: true, levelReached: 10, finalScore: score, finalStreak: bestStreak, passed: levelsPassed + 1, coins: runCoins });
+      return;
+    }
+    setLevel((l) => l + 1);
+    setPhase("intro");
+    playTone("pop", soundOn);
+    toast("👑 אדמין: דילוג שלב");
+  };
+
   const usePlus5 = async () => {
     if (actionRef.current) return;
     if ((profile?.plus5s || 0) < 1) {
@@ -558,6 +584,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     setHint(0);
     setAttempt(0);
     setFirstRun(false);
+    setAdminRun(false);
     setCelebrateFirstWin(false);
     setRunId((i) => i + 1);
     setPhase("intro");
@@ -630,6 +657,12 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
           >
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 text-white/60" />}
           </button>
+          {adminMode && (phase === "play" || phase === "intro" || phase === "fail") && (
+            <button onClick={adminSkip} aria-label="אדמין: דלג שלב"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-amber-300/60 bg-amber-400/20 px-2.5 py-1.5 text-white active:scale-95">
+              👑⏭️
+            </button>
+          )}
           <span className="min-w-0 truncate rounded-lg bg-black/25 px-2 py-1 text-xs font-bold uppercase tracking-[0.16em] text-white/90">
             {theme.icon} {t3(lang, "mapN").replace("{n}", map)} · {t3(lang, `mapName${map}`)} · {nick}{botTarget ? ` ${t3(lang, "vs")} ${botTarget.nickname}` : daily ? ` · ${t3(lang, "daily")}` : ""}
           </span>
