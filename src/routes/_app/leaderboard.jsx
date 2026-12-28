@@ -12,6 +12,7 @@ import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
 import { InvitePopup } from "@/components/game/Popups";
+import { IS_PORTAL } from "@/lib/portal";
 
 export const Route = createFileRoute("/_app/leaderboard")({
   head: () => ({
@@ -82,7 +83,7 @@ function RanksPage() {
           {t4(lang, "social_realBots", { real: realShown, bots: bots.length })}
         </p>
       )}
-      {status === "ready" && realShown === 0 && merged.length > 0 && (
+      {!IS_PORTAL && status === "ready" && realShown === 0 && merged.length > 0 && (
         <div className="mt-2 rounded-2xl border-2 border-dashed border-cyan-300/60 bg-cyan-400/10 px-4 py-4 text-center" role="status">
           <p className="text-sm font-bold leading-snug text-white">{t4(lang, "social_noReal")}</p>
           <button onClick={() => setInvite(true)} disabled={!profile} className="btn-3d btn-pink mt-3 px-6 py-2.5 disabled:opacity-50">{t4(lang, "social_inviteCta")}</button>

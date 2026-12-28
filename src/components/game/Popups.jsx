@@ -16,6 +16,7 @@ import { Link } from "@tanstack/react-router";
 import { inviteText, inviteUrl } from "@/lib/share";
 import { isRegistered } from "@/lib/discount";
 import { t4 } from "@/lib/i18n4";
+import { IS_PORTAL } from "@/lib/portal";
 
 const seenToday = (k) => { try { return localStorage.getItem(k) === todayKey(); } catch { return true; } };
 const markSeen = (k) => { try { localStorage.setItem(k, todayKey()); } catch { /* ignore */ } };
@@ -138,7 +139,7 @@ export function WheelPopup({ open, onClose }) {
         className="btn-3d btn-green mt-5 h-16 w-full text-3xl">
         {busy ? t(lang, "pop_spinning") : result ? t(lang, "pop_comeBack") : ready ? t(lang, "pop_spinFree") : t(lang, "pop_recharging")}
       </button>
-      {!ready && !busy && profile?.wheel_ad_date !== todayKey() && (
+      {!IS_PORTAL && !ready && !busy && profile?.wheel_ad_date !== todayKey() && (
         <button onClick={() => setAdOpen(true)} disabled={busy}
           className="btn-3d btn-gold mt-3 h-12 w-full text-lg">{t(lang, "pop_watchAdSpin")}</button>
       )}
@@ -153,7 +154,7 @@ export function InvitePopup({ open, onClose }) {
   const lang = useLang();
   const [sheet, setSheet] = useState(false);
   const { profile, claimInviteTier } = useProfile();
-  if (!open || !profile) return null;
+  if (IS_PORTAL || !open || !profile) return null; // no invite/share on portal
   const count = profile.invites_count || 0;
   const url = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(profile.nickname)}`;
   const copy = async () => {
@@ -216,7 +217,7 @@ export function HomePopups() {
       let inviteDue = false;
       try {
         const seenAt = Date.parse(localStorage.getItem("imp10_invite_popup_at") || "");
-        inviteDue = (profile.games_played || 0) >= 3
+        inviteDue = !IS_PORTAL && (profile.games_played || 0) >= 3
           && (!Number.isFinite(seenAt) || Date.now() - seenAt >= 3 * 86400000);
       } catch { inviteDue = false; }
       if (wheelReady && !seenToday("imp10_wheel_popup")) { markSeen("imp10_wheel_popup"); setWheel(true); }

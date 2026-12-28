@@ -6,12 +6,15 @@
 // economy is client-side too); it is not a server security boundary,
 // and admin runs are marked non-competitive so they never submit
 // tournament/challenge scores.
+import { IS_PORTAL } from "./portal.js";
+
 export const ADMIN_NICK = "Codeliad";
 const ADMIN_CODE_HASH = "a4ff455c5ff643e16a56abbd50f482859c56f2561215558287bff7e4e8a8b7b4";
 const UNLOCK_KEY = "imp10_admin_unlocked";
 export const ADMIN_START_KEY = "imp10_admin_start";
 
 export function isAdminNick(nickname) {
+  if (IS_PORTAL) return false; // no owner admin/gifts in the portal build
   return String(nickname || "").trim().toLowerCase() === ADMIN_NICK.toLowerCase();
 }
 

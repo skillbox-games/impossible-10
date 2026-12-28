@@ -4,6 +4,7 @@ import { RouterProvider, createRouter, createHashHistory } from "@tanstack/react
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 import { applyA11yPrefs } from "./lib/a11y";
+import { IS_PORTAL, initPortal } from "./lib/portal";
 applyA11yPrefs();
 // v12.0 cache recovery: kill any stale SW/caches from older builds
 try { navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.unregister())); } catch { /* ignore */ }
@@ -24,7 +25,8 @@ function reloadForStaleChunk(key) {
 // Capture the PWA install prompt as early as possible: it can fire
 // before the home route (the only place showing the install card)
 // mounts, and a missed event means no install button at all.
-window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__ttInstallEvt = e; });
+if (!IS_PORTAL) window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__ttInstallEvt = e; });
+initPortal();
 window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadForStaleChunk("preload"); });
 window.addEventListener("unhandledrejection", (e) => {
   const msg = String(e?.reason?.message || e?.reason || "");

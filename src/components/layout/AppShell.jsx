@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Layers, Play, Settings, ShoppingBag, Trophy, Users } from "lucide-react";
+import { Layers, Map as MapIcon, Play, Settings, ShoppingBag, Trophy, Users } from "lucide-react";
+import { IS_PORTAL } from "@/lib/portal";
 import { useProfile } from "@/lib/ProfileContext";
 import { cn } from "@/lib/utils";
 import { CookieConsent } from "@/components/legal/LegalPages";
@@ -30,12 +31,19 @@ const SKIN_BG = {
 
 // Center green PLAY goes to the home screen (owner 27.12); the big
 // PLAY NOW button on home is what actually starts a run.
-const NAV = [
-  { to: "/tournament", label: "tournament", icon: Trophy, bg: "linear-gradient(180deg,#d97706,#be185d)" },
-  { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#ec4899,#be185d)" },
-  { to: "/friends", label: "team", icon: Users, bg: "linear-gradient(180deg,#8b5cf6,#6d28d9)" },
-  { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#d97706,#b45309)" },
-];
+const NAV = IS_PORTAL
+  ? [ // Portal: no tournaments / friends+chat (account-backed). Local modes only.
+      { to: "/map", label: "map", icon: MapIcon, bg: "linear-gradient(180deg,#d97706,#be185d)" },
+      { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#ec4899,#be185d)" },
+      { to: "/leaderboard", label: "ranks", icon: Trophy, bg: "linear-gradient(180deg,#8b5cf6,#6d28d9)" },
+      { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#d97706,#b45309)" },
+    ]
+  : [
+      { to: "/tournament", label: "tournament", icon: Trophy, bg: "linear-gradient(180deg,#d97706,#be185d)" },
+      { to: "/cards", label: "cards", icon: Layers, bg: "linear-gradient(180deg,#ec4899,#be185d)" },
+      { to: "/friends", label: "team", icon: Users, bg: "linear-gradient(180deg,#8b5cf6,#6d28d9)" },
+      { to: "/shop", label: "shop", icon: ShoppingBag, bg: "linear-gradient(180deg,#d97706,#b45309)" },
+    ];
 
 // Guards the async visit insert against a remount double-counting
 // before sessionStorage is marked (reset on failure so a later
@@ -64,6 +72,7 @@ export function AppShell({ children }) {
   // migrated yet the insert retries with fewer fields, so the visit
   // still counts (see visitPayloads).
   useEffect(() => {
+    if (IS_PORTAL) return; // no visit counter / ipwho / Supabase on portal
     if (visitCountStarted) return;
     visitCountStarted = true;
     (async () => {
@@ -218,15 +227,21 @@ export function AppShell({ children }) {
       <main id="tt-main" tabIndex={-1} className="mx-auto w-full max-w-md px-4 pb-32 pt-4 outline-none sm:max-w-2xl lg:max-w-4xl">
         {children}
         <footer className="mt-10 rounded-3xl border-2 border-white/25 bg-indigo-950/60 px-3 pb-2 pt-3 text-center text-sm font-semibold leading-loose text-white/90">
-          <div className="flex flex-wrap justify-center gap-x-3">
-            <Link to="/privacy" className="hover:text-amber-300">{t2(lang, "privacy")}</Link>
-            <Link to="/terms" className="hover:text-amber-300">{t2(lang, "terms")}</Link>
-            <Link to="/cookies" className="hover:text-amber-300">{t2(lang, "cookies")}</Link>
-            <Link to="/deletion" className="hover:text-amber-300">{t2(lang, "deleteAccount")}</Link>
-            <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
-            <Link to="/accessibility" className="hover:text-amber-300">{t4(lang, "a11y_statement")}</Link>
-          </div>
-          <p>TRAP TOWN 10 · {APP_VERSION} · <a href="mailto:skillbox@muse.ai" className="underline hover:text-amber-300">skillbox@muse.ai</a></p>
+          {IS_PORTAL ? (
+            <p>TRAP TOWN 10 · {APP_VERSION}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap justify-center gap-x-3">
+                <Link to="/privacy" className="hover:text-amber-300">{t2(lang, "privacy")}</Link>
+                <Link to="/terms" className="hover:text-amber-300">{t2(lang, "terms")}</Link>
+                <Link to="/cookies" className="hover:text-amber-300">{t2(lang, "cookies")}</Link>
+                <Link to="/deletion" className="hover:text-amber-300">{t2(lang, "deleteAccount")}</Link>
+                <Link to="/contact" className="hover:text-amber-300">{t2(lang, "contact")}</Link>
+                <Link to="/accessibility" className="hover:text-amber-300">{t4(lang, "a11y_statement")}</Link>
+              </div>
+              <p>TRAP TOWN 10 · {APP_VERSION} · <a href="mailto:skillbox@muse.ai" className="underline hover:text-amber-300">skillbox@muse.ai</a></p>
+            </>
+          )}
         </footer>
       </main>
       <CookieConsent />

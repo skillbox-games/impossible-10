@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { supabase } from "@/lib/supabase";
 
 // v45 admin gift distribution to registered players. Server-side only:
 // the RPCs check public.admin_users for auth.uid() — the client code

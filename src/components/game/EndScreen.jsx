@@ -33,6 +33,7 @@ import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
 import { fr } from "@/lib/firstRun";
 import { tEvent } from "@/lib/saturdayEvent";
+import { IS_PORTAL } from "@/lib/portal";
 
 const BOSS_VICTIM = { min: -1, color: "text-rose-300" };
 
@@ -293,16 +294,19 @@ export function EndScreen({
               )}
             </div>
           )}
-          <NeonButton onClick={share} className="w-full">
-            <Share2 className="h-5 w-5" />
-            {won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult")}
-          </NeonButton>
+          {!IS_PORTAL && (
+            <NeonButton onClick={share} className="w-full">
+              <Share2 className="h-5 w-5" />
+              {won ? t3(lang, "shareCrown") : t3(lang, "shareThisResult")}
+            </NeonButton>
+          )}
 
           {!won && !competitive && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left">
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/70">
                 {t3(lang, "optionalRevives")}
               </p>
+              {!IS_PORTAL && (
               <button
                 onClick={() => setVideoOpen(true)}
                 disabled={busy || videoLeft <= 0}
@@ -311,6 +315,7 @@ export function EndScreen({
                 <Play className="h-4 w-4" />
                 {videoLeft > 0 ? t3(lang, "watchVideo").replace("{n}", videoLeft) : t3(lang, "videoUsedUp")}
               </button>
+              )}
               {reviveAvailable && (
                 <button
                   onClick={onRevive}
@@ -326,12 +331,14 @@ export function EndScreen({
             </div>
           )}
 
-          <NeonButton onClick={() => setCardOpen(true)} variant="ghost" className="w-full">
-            <Sparkles className="h-4 w-4" /> {t3(lang, "shareCardImage")}
-          </NeonButton>
+          {!IS_PORTAL && (
+            <NeonButton onClick={() => setCardOpen(true)} variant="ghost" className="w-full">
+              <Sparkles className="h-4 w-4" /> {t3(lang, "shareCardImage")}
+            </NeonButton>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
-            <Link to="/tournament" className="btn-3d btn-gold flex h-12 w-full text-lg">{t3(lang, "playTournament")}</Link>
+            <Link to={IS_PORTAL ? "/map" : "/tournament"} className="btn-3d btn-gold flex h-12 w-full text-lg">{IS_PORTAL ? t(lang, "map") : t3(lang, "playTournament")}</Link>
             <NeonButton as={Link} to="/leaderboard" variant="ghost" className="w-full">
               <Trophy className="h-4 w-4" /> {t3(lang, "ranks")}
             </NeonButton>
@@ -385,10 +392,12 @@ export function EndScreen({
           <NeonButton onClick={onPlayAgain} variant={won ? "accent" : "danger"} size="lg" className="min-w-0 flex-1 whitespace-nowrap px-4 text-lg sm:text-xl">
             <RotateCcw className="h-5 w-5" /> {won ? t3(lang, "playAgain") : t4(lang, "end_oneMore")}
           </NeonButton>
+          {!IS_PORTAL && (
           <button onClick={share} aria-label={t3(lang, "shareThisResult")}
             className="grid w-14 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/[0.08] text-white active:scale-95">
             <Share2 className="h-6 w-6" />
           </button>
+          )}
         </div>
         <p className="mt-1.5 hidden text-center text-[11px] font-bold text-white/60 [@media(hover:hover)_and_(pointer:fine)]:block">
           {t4(lang, "end_retryKey")}

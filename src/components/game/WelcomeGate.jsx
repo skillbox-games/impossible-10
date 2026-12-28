@@ -119,6 +119,7 @@ export function WelcomeGate({ force = false } = {}) {
         <Play className="h-6 w-6" /> {t(lang, "wg_playGuest")}
       </button>
       <p className="mt-1.5 text-center text-[12px] text-white/70">{t7(lang, "gateNote")}</p>
+        <p className="mt-2 rounded-xl border border-amber-300/50 bg-amber-400/15 px-3 py-2 text-center text-[12px] font-black leading-snug text-amber-200">{t7(lang, "offer24")}</p>
     </>
   );
   const inputCls = "h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder:text-white/80 focus:border-emerald-400/60 focus:outline-none";

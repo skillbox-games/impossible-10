@@ -1659,5 +1659,18 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     `names=${new Set(all.map((x) => x.nameEn)).size} rules=81 clock10/1=${twistClockSeconds(10, 1)}s needed=${requiredSeconds(10, 1).toFixed(1)}s`);
 }
 
+// v58: 24h mystery gift + raffle-at-10 campaign (owner 28.12).
+{
+  const fs = await import("node:fs");
+  const camp = fs.readFileSync("src/components/home/Campaign24.jsx", "utf8");
+  const ctx = fs.readFileSync("src/lib/ProfileContext.jsx", "utf8");
+  const home = fs.readFileSync("src/routes/_app/index.jsx", "utf8");
+  check("v58 campaign: 24h mystery gift once + raffle at 10, no fake count",
+    camp.includes("2026-12-29T09:00:00+02:00") && camp.includes("10")
+    && ctx.includes("claimMysteryGift") && ctx.includes("imp10_mystery_gift_claimed")
+    && home.includes("<Campaign24") && !camp.includes("registeredCount"),
+    "ends 2026-12-29 09:00 IST");
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");
 process.exit(failures ? 1 : 0);

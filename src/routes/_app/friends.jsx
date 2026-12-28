@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { IS_PORTAL } from "@/lib/portal";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CardsSection } from "@/components/game/BattleCards";
@@ -15,10 +16,17 @@ import { censorChatText, normalizeNick, stripBidiControls } from "@/lib/gameLogi
 
 export const Route = createFileRoute("/_app/friends")({
   head: () => ({ meta: [{ title: "Friends & Groups — TRAP TOWN 10" }] }),
-  component: FriendsPage,
+  component: IS_PORTAL ? PortalRedirect : FriendsPage,
 });
 
 const STAKES = [50, 100, 250, 500];
+
+// Portal build: account-backed mode (chat/1v1/tournaments) is removed.
+function PortalRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => { navigate({ to: "/" }); }, [navigate]);
+  return null;
+}
 
 function FriendsPage() {
   const lang = useLang();

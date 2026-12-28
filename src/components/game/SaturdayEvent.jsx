@@ -4,6 +4,7 @@ import confetti from "canvas-confetti";
 import { useProfile } from "@/lib/ProfileContext";
 import { useLang } from "@/lib/i18n";
 import { motionOk } from "@/lib/a11y";
+import { IS_PORTAL } from "@/lib/portal";
 import { playTone, startEventMusic, stopEventMusic } from "@/lib/sound";
 import {
   EVENT_BANNER_UNTIL_MS, EVENT_END_MS, EVENT_ENTRY, EVENT_GIFT_COINS,
@@ -105,7 +106,7 @@ export function EventBanner() {
   const lang = useLang();
   const [open, setOpen] = useState(false);
   const now = useNow(Date.now() < EVENT_BANNER_UNTIL_MS);
-  if (now >= EVENT_BANNER_UNTIL_MS) return null;
+  if (IS_PORTAL || now >= EVENT_BANNER_UNTIL_MS) return null; // open-web event, not on portal
   const phase = eventPhase(now);
   return (
     <>
@@ -226,7 +227,7 @@ export function EventOverlay() {
   // testTick re-reads the session flag after the admin toggle flips it.
   void testTick;
   const test = !live && isEventTestMode(profile?.nickname);
-  const active = live || test;
+  const active = !IS_PORTAL && (live || test); // no open-web event on portal
   const soundOn = profile?.sound_on !== false;
   const motion = motionOk(profile);
 

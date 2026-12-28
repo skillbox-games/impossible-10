@@ -21,17 +21,19 @@ import { discountedPrice, isDiscountActive } from "@/lib/discount";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
+import { IS_PORTAL } from "@/lib/portal";
 
 export const Route = createFileRoute("/_app/shop")({
   head: () => ({ meta: [{ title: "Shop — TRAP TOWN 10" }] }),
   component: ShopPage,
 });
 
+// Portal: no premium $-packs tab (IAP is invite-only on CrazyGames).
 const TABS = [
   { id: "power", labelKey: "shop_tabPower" },
   { id: "style", labelKey: "shop_tabStyle" },
   { id: "cards", labelKey: "cards" },
-  { id: "premium", labelKey: "shop_tabPremium" },
+  ...(IS_PORTAL ? [] : [{ id: "premium", labelKey: "shop_tabPremium" }]),
 ];
 
 function ShopPage() {
@@ -109,7 +111,7 @@ function ShopPage() {
         </p>
       </header>
 
-      <DiscountBanner profile={profile} className="mt-4" />
+      {!IS_PORTAL && <DiscountBanner profile={profile} className="mt-4" />}
 
       <div role="tablist" aria-label={t(lang, "shop")} className="mt-4 flex gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">
         {TABS.map((tb) => (
@@ -171,7 +173,7 @@ function ShopPage() {
         </div>
       )}
 
-      {tab === "premium" && (
+      {!IS_PORTAL && tab === "premium" && (
         <div className="mt-4 grid gap-3">
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] p-4">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">

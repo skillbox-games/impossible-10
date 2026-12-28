@@ -10,6 +10,7 @@ import { MaintenanceGate } from "@/components/game/MaintenanceGate";
 import { EventOverlay } from "@/components/game/SaturdayEvent";
 import { ProfileProvider } from "@/lib/ProfileContext";
 import { APP_VERSION } from "@/lib/version";
+import { IS_PORTAL } from "@/lib/portal";
 import { getLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
 
@@ -22,6 +23,7 @@ function VersionCheck() {
   const lastCheck = useRef(0);
   const offered = useRef("");
   useEffect(() => {
+    if (IS_PORTAL) return undefined; // no version.json / update toast on portal
     const check = async () => {
       if (window.location.hash.startsWith("#/play")) return; // not mid-run
       const now = Date.now();

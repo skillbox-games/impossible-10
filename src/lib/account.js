@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { getLang } from "@/lib/i18n";
 import { t4 } from "@/lib/i18n4";
 import { readOrCreateDeviceId, sha256Hex } from "@/lib/visitor";
+import { IS_PORTAL } from "./portal.js";
 const at = (key) => t4(getLang() || "en", key);
 
 export const normEmail = (e) => (e || "").trim().toLowerCase();
@@ -104,7 +105,7 @@ export async function requestMagicLink({ email, mode = "register" }) {
   try { window.localStorage.setItem("imp10_otp_last", String(Date.now())); } catch { /* ignore */ }
   const { error } = await supabase.auth.signInWithOtp({
     email: clean,
-    options: { shouldCreateUser: mode !== "login", emailRedirectTo: "https://skillbox-games.github.io/trap-town-10/" },
+    options: { shouldCreateUser: mode !== "login", emailRedirectTo: IS_PORTAL ? undefined : "https://skillbox-games.github.io/trap-town-10/" },
   });
   if (error) {
     const msg = (error.message || "").toLowerCase();

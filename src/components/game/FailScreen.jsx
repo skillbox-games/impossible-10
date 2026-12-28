@@ -9,6 +9,7 @@ import { t, useLang } from "@/lib/i18n";
 import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
 import { fr } from "@/lib/firstRun";
+import { IS_PORTAL } from "@/lib/portal";
 
 export function FailScreen({
   level,
@@ -111,12 +112,14 @@ export function FailScreen({
             {fr(lang, "failGoal", { n: level })}
           </p>
         )}
+        {!IS_PORTAL && (
         <button
           onClick={shareRoast}
           className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-bold uppercase tracking-wider text-white active:scale-95"
         >
           <Share2 className="h-4 w-4" /> {t3(lang, "shareRoast")}
         </button>
+        )}
 
         <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
           {level >= 10 ? (

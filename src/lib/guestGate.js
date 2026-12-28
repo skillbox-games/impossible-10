@@ -3,6 +3,8 @@
 // existing guests who already played 3+ are gated too. Honest limit:
 // clearing site data resets the counter (client-side gate, like the
 // coin economy) — registration is what saves progress for real.
+import { IS_PORTAL } from "./portal.js";
+
 export const GUEST_GAME_LIMIT = 3;
 const KEY = "imp10_guest_games";
 export function guestGamesPlayed(profile) {
@@ -11,6 +13,8 @@ export function guestGamesPlayed(profile) {
   return Math.max(stored, Math.floor(Number(profile?.games_played) || 0));
 }
 export function guestGateBlocked(profile, registered) {
+  // Portal build is guest-only: never wall a portal player behind login.
+  if (IS_PORTAL) return false;
   return !registered && guestGamesPlayed(profile) >= GUEST_GAME_LIMIT;
 }
 export function countGuestGame(profile) {

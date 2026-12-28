@@ -16,6 +16,7 @@ import { DailyChallengeCard } from "@/components/home/DailyChallengeCard";
 import { t4 } from "@/lib/i18n4";
 import { MissionsCard } from "@/components/home/MissionsCard";
 import { RaffleBanner } from "@/components/home/RaffleBanner";
+import { Campaign24 } from "@/components/home/Campaign24";
 import { SocialGiftBanner, FollowUs } from "@/components/home/SocialChannels";
 import { EventBanner } from "@/components/game/SaturdayEvent";
 import { useProfile } from "@/lib/ProfileContext";
@@ -35,6 +36,7 @@ import { t2 } from "@/lib/i18n2";
 import { currentBeatTarget } from "@/lib/share";
 import confetti from "canvas-confetti";
 import { playTone } from "@/lib/sound";
+import { IS_PORTAL } from "@/lib/portal";
 
 export const Route = createFileRoute("/_app/")({
   head: () => ({
@@ -68,7 +70,7 @@ function HomePage() {
   const [lineKey] = useState(() => LINE_KEYS[Math.floor(Math.random() * LINE_KEYS.length)]);
   const [queueCount, setQueueCount] = useState(0);
   useEffect(() => {
-    if (!profile?.nickname) return;
+    if (IS_PORTAL || !profile?.nickname) return;
     fetchQueue(profile.nickname).then((q) => setQueueCount(q?.length || 0)).catch(() => {});
   }, [profile?.nickname]);
   const navigate = useNavigate();
@@ -273,7 +275,14 @@ function HomePage() {
         </div>
       )}
 
-      {/* TOURNAMENTS — big, always-visible entry with real entry/prizes */}
+      {/* Conversion offers right under PLAY: raffle + 5,000-coin social gift */}
+      {!IS_PORTAL && <Campaign24 registered={registered} />}
+      {!IS_PORTAL && <RaffleBanner registered={registered} />}
+      <SocialGiftBanner ensureProfile={ensureProfile} />
+
+      {/* TOURNAMENTS — big, always-visible entry with real entry/prizes.
+          Portal build: hidden (account-backed mode). */}
+      {!IS_PORTAL && (
       <Link to="/tournament" aria-label={t4(lang, "tourn_enter")}
         className="relative mx-auto mt-4 block max-w-md overflow-hidden rounded-[28px] border-[3px] border-white p-4 shadow-[0_8px_0_rgba(30,27,75,.55),0_18px_30px_rgba(0,0,0,.4)] active:scale-[0.98]"
         style={{ background: "linear-gradient(150deg,#d97706,#be185d 55%,#7c3aed)" }}>
@@ -307,10 +316,7 @@ function HomePage() {
           </span>
         )}
       </Link>
-
-      {/* 50 registered players -> crazy live raffles (in-game prizes only) */}
-      <RaffleBanner registered={registered} />
-      <SocialGiftBanner ensureProfile={ensureProfile} />
+      )}
 
       {/* nickname for guests */}
       {!profile && (
@@ -336,7 +342,7 @@ function HomePage() {
           <span className="block h-[14px] text-[11px] font-black leading-[14px]">{wheelReady ? t(lang, "freeBadge") : ""}</span>
           {wheelReady && <span className="badge-dot">!</span>}
         </button>
-        {profile ? (
+        {profile && !IS_PORTAL ? (
           <button onClick={() => setInvite(true)} className={`${chipCls} btn-pink`}>
             <span>👥 {t(lang, "invite")}</span>
             <span className="block h-[14px] text-[11px] font-black leading-[14px]">{t(lang, "pop_upToCoins")}</span>
@@ -347,7 +353,7 @@ function HomePage() {
             <span className="block h-[14px] text-[11px] font-black leading-[14px]">{t(lang, "newBadge")}</span>
           </Link>
         )}
-        {profile ? (
+        {profile && !IS_PORTAL ? (
           <button onClick={() => setAd(true)} disabled={adLeft <= 0} className={`${chipCls} btn-gold`}>
             <span>📺 +{AD_COIN_REWARD} 🪙</span>
             <span className="block h-[14px] text-[11px] font-black leading-[14px]">{t(lang, "freeBadge")}</span>
@@ -387,11 +393,11 @@ function HomePage() {
       {/* secondary modes, collapsed so PLAY stays the focus */}
       <Collapsible title={t4(lang, "home_morePlay")} badge={queueCount > 0 ? queueCount : null}>
       <section className="grid grid-cols-2 gap-2.5" aria-label={t(lang, "home_battleModes")}>
-        <Link to="/friends" className="mode-tile px-2 py-3 text-center"
+        <Link to={IS_PORTAL ? "/map" : "/friends"} className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#ef4444,#7c3aed)" }}>
-          <span className="relative z-10 block text-4xl drop-shadow">⚔️</span>
-          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, "live")}</span>
-          <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{queueCount > 0 ? t(lang, "home_waitingNow").replace("{n}", queueCount) : t(lang, "vsReal")}</span>
+          <span className="relative z-10 block text-4xl drop-shadow">{IS_PORTAL ? "🗺️" : "⚔️"}</span>
+          <span className="font-heading relative z-10 block text-sm font-extrabold leading-tight text-outline-sm">{t(lang, IS_PORTAL ? "map" : "live")}</span>
+          <span className="relative z-10 block text-[11px] font-black text-white text-outline-sm">{IS_PORTAL ? `${profile?.current_map || 1}/10` : queueCount > 0 ? t(lang, "home_waitingNow").replace("{n}", queueCount) : t(lang, "vsReal")}</span>
         </Link>
         <Link to="/leaderboard" className="mode-tile px-2 py-3 text-center"
           style={{ background: "linear-gradient(165deg,#0284c7,#047857)" }}>
@@ -417,7 +423,7 @@ function HomePage() {
         const next = TROPHY_ROAD.find((r) => (profile.trophies || 0) < r.at);
         if (!next) return null;
         return (
-          <Link to="/tournament" className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/50 bg-black/35 p-3.5">
+          <Link to={IS_PORTAL ? "/leaderboard" : "/tournament"} className="mt-3 flex items-center gap-3 rounded-3xl border-2 border-white/50 bg-black/35 p-3.5">
             <span className="text-3xl">🏆</span>
             <span className="min-w-0 flex-1">
               <span className="font-heading block font-extrabold text-white text-outline-sm">{t(lang, "home_nextTrophy").replace("{label}", next.label)}</span>

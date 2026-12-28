@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { IS_PORTAL } from "@/lib/portal";
 import { motionOk } from "@/lib/a11y";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -22,10 +23,17 @@ import { t4 } from "@/lib/i18n4";
 
 export const Route = createFileRoute("/_app/tournament")({
   head: () => ({ meta: [{ title: "Tournaments — TRAP TOWN 10" }] }),
-  component: TournamentPage,
+  component: IS_PORTAL ? PortalRedirect : TournamentPage,
 });
 
 const WAIT_MS = 10 * 60 * 1000; // bots fill empty slots after this wait
+
+// Portal build: account-backed mode (chat/1v1/tournaments) is removed.
+function PortalRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => { navigate({ to: "/" }); }, [navigate]);
+  return null;
+}
 
 function TournamentPage() {
   const lang = useLang();

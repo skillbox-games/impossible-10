@@ -17,6 +17,7 @@ import { AdminPanel } from "@/components/game/AdminPanel";
 import { OnboardingTour, GuideButton } from "@/components/game/OnboardingTour";
 import { isAdminNick } from "@/lib/admin";
 import { validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
+import { IS_PORTAL } from "@/lib/portal";
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({ meta: [{ title: "Settings — TRAP TOWN 10" }] }),
@@ -152,7 +153,7 @@ function SettingsPage() {
       <header className="arena-banner px-4 py-5 text-center">
         <div className="animate-bounce-soft relative text-5xl">🦊</div>
         <h1 className="font-heading text-outline relative mt-1 text-4xl font-extrabold text-white">⚙️ {t(lang, "settings")}</h1>
-        <p className="relative mt-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white/90 text-outline-sm">{profile?.nickname || t2(lang, "guest")}<VerifiedBadge show={registered} /> · {profile?.trophies || 0} 🏆</p>
+        <p className="relative mt-1 flex items-center justify-center gap-1.5 text-sm font-bold text-white/90 text-outline-sm">{profile?.nickname || t2(lang, "guest")}<VerifiedBadge show={!IS_PORTAL && registered} /> · {profile?.trophies || 0} 🏆</p>
       </header>
 
       <div className="panel-dark mt-4 p-4">
@@ -161,7 +162,7 @@ function SettingsPage() {
       </div>
 
       <div className="panel-dark mt-4 p-4">
-        <p className="flex items-center gap-1.5 text-sm font-bold text-white">{profile?.nickname || t2(lang, "noProfile")}<VerifiedBadge show={registered} /></p>
+        <p className="flex items-center gap-1.5 text-sm font-bold text-white">{profile?.nickname || t2(lang, "noProfile")}<VerifiedBadge show={!IS_PORTAL && registered} /></p>
         <p className="mt-1 text-sm text-white/70">
           {registered
             ? t2(lang, "progressSavedAccount")
@@ -174,7 +175,7 @@ function SettingsPage() {
         </div>
       </div>
 
-      {isAdminNick(profile?.nickname) && <AdminPanel />}
+      {!IS_PORTAL && isAdminNick(profile?.nickname) && <AdminPanel />}
 
       <div className="panel-dark mt-4 p-4">
         <p className="font-heading text-lg font-extrabold text-white text-outline-sm">{t4(lang, "nickc_title")}</p>
@@ -251,6 +252,7 @@ function SettingsPage() {
         )}
       </div>
 
+      {!IS_PORTAL && (
       <div className="mt-3">
         {signedIn ? (
           <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.07] p-4">
@@ -323,6 +325,7 @@ function SettingsPage() {
           </div>
         )}
       </div>
+      )}
 
       <div className="mt-4 grid gap-2">
         <Toggle

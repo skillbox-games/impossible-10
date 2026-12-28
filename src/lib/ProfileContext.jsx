@@ -802,6 +802,20 @@ export function ProfileProvider({ children }) {
     return { ok: true, coins: 5000 };
   }, [patch]);
 
+  // 24h campaign mystery gift: registered players only, once per
+  // account+device, only inside the campaign window.
+  const claimMysteryGift = useCallback(async () => {
+    const cur = ref.current;
+    if (!cur || cur.mystery_gift_claimed) return { ok: false, reason: "claimed" };
+    if (Date.now() > Date.parse("2026-12-29T09:00:00+02:00")) return { ok: false, reason: "ended" };
+    try { if (window.localStorage.getItem("imp10_mystery_gift_claimed") === "1") return { ok: false, reason: "claimed" }; } catch { void 0; }
+    try { window.localStorage.setItem("imp10_mystery_gift_claimed", "1"); } catch { void 0; }
+    const coins = 3000 + 500 * Math.floor(Math.random() * 15); // 3,000-10,000
+    const gems = 10 + Math.floor(Math.random() * 21); // 10-30
+    await patch({ mystery_gift_claimed: true, coins: (cur.coins || 0) + coins, gems: (cur.gems || 0) + gems });
+    return { ok: true, coins, gems };
+  }, [patch]);
+
   const claimAdCoins = useCallback(async () => {
     const cur = ref.current; if (!cur) return { ok: false };
     const today = todayKey();
@@ -1164,7 +1178,7 @@ export function ProfileProvider({ children }) {
     claimMission,
     recordRun,
     resetProfile,
-    setPref, claimTrophyRoad, claimTournamentPrize, claimEventEntry, claimEventGift, spinWheel, claimInviteTier, claimAdCoins, claimSocialGift, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
+    setPref, claimTrophyRoad, claimTournamentPrize, claimEventEntry, claimEventGift, spinWheel, claimInviteTier, claimAdCoins, claimSocialGift, claimMysteryGift, setCurrentMap, claimDailyQuest, claimPassTier, syncAchievementsNow,
   };
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

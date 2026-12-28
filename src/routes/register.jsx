@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { IS_PORTAL } from "@/lib/portal";
 import { Mail, Trophy, Percent, Bell } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
@@ -8,7 +9,14 @@ import { requestMagicLink, normEmail, savePendingRegistration, getKnownRegistere
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 
-export const Route = createFileRoute("/register")({ validateSearch: (search) => ({ mode: search.mode === "login" ? "login" : "register" }), head: () => ({ meta: [{ title: "Register Free — TRAP TOWN 10" }] }), component: RegisterPage });
+export const Route = createFileRoute("/register")({ validateSearch: (search) => ({ mode: search.mode === "login" ? "login" : "register" }), head: () => ({ meta: [{ title: "Register Free — TRAP TOWN 10" }] }), component: IS_PORTAL ? PortalRedirect : RegisterPage });
+
+// Portal build is guest-only: no login/register screen exists there.
+function PortalRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => { navigate({ to: "/" }); }, [navigate]);
+  return null;
+}
 
 function RegisterPage() {
   const lang = useLang();

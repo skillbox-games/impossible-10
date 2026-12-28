@@ -5,6 +5,7 @@ import { t4 } from "@/lib/i18n4";
 import { dailyShareText, shareResult } from "@/lib/share";
 import { toast } from "sonner";
 import { t3 } from "@/lib/i18n3";
+import { IS_PORTAL } from "@/lib/portal";
 
 // Daily Challenge: the same seeded 10 traps for every player today.
 // First finished run of the day pays +100 coins (recordRun); retries are
@@ -48,7 +49,7 @@ export function DailyChallengeCard({ profile, onPlay }) {
       <button onClick={onPlay} className="btn-3d btn-green mx-auto mt-3 flex h-14 w-full max-w-xs items-center justify-center text-xl">
         {claimed ? t4(lang, "dc_again") : t4(lang, "dc_play")}
       </button>
-      {hasBest && (
+      {hasBest && !IS_PORTAL && (
         <button
           onClick={async () => {
             const res = await shareResult(dailyShareText({
