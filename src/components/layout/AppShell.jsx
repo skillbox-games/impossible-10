@@ -232,6 +232,8 @@ export function AppShell({ children }) {
           ) : (
             <>
               <div className="flex flex-wrap justify-center gap-x-3">
+                <Link to="/about" className="hover:text-amber-300">{t2(lang, "about")}</Link>
+                <Link to="/how-to-play" className="hover:text-amber-300">{t2(lang, "howToPlay")}</Link>
                 <Link to="/privacy" className="hover:text-amber-300">{t2(lang, "privacy")}</Link>
                 <Link to="/terms" className="hover:text-amber-300">{t2(lang, "terms")}</Link>
                 <Link to="/cookies" className="hover:text-amber-300">{t2(lang, "cookies")}</Link>
