@@ -644,30 +644,40 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
   const mapDef = mapGameDef(map, level);
   const LevelComponent = LEVEL_COMPONENTS[level - 1];
   const twist = twistFor(map);
-  const clockSec = phase === "play" ? twistClockSeconds(map, level) : 0;
+  const clockSec = phase === "play" ? twistClockSeconds(map, level) + boost * 5 + fx.freezeSecs : 0;
   const clockFillRef = useRef(null);
   const handleDoneRef = useRef(null);
   handleDoneRef.current = handleDone;
   // Poison (Map 2) / heat (Map 6, 10) clock: a real second deadline on
   // top of each trap's own timer. Runs on real time, no pause anywhere.
+  const clockDeadlineRef = useRef(null);
   useEffect(() => {
-    if (phase !== "play" || !hasTwistClock(map)) return undefined;
-    const totalMs = twistClockSeconds(map, level) * 1000;
-    const started = performance.now();
+    if (phase !== "play" || !hasTwistClock(map)) { clockDeadlineRef.current = null; return undefined; }
+    // Deadline persists across boost changes: +5s adds exactly 5s.
+    if (!clockDeadlineRef.current || clockDeadlineRef.current.key !== `${level}-${attempt}-${runId}`) {
+      const totalMs = (twistClockSeconds(map, level) + fx.freezeSecs) * 1000;
+      clockDeadlineRef.current = { key: `${level}-${attempt}-${runId}`, totalMs, deadline: performance.now() + totalMs, boostApplied: 0 };
+    }
+    const c = clockDeadlineRef.current;
+    if (boost > c.boostApplied) {
+      c.deadline += (boost - c.boostApplied) * 5000;
+      c.totalMs += (boost - c.boostApplied) * 5000;
+      c.boostApplied = boost;
+    }
     let raf = 0;
     const paint = () => {
-      const left = Math.max(0, totalMs - (performance.now() - started));
+      const left = Math.max(0, c.deadline - performance.now());
       if (clockFillRef.current) {
-        clockFillRef.current.style.transform = `scaleX(${left / totalMs})`;
+        clockFillRef.current.style.transform = `scaleX(${left / c.totalMs})`;
       }
       if (left > 0) raf = requestAnimationFrame(paint);
     };
     raf = requestAnimationFrame(paint);
     const id = window.setTimeout(() => {
-      handleDoneRef.current?.(false, totalMs, t5(lang, map === 2 ? "twistClockFail" : "twistHeatFail"));
-    }, totalMs);
+      handleDoneRef.current?.(false, c.totalMs, t5(lang, map === 2 ? "twistClockFail" : "twistHeatFail"));
+    }, Math.max(0, c.deadline - performance.now()));
     return () => { cancelAnimationFrame(raf); window.clearTimeout(id); };
-  }, [phase, level, attempt, runId, map, lang]);
+  }, [phase, level, attempt, runId, map, lang, boost, fx.freezeSecs]);
   // Abyss/Doom spotlight follows finger/mouse over the trap.
   const spotRef = useRef(null);
   const moveSpot = (e) => {
@@ -734,7 +744,7 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
           {phase === "play" && (
           <PowerUpBar
             profile={profile}
-            meta={meta}
+            meta={mapDef ? { timed: mapDef.kind !== "timing", hint: false } : meta}
             onPlus5={usePlus5}
             onHint={useHint}
             busy={busy}
@@ -749,8 +759,11 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
             onPointerDown={moveSpot}
             className={`twist-wrap twist-${twist.id} animate-level-in flex min-h-0 flex-1 flex-col`}>
             {clockSec > 0 && (
-              <div className={`twist-clock ${map === 2 ? "twist-clock-toxic" : "twist-clock-heat"}`} aria-hidden="true">
-                <div ref={clockFillRef} className="twist-clock-fill" />
+              <div className="flex items-center gap-2">
+                <span className="shrink-0 text-xs font-black text-white" dir="ltr">{map === 2 ? "☣️" : "🔥"} {clockSec.toFixed(0)}s</span>
+                <div className={`twist-clock flex-1 ${map === 2 ? "twist-clock-toxic" : "twist-clock-heat"}`} aria-hidden="true">
+                  <div ref={clockFillRef} className="twist-clock-fill" />
+                </div>
               </div>
             )}
             <div className="twist-stage flex min-h-0 flex-1 flex-col"

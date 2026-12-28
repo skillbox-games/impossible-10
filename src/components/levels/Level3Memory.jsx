@@ -74,7 +74,7 @@ export default function Level3Memory({ rng, onDone, boost, hint, map = 1, firstR
 
   pressRef.current = press;
   return (
-    <LevelFrame prompt={phase === "show" ? t3(lang, "memorize") : t3(lang, "typeCode")} sub={phase === "show" ? t3(lang, "l3SubShow").replace("{n}", LENGTH).replace("{s}", (SHOW / 1000).toFixed(1)) : t3(lang, "l3SubType").replace("{s}", (TOTAL / 1000).toFixed(0))} coach={firstRun && phase === "show" ? `${fr(lang, "coach")}: ${fr(lang, "tip3")}` : undefined}>
+    <LevelFrame prompt={phase === "show" ? t3(lang, "memorize") : t3(lang, "typeCode")} sub={phase === "show" ? t3(lang, "l3SubShow").replace("{n}", LENGTH).replace("{s}", (SHOW / 1000).toFixed(1)) : t3(lang, "l3SubType").replace("{s}", (TOTAL / 1000).toFixed(1))} coach={firstRun && phase === "show" ? `${fr(lang, "coach")}: ${fr(lang, "tip3")}` : undefined}>
       {phase === "show" ? (
         <div dir="ltr" className="flex flex-wrap justify-center gap-1.5">
           {code.split("").map((d, i) => (

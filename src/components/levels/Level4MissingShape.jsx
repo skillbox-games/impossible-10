@@ -52,7 +52,7 @@ export default function Level4MissingShape({ rng, onDone, boost, hint, map = 1 }
   return (
     <LevelFrame
       prompt={phase === "show" ? t3(lang, "watchClosely") : t3(lang, "whichShape")}
-      sub={phase === "show" ? t3(lang, "l4SubShow") : t3(lang, "l4SubGuess").replace("{s}", (TOTAL / 1000).toFixed(0))}
+      sub={phase === "show" ? t3(lang, "l4SubShow") : t3(lang, "l4SubGuess").replace("{s}", (TOTAL / 1000).toFixed(1))}
     >
       {phase === "show" ? (
         <div className="flex flex-wrap justify-center gap-2">

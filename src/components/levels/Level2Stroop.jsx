@@ -66,7 +66,7 @@ export default function Level2Stroop({ rng, onDone, boost, map = 1, firstRun = f
   };
 
   return (
-    <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l2Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(0))} coach={firstRun && streak === 0 ? `${fr(lang, "coach")}: ${fr(lang, "tip2")}` : undefined}>
+    <LevelFrame prompt={t3(lang, "tapInk")} sub={t3(lang, "l2Sub").replace("{n}", NEEDED).replace("{s}", (TOTAL / 1000).toFixed(1))} coach={firstRun && streak === 0 ? `${fr(lang, "coach")}: ${fr(lang, "tip2")}` : undefined}>
     <TimerBar timer={timer} className="mb-3" />
       <div className="flex items-center justify-center gap-1.5">
         {Array.from({length:NEEDED}).map((_, i) => (

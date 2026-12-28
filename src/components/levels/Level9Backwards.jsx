@@ -46,7 +46,7 @@ export default function Level9Backwards({ rng, onDone, boost, hint, map = 1 }) {
     setValue("");
   };
   return (
-    <LevelFrame prompt={t3(lang, "typeBackwards")} sub={t3(lang, "l9Sub").replace("{s}", (TOTAL / 1000).toFixed(0))}>
+    <LevelFrame prompt={t3(lang, "typeBackwards")} sub={t3(lang, "l9Sub").replace("{s}", (TOTAL / 1000).toFixed(1))}>
       <TimerBar timer={timer} className="mb-2" />
       <div className="mb-2 flex justify-center gap-1.5" aria-label={`${idx + 1}/5`}>
         {words.map((_, i) => (
