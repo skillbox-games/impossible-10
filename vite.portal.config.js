@@ -86,7 +86,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
-      { find: /^(?:@\/lib|\.)\/supabase$/, replacement: stub("supabase.js") },
+      { find: /^(?:@\/lib|\.)\/supabase(?:\.js)?$/, replacement: stub("supabase.js") },
       { find: /^@\/lib\/share$/, replacement: stub("share.js") },
       { find: /^@\/components\/game\/ShareCard$/, replacement: stub("ShareCard.jsx") },
       { find: /^@\/lib\/registrationEmail$/, replacement: stub("registrationEmail.js") },
