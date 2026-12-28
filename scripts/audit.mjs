@@ -1456,20 +1456,18 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const i18nOk = langs10.every((l) => I18N5_KEYS.every((k) => (I18N5_LANGS[l]?.[k] || "").length > 2));
   const twistsOk = MAP_TWISTS.length === 10
     && new Set(MAP_TWISTS.map((t) => t.id)).size === 10
-    && Object.keys(SLOT_GAMES).length === 29
-    && twistClockSeconds(2, 1) > twistClockSeconds(6, 1)
-    && twistClockSeconds(6, 1) > twistClockSeconds(10, 1)
+    && Object.keys(SLOT_GAMES).length === 90
     && twistClockSeconds(1, 5) === 0
-    && mirrorApplies(9, 2) && !mirrorApplies(9, 9) && !mirrorApplies(9, 10);
+    && mirrorApplies(9, 1) && !mirrorApplies(9, 10);
   const engine = readFileSync(new URL("../src/components/game/GameEngine.jsx", import.meta.url), "utf8");
   const gate = readFileSync(new URL("../src/components/game/MaintenanceGate.jsx", import.meta.url), "utf8");
   const giftSql = readFileSync(new URL("../supabase-admin-gifts-v45.sql", import.meta.url), "utf8");
   check("v45 maps: 10 distinct twists + slot mini-games + clock curve",
     twistsOk && i18nOk && t5("he", "twistName10").includes("הכול"),
-    "poison>heat>doom clocks; mirror exempts typing/boss; i18n5 x10 complete");
+    "90 unique slots; mirror glyph-only; i18n5 x10 complete");
   check("v45 maintenance: auto-reopen 14:30 IL + admin bypass",
     gate.includes("2026-12-27T14:30:00+02:00") && gate.includes("isAdminNick")
-    && engine.includes("twist-") && engine.includes("slotGame"),
+    && engine.includes("twist-") && engine.includes("mapGameDef"),
     "time-based gate cannot stay stuck; Codeliad+code bypasses");
   check("v45 admin gifts: server-gated RPC + log + idempotency",
     giftSql.includes("admin_users") && giftSql.includes("is_game_admin")
@@ -1487,19 +1485,18 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const i18nOk = langs10.every((l) => I18N6_KEYS.every((k) => (I18N6_LANGS[l]?.[k] || "").length > 2));
   const perMapOk = [2,3,4,5,6,7,8,9,10].every((m) => {
     const slots = slotsForMap(m);
-    return slots.length >= 3
-      && new Set(slots.map((x) => x.game)).size === slots.length
-      && slots.every((x) => x.level >= 2 && x.level <= 9);
+    return slots.length === 10
+      && new Set(slots.map((x) => x.game)).size === slots.length;
   });
   const clockOk = [2,6,10].every((m) => slotsForMap(m).every(
     ({ level }) => twistClockSeconds(m, level) >= 10));
   const engine = readFileSync(new URL("../src/components/game/GameEngine.jsx", import.meta.url), "utf8");
   const intro = readFileSync(new URL("../src/components/game/LevelIntro.jsx", import.meta.url), "utf8");
-  check("v46 maps: >=3 different tasks per map 2-10 + i18n6 x10",
+  check("v46/v56 maps: 10 different tasks per map 2-10 + i18n6 x10",
     perMapOk && clockOk && i18nOk
-    && engine.includes("LevelPairs") && engine.includes("LevelWhack")
-    && intro.includes("SLOT_I18N5") && intro.includes("newTrapsHere"),
-    "29 slots, distinct games per map, clocks never make a slot impossible");
+    && engine.includes("MapGame") && engine.includes("mapGameDef")
+    && intro.includes("mapGameDef") && intro.includes("newTrapsHere"),
+    "90 slots, distinct games per map, clocks never make a slot impossible");
   const { SKIP_PRICE, CHEST_PRICE, POWER_UPS } = await import("../src/lib/economy.js");
   const { PACKS } = await import("../src/lib/cards.js");
   const { discountedPrice } = await import("../src/lib/discount.js");
@@ -1638,6 +1635,28 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
     && tour.includes("imp10-open-guide") && tour.includes("GUIDE_PAGES") && tour.includes("guestGateBlocked")
     && home.includes("<GuideButton") && settings.includes("<GuideButton") && settings.includes("auto={false}"),
     "guide explains play/maps/levels/coins/shop/cards/tournament/friends/register/follow/event x10");
+}
+
+// v56: every map truly different + text/timer truth (owner 28.12).
+{
+  const { allMapGames, mapGameDef, requiredSeconds, difficultyFor } = await import("../src/lib/mapGames.js");
+  const { twistClockSeconds } = await import("../src/lib/mapTwists.js");
+  const all = allMapGames();
+  const namesUnique = new Set(all.map((x) => x.nameEn)).size === 90;
+  const rulesUnique = new Set(all.filter((x) => x.kind !== "boss").map((x) => `${x.kind}:${x.variant}`)).size === 81;
+  const perLevelKindDiffers = Array.from({ length: 9 }, (_, l) =>
+    new Set(all.filter((x) => x.level === l + 1).map((x) => x.kind)).size === 9).every(Boolean);
+  const clockNeverImpossible = [2, 6, 10].every((m) =>
+    Array.from({ length: 10 }, (_, l) => l + 1)
+      .every((l) => twistClockSeconds(m, l) >= requiredSeconds(m, l) + 3));
+  const difficultyRises = difficultyFor(10, 9).d > difficultyFor(10, 1).d
+    && difficultyFor(10, 1).d > difficultyFor(2, 1).d
+    && difficultyFor(10, 9).perRoundMs < difficultyFor(2, 1).perRoundMs;
+  const map10l1 = mapGameDef(10, 1);
+  check("v56 maps: 90 unique tasks, no shared rule, clock >= needed+3",
+    all.length === 90 && namesUnique && rulesUnique && perLevelKindDiffers
+    && clockNeverImpossible && difficultyRises && map10l1.kind === "timing",
+    `names=${new Set(all.map((x) => x.nameEn)).size} rules=81 clock10/1=${twistClockSeconds(10, 1)}s needed=${requiredSeconds(10, 1).toFixed(1)}s`);
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nAll audit checks passed.");

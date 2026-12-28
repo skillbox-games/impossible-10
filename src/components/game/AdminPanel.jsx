@@ -172,9 +172,9 @@ export function AdminPanel() {
             <p className="mt-2 text-xs leading-relaxed text-white/60">
               ריצת אדמין לא נספרת בטורניר/אתגר. בתוך משחק יש כפתור 👑 לדילוג שלב חינם.
             </p>
-            <p className="mb-1.5 mt-3 text-xs font-extrabold text-rose-200">🆕 בדיקת משימות חדשות במפה {map}:</p>
+            <p className="mb-1.5 mt-3 text-xs font-extrabold text-rose-200">🆕 בדיקת משימות המפה {map} (כל שלב משחק אחר):</p>
             <div className="flex flex-wrap gap-1.5">
-              {slotsForMap(map).map(({ level: lv, game }) => (
+              {slotsForMap(map).map(({ level: lv, def }) => (
                 <button key={lv} disabled={busy}
                   className="min-h-11 rounded-full border border-rose-300/60 bg-rose-500/20 px-3 py-1.5 text-xs font-extrabold text-white active:scale-95 disabled:opacity-50"
                   onClick={async () => {
@@ -182,7 +182,7 @@ export function AdminPanel() {
                     queueAdminStart(map, lv);
                     navigate({ to: "/play", search: { map } });
                   }}>
-                  שלב {lv} · {game}
+                  שלב {lv} · {def.icon} {def.nameHe}
                 </button>
               ))}
               {slotsForMap(map).length === 0 && (

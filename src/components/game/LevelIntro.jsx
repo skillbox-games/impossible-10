@@ -5,28 +5,20 @@ import { t3 } from "@/lib/i18n3";
 import { t4 } from "@/lib/i18n4";
 import { cn } from "@/lib/utils";
 import { fr } from "@/lib/firstRun";
-import { slotGame } from "@/lib/mapTwists";
+import { mapGameDef } from "@/lib/mapGames";
 import { t5 } from "@/lib/i18n5";
 import { t6 } from "@/lib/i18n6";
 
 // Visual intro before every level: big icon, how-to in the player's
 // language, countdown bar + skip button. The Level 10 boss gets 8 seconds
 // and a numbered list of all five phases, so nobody meets a new rule cold.
-const SLOT_ICONS = {
-  tapOrder: "🧊", patternEcho: "🛰️", arrowRush: "🏹",
-  pairs: "🃏", count: "✨", sort: "📏", next: "🧩", balance: "⚖️", whack: "🔨",
-};
-const SLOT_I18N5 = { tapOrder: "tapOrder", patternEcho: "pattern", arrowRush: "arrow" };
 
 export function LevelIntro({ level, map = 1, breather = false, lives = 3, onSkip, firstRun = false, celebrateFirstWin = false, durationSec }) {
   const lang = useLang();
-  const slot = slotGame(map, level);
-  const slotName = slot
-    ? (SLOT_I18N5[slot] ? t5(lang, `${SLOT_I18N5[slot]}Name`) : t6(lang, `${slot}Name`))
-    : null;
-  const slotHow = slot
-    ? (SLOT_I18N5[slot] ? t5(lang, `${SLOT_I18N5[slot]}How`) : t6(lang, `${slot}How`))
-    : null;
+  const def = mapGameDef(map, level);
+  const slot = def;
+  const slotName = def ? (lang === "he" ? def.nameHe : def.nameEn) : null;
+  const slotHow = def ? (lang === "he" ? def.howHe : def.howEn) : null;
   const meta = LEVEL_META[level - 1];
   const boss = level === 10;
   const duration = durationSec || (boss ? 8 : 5);
@@ -70,7 +62,7 @@ export function LevelIntro({ level, map = 1, breather = false, lives = 3, onSkip
         boss || tutorial || celebrateFirstWin
           ? "mt-1 h-[clamp(3.2rem,13dvh,6rem)] w-[clamp(3.2rem,13dvh,6rem)] text-[clamp(2.2rem,8dvh,3.4rem)]"
           : "mt-2 h-[clamp(6rem,22dvh,9rem)] w-[clamp(6rem,22dvh,9rem)] text-[clamp(3.4rem,13dvh,5rem)]")}>
-        {slot ? SLOT_ICONS[slot] : meta.icon}
+        {slot ? slot.icon : meta.icon}
       </div>
       {slot && map > 1 && (
         <p className="relative mt-2 shrink-0 rounded-full border-2 border-white bg-rose-600 px-3.5 py-1 text-sm font-black uppercase tracking-wide text-white">
@@ -86,7 +78,7 @@ export function LevelIntro({ level, map = 1, breather = false, lives = 3, onSkip
           {t5(lang, `twistName${map}`)} — {t5(lang, `twistDesc${map}`)}
         </p>
       )}
-      {boss ? (
+      {boss && !slot ? (
         <>
           <ol className="panel-cartoon relative mt-2 w-full max-w-sm shrink-0 space-y-0.5 px-4 py-2.5 text-start">
             {[1, 2, 3, 4, 5].map((p) => (

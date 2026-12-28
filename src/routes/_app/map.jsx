@@ -78,12 +78,9 @@ function MapPage() {
           <div className="mx-auto mt-2 max-w-md text-center">
             <p className="text-xs font-black uppercase tracking-wide text-rose-200">🆕 {t6(lang, "newTrapsHere")}</p>
             <div className="mt-1.5 flex flex-wrap justify-center gap-1.5">
-              {slotsForMap(meta.n).map(({ level, game }) => (
+              {slotsForMap(meta.n).map(({ level, def }) => (
                 <span key={level} className="rounded-full border border-white/50 bg-black/45 px-2.5 py-1 text-xs font-extrabold text-white">
-                  {t(lang, "level")} {level}: {game === "tapOrder" ? t5(lang, "tapOrderName")
-                    : game === "patternEcho" ? t5(lang, "patternName")
-                    : game === "arrowRush" ? t5(lang, "arrowName")
-                    : t6(lang, `${game}Name`)}
+                  {t(lang, "level")} {level}: {def.icon} {lang === "he" ? def.nameHe : def.nameEn}
                 </span>
               ))}
             </div>

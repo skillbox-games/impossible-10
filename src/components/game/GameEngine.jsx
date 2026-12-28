@@ -25,10 +25,10 @@ import Level7OddEmoji from "@/components/levels/Level7OddEmoji";
 import Level8SecretNumber from "@/components/levels/Level8SecretNumber";
 import Level9Backwards from "@/components/levels/Level9Backwards";
 import Level10Boss from "@/components/levels/Level10Boss";
-import { LevelTapOrder, LevelPatternEcho, LevelArrowRush } from "@/components/levels/NewLevels";
-import { LevelPairs, LevelCountFlash, LevelSortSize, LevelNextSeq, LevelBalance, LevelWhack } from "@/components/levels/NewLevels2";
+import MapGame from "@/components/levels/MapGame";
+import { mapGameDef } from "@/lib/mapGames";
 import { discountedPrice } from "@/lib/discount";
-import { twistFor, slotGame, twistClockSeconds, hasTwistClock, mirrorApplies } from "@/lib/mapTwists";
+import { twistFor, twistClockSeconds, hasTwistClock, mirrorApplies } from "@/lib/mapTwists";
 import { t5 } from "@/lib/i18n5";
 import { BEST_KEY, FAIL_ROASTS, LEVEL_META } from "@/lib/gameData";
 import { levelPoints, makeRng, normalizeNick } from "@/lib/gameLogic";
@@ -640,18 +640,9 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // v45: advanced maps swap specific slots for new mini-games.
-  const slot = slotGame(map, level);
-  const LevelComponent = slot === "tapOrder" ? LevelTapOrder
-    : slot === "patternEcho" ? LevelPatternEcho
-    : slot === "arrowRush" ? LevelArrowRush
-    : slot === "pairs" ? LevelPairs
-    : slot === "count" ? LevelCountFlash
-    : slot === "sort" ? LevelSortSize
-    : slot === "next" ? LevelNextSeq
-    : slot === "balance" ? LevelBalance
-    : slot === "whack" ? LevelWhack
-    : LEVEL_COMPONENTS[level - 1];
+  // v56: Map 1 = classic traps; Maps 2-10 = 90 unique tasks, no repeats.
+  const mapDef = mapGameDef(map, level);
+  const LevelComponent = LEVEL_COMPONENTS[level - 1];
   const twist = twistFor(map);
   const clockSec = phase === "play" ? twistClockSeconds(map, level) : 0;
   const clockFillRef = useRef(null);
@@ -764,7 +755,9 @@ export function GameEngine({ nick, daily, dateKey, bot, map = 1, beatTarget: raw
             )}
             <div className="twist-stage flex min-h-0 flex-1 flex-col"
               style={mirrorApplies(map, level) ? { transform: "scaleX(-1)" } : undefined}>
-              <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} firstRun={firstRun} />
+              {mapDef
+                ? <MapGame def={mapDef} rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} />
+                : <LevelComponent rng={rng} onDone={handleDone} boost={boost + fx.freezeSecs / 5} hint={hint} map={map} soundOn={soundOn} firstRun={firstRun} />}
             </div>
             {twist.id === "cryo" && <div className="twist-overlay twist-frost" aria-hidden="true" />}
             {twist.id === "toxic" && <div className="twist-overlay twist-poison" aria-hidden="true" />}
