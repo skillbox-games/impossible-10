@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useProfile } from "@/lib/ProfileContext";
@@ -7,8 +7,65 @@ import {
   setAdminUnlocked, verifyAdminCode,
 } from "@/lib/admin";
 import { adminListPlayers, adminSendGift } from "@/lib/adminGifts";
+import { presenceChannel, presenceSessionId } from "@/lib/presence";
 import { slotsForMap } from "@/lib/mapTwists";
 import { isEventTestMode, setEventTestMode } from "@/lib/saturdayEvent";
+
+
+// v61 live online players + new-entry notification (while panel open).
+function LivePlayers({ busy, setBusy, giftCoins, giftGems, giftLives, giftCards }) {
+  const [online, setOnline] = useState([]);
+  const seen = useRef(null);
+  const chan = useRef(null);
+  useEffect(() => {
+    const ch = presenceChannel(); chan.current = ch;
+    const sync = () => {
+      const state = ch.presenceState();
+      const list = Object.values(state).flat().filter(Boolean)
+        .sort((a,b)=>String(b.entered_at||"").localeCompare(String(a.entered_at||"")));
+      if (seen.current) {
+        for (const pl of list) {
+          if (pl.session && !seen.current.has(pl.session) && pl.session !== presenceSessionId()) {
+            toast.success(`🟢 נכנס למשחק: ${pl.nickname || "אורח"}`);
+            try { navigator.vibrate?.(120); } catch { void 0; }
+          }
+        }
+      }
+      seen.current = new Set(list.map((x)=>x.session).filter(Boolean));
+      setOnline(list);
+    };
+    ch.on("presence", { event: "sync" }, sync);
+    ch.subscribe();
+    return () => { ch.unsubscribe().catch(()=>{}); };
+  }, []);
+  const prize = async (pl) => {
+    const who = pl.nickname || "אורח";
+    if (!window.confirm(`לשלוח פרס ל${who}? +${giftCoins} 🪙 +${giftGems} 💎`)) return;
+    setBusy(true);
+    try {
+      if (pl.registered && pl.nickname) {
+        const n = await adminSendGift({ nickname: pl.nickname, coins: giftCoins, gems: giftGems, extraLives: giftLives, cardsEach: giftCards });
+        toast.success(`🎁 פרס נשלח ל${who} (${n})`);
+      } else {
+        await chan.current?.send({ type: "broadcast", event: "admin-prize", payload: { target: pl.session, coins: Math.min(5000, Number(giftCoins)||0), gems: Math.min(50, Number(giftGems)||0) } });
+        toast.success(`🎁 פרס נשלח ל${who} (עד 5,000 🪙 / 50 💎 לאורח)`);
+      }
+    } catch { toast.error("שליחת הפרס נכשלה"); } finally { setBusy(false); }
+  };
+  return (
+    <div className="rounded-xl border border-sky-300/30 bg-sky-400/10 p-3">
+      <p className="mb-2 text-sm font-extrabold text-sky-200">🟢 משחקים עכשיו ({online.length})</p>
+      {online.length===0 ? <p className="text-xs text-white/60">אף אחד לא מחובר כרגע. ההתראה על כניסה חדשה עובדת כשהפאנל פתוח.</p> :
+      <div className="grid gap-1.5">{online.map((pl,i)=>(
+        <div key={pl.session||i} className="flex items-center gap-2 rounded-lg bg-black/25 px-2 py-1.5 text-xs font-bold text-white">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
+          <span className="min-w-0 flex-1 truncate">{pl.nickname || "אורח"}{pl.registered ? " ✅" : ""} · מפה {pl.map||1} · שיא שלב {pl.best_level||0} · {pl.entered_at ? new Date(pl.entered_at).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}) : ""}</span>
+          <button disabled={busy} onClick={()=>prize(pl)} className="min-h-9 shrink-0 rounded-lg bg-amber-400 px-2 font-extrabold text-[#1a1005] active:scale-95 disabled:opacity-50">🎁 פרס</button>
+        </div>))}</div>}
+      <p className="mt-2 text-xs leading-relaxed text-white/60">הסכומים נלקחים משדות המתנה למטה. ✅ = נרשם במייל (פרס בענן). אורח/כינוי מקבל מיד עד 5,000 🪙 ו־50 💎. התראה רק כשהפאנל פתוח — אין פוש כשהמשחק סגור.</p>
+    </div>
+  );
+}
 
 // v43 owner-only admin panel. Rendered ONLY for the owner nickname
 // (settings page checks before mounting), and every action needs the
@@ -190,6 +247,7 @@ export function AdminPanel() {
               )}
             </div>
           </div>
+          <LivePlayers busy={busy} setBusy={setBusy} giftCoins={giftCoins} giftGems={giftGems} giftLives={giftLives} giftCards={giftCards} />
           <div className="rounded-xl border border-emerald-300/30 bg-emerald-400/10 p-3">
             <p className="mb-2 text-sm font-extrabold text-emerald-200">🎁 חלק מתנות לנרשמים</p>
             {players === null ? (
