@@ -21,7 +21,9 @@ import { APP_VERSION } from "@/lib/version";
 export function WelcomeGate({ force = false } = {}) {
   const lang = useLang();
   const { user, register, isLoadingAuth } = useAuth();
-  const { profile, ready, startProfile } = useProfile();
+  const { profile, ready, startProfile, registerWithNickname } = useProfile();
+  const [showEmail, setShowEmail] = useState(false);
+  const he = lang === "he";
   const [dismissed, setDismissed] = useState(() => { try { return window.localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; } });
   const knownEmail = getKnownRegisteredEmail();
   const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
@@ -70,6 +72,21 @@ export function WelcomeGate({ force = false } = {}) {
       }
       // Typed name was rejected (taken): startProfile already toasted why;
       // stay on the gate so they can pick another or register.
+    } finally { setBusy(false); }
+  };
+
+  const nickRegister = async () => {
+    if (busy) return;
+    const clean = normalizeNick(nickValue);
+    if (clean.length < 2 && !profile?.nickname) { setError(t(lang, "wg_errNick")); return; }
+    setBusy(true); setError("");
+    try {
+      const p = await registerWithNickname(clean || profile?.nickname);
+      if (p) {
+        toast.success(he ? "🎉 נרשמת בחינם! ברוך הבא" : "🎉 You're in — 100% FREE!");
+        close();
+        navigate({ to: "/play", search: { nick: p.nickname, map: p.current_map || 1, ...beatSearch } });
+      }
     } finally { setBusy(false); }
   };
 
@@ -153,6 +170,7 @@ export function WelcomeGate({ force = false } = {}) {
            <>{t(lang, "wg_regBody1")}<br /><b className="text-white">{t(lang, "wg_regFree")}</b><br />{t(lang, "wg_regEmailNote")}</>}
         </p>
 
+        <p className="mt-3 rounded-2xl border-2 border-emerald-300 bg-emerald-400/20 px-3 py-2.5 text-center text-[15px] font-black leading-snug text-emerald-200">{he ? "🎉 ההרשמה 100% בחינם! בלי כרטיס אשראי · 10 שניות" : "🎉 Registration is 100% FREE! No card · 10 seconds"}</p>
         {guestFirst && !force && guestBlock}
 
         {step === "form" && mode === "register" && (
@@ -172,6 +190,18 @@ export function WelcomeGate({ force = false } = {}) {
                 <input id="wg-nick" value={nickValue} onChange={(e) => setNick(e.target.value)} maxLength={16} placeholder={t(lang, "home_nickPlaceholder")} autoComplete="nickname" className={inputCls} />
               </div>
             )}
+            {mode === "register" && !showEmail && (
+              <>
+                <button type="button" onClick={nickRegister} disabled={busy} className="font-heading flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 text-lg text-[#0a0714] shadow-[0_6px_0_#065f46] active:translate-y-1 active:shadow-none disabled:opacity-60">
+                  🎉 {he ? "הירשם בחינם — רק כינוי!" : "REGISTER FREE — just a nickname!"}
+                </button>
+                <p className="text-center text-[12px] font-bold text-white/75">{he ? "בלי מייל · בלי סיסמה · בלי כרטיס · ההתקדמות נשמרת" : "No email · No password · No card · Progress saved"}</p>
+                <button type="button" onClick={() => setShowEmail(true)} className="w-full text-center text-[13px] font-bold text-cyan-300 hover:underline">
+                  {he ? "רוצה גם מייל לשחזור במכשיר אחר? (אופציונלי)" : "Add email for other devices? (optional)"}
+                </button>
+              </>
+            )}
+            {(mode !== "register" || showEmail) && (<>
             <div>
               <label htmlFor="wg-email" className="mb-1 block text-xs font-bold uppercase tracking-wider text-white/75">{mode === "register" ? t(lang, "wg_step2Email") : t(lang, "wg_yourEmail")}</label>
               <div className="relative">
@@ -188,8 +218,9 @@ export function WelcomeGate({ force = false } = {}) {
             )}
             {error && <p role="alert" className="text-sm font-bold text-rose-300">{error}</p>}
             <button disabled={busy} className="font-heading flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-base text-[#0a0714] active:scale-95 disabled:opacity-60">
-              <Mail className="h-5 w-5" /> {busy ? t(lang, "wg_sending") : mode === "login" ? t(lang, "wg_emailMyLink") : t(lang, "wg_registerBtn")}
+              <Mail className="h-5 w-5" /> {busy ? t(lang, "wg_sending") : mode === "login" ? t(lang, "wg_emailMyLink") : (he ? "הירשם בחינם עם מייל" : "Register FREE with email")}
             </button>
+            </>)}
           </form>
         ) : (
           <div className="mt-4 space-y-3">

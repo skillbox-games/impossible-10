@@ -176,6 +176,21 @@ export function ProfileProvider({ children }) {
     [load, patch, user],
   );
 
+  // v60 nickname-first FREE registration: one tap, no email/card.
+  // Marks the local profile registered (unlocks discount/tournaments UI);
+  // email can be added later for cross-device restore. Existing cloud
+  // accounts untouched.
+  const registerWithNickname = useCallback(async (name) => {
+    const clean = normalizeNick(name || ref.current?.nickname || "");
+    let p = ref.current;
+    if (!p || (clean && p.nickname.toLowerCase() !== clean.toLowerCase())) {
+      p = await startProfile(clean);
+      if (!p) return null;
+    }
+    if (!p.registered) p = await patch({ registered: true });
+    return p;
+  }, [startProfile, patch]);
+
   // Server referral claim + credited-invite count, once per signed-in user.
   // Runs after the cloud profile exists so the RPC can bind inviter/invitee.
   const referralSyncedFor = useRef("");
@@ -1161,7 +1176,7 @@ export function ProfileProvider({ children }) {
   const value = {
     profile, restoreAccount, adminGrant,
     ready,
-    startProfile,
+    startProfile, registerWithNickname,
     changeNickname,
     detachAccount,
     deleteProfile,

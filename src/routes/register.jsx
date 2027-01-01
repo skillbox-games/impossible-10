@@ -21,7 +21,10 @@ function PortalRedirect() {
 function RegisterPage() {
   const lang = useLang();
   const { register, user } = useAuth();
-  const { profile } = useProfile();
+  const { profile, registerWithNickname } = useProfile();
+  const he = lang === "he";
+  const [nick, setNick] = useState(profile?.nickname || "");
+  const [showEmail, setShowEmail] = useState(false);
   const { mode: modeParam } = Route.useSearch();
   const knownEmail = getKnownRegisteredEmail();
   const knownReal = knownEmail && knownEmail !== "registered" ? knownEmail : "";
@@ -34,6 +37,16 @@ function RegisterPage() {
   const [optIn, setOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const nickRegister = async () => {
+    if (busy) return;
+    if ((nick || profile?.nickname || "").trim().length < 2) { setError(he ? "בחר כינוי (2+ תווים)" : "Pick a nickname (2+ characters)"); return; }
+    setBusy(true); setError("");
+    try {
+      const p = await registerWithNickname(nick || profile?.nickname);
+      if (p) { toast.success(he ? "🎉 נרשמת בחינם!" : "🎉 You're in — 100% FREE!"); window.location.hash = "#/"; }
+    } finally { setBusy(false); }
+  };
 
   const sendLink = async (e) => {
     e.preventDefault();
@@ -66,6 +79,16 @@ function RegisterPage() {
           ? t2(lang, "checkEmailDesc", { email })
           : t2(lang, "guestsUnlock")}
       </p>
+      <p className="mt-3 rounded-2xl border-2 border-emerald-300 bg-emerald-400/20 px-3 py-2.5 text-center text-[15px] font-black text-emerald-200">{he ? "🎉 ההרשמה 100% בחינם! בלי כרטיס אשראי · 10 שניות" : "🎉 Registration is 100% FREE! No card · 10 seconds"}</p>
+      {step === "form" && mode === "register" && !profile?.registered && (
+        <div className="mt-4 space-y-3">
+          <input aria-label="nickname" placeholder={he ? "בחר כינוי…" : "Pick a nickname…"} value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} className={inputCls} />
+          <button type="button" onClick={nickRegister} disabled={busy} className="btn-3d btn-green h-16 w-full text-lg">🎉 {he ? "הירשם בחינם — רק כינוי!" : "REGISTER FREE — just a nickname!"}</button>
+          <p className="text-center text-[12px] font-bold text-white/75">{he ? "בלי מייל · בלי סיסמה · בלי כרטיס" : "No email · No password · No card"}</p>
+          {!showEmail && <button type="button" onClick={() => setShowEmail(true)} className="w-full text-center text-sm font-bold text-cyan-300 hover:underline">{he ? "הוסף מייל לשחזור במכשיר אחר (אופציונלי)" : "Add email for other devices (optional)"}</button>}
+          {error && <p role="alert" className="text-sm font-bold text-rose-300">{error}</p>}
+        </div>
+      )}
       {step === "form" && mode === "register" && (
         <ul className="mt-4 space-y-2 text-sm text-white/80">
           <li className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-300" /> {t2(lang, "perkTourney")}</li>
@@ -73,11 +96,11 @@ function RegisterPage() {
           <li className="flex items-center gap-2"><Bell className="h-4 w-4 text-cyan-300" /> {t2(lang, "perkCloud")}</li>
         </ul>
       )}
-      {(user || profile?.registered) && step === "form" ? (
+      {(user || (profile?.registered && profile?.email)) && step === "form" ? (
         <p className="mt-6 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-sm text-emerald-200">
           {t2(lang, "alreadyRegistered", { email: profile?.email || user?.email || knownReal })}
         </p>
-      ) : step === "form" ? (
+      ) : step === "form" && (mode === "login" || showEmail || profile?.registered) ? (
         <form onSubmit={sendLink} className="mt-6 space-y-4">
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" />
@@ -97,7 +120,7 @@ function RegisterPage() {
             <Link to="/privacy" className="text-emerald-300 hover:underline">{t2(lang, "privacyPolicy")}</Link>{t2(lang, "agreePost")}
           </p>
         </form>
-      ) : (
+      ) : step === "form" ? null : (
         <div className="mt-6 space-y-4">
           <div className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-center text-sm leading-relaxed text-white/85">
             {t2(lang, "openEmailTap")}<br />
