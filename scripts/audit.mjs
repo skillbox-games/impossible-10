@@ -1420,13 +1420,13 @@ check("pass tiers 20 ascending", PASS_TIERS.length === 20
   const settings = readSrc43("routes/_app/settings.jsx");
   const engine = readSrc43("components/game/GameEngine.jsx");
   const profile = readSrc43("lib/ProfileContext.jsx");
-  check("v43 admin gate: owner nick + hash-only code",
+  check("v62 admin gate: Codeliad only, no code",
     admin.includes('ADMIN_NICK = "Codeliad"')
     && /ADMIN_CODE_HASH = "[0-9a-f]{64}"/.test(admin)
     && !/TRAP-[0-9A-F]{6}/.test(admin + panel + engine + profile)
     && settings.includes("isAdminNick(profile?.nickname) && <AdminPanel />")
-    && panel.includes("verifyAdminCode"),
-    "panel renders only for Codeliad, code never in source");
+    && !panel.includes("verifyAdminCode") && admin.includes("return isAdminNick(nickname)"),
+    "panel renders only for Codeliad, opens directly, no code prompt");
   check("v43 admin grants self-only + non-competitive runs",
     profile.includes("isAdminNick(cur.nickname)") && profile.includes("adminGrant")
     && engine.includes("adminRunRef.current ? null : loadSocial().pendingTourney")

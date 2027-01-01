@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useProfile } from "@/lib/ProfileContext";
-import {
-  isAdminNick, isAdminUnlocked, queueAdminStart,
-  setAdminUnlocked, verifyAdminCode,
-} from "@/lib/admin";
+import { isAdminNick, queueAdminStart } from "@/lib/admin";
 import { adminListPlayers, adminSendGift } from "@/lib/adminGifts";
 import { presenceChannel, presenceSessionId } from "@/lib/presence";
 import { slotsForMap } from "@/lib/mapTwists";
@@ -69,12 +66,10 @@ function LivePlayers({ busy, setBusy, giftCoins, giftGems, giftLives, giftCards 
 
 // v43 owner-only admin panel. Rendered ONLY for the owner nickname
 // (settings page checks before mounting), and every action needs the
-// secret code once per browser session. Hebrew UI — it is for Liad.
+// v62: opens directly for Codeliad, no code. Hebrew UI — for Liad.
 export function AdminPanel() {
   const { profile, adminGrant } = useProfile();
   const navigate = useNavigate();
-  const [unlocked, setUnlocked] = useState(() => isAdminUnlocked(profile?.nickname));
-  const [code, setCode] = useState("");
   const [coins, setCoins] = useState(10000);
   const [gems, setGems] = useState(100);
   const [map, setMap] = useState(1);
@@ -89,18 +84,6 @@ export function AdminPanel() {
   const [eventTest, setEventTest] = useState(() => isEventTestMode(profile?.nickname));
 
   if (!isAdminNick(profile?.nickname)) return null;
-
-  const unlock = async (e) => {
-    e.preventDefault();
-    if (await verifyAdminCode(code)) {
-      setAdminUnlocked(true);
-      setUnlocked(true);
-      setCode("");
-      toast.success("👑 אדמין פתוח");
-    } else {
-      toast.error("הקוד לא נכון — נסה להזין או להדביק אותו שוב");
-    }
-  };
 
   const grant = async (patch, label) => {
     if (busy) return;
@@ -160,24 +143,7 @@ export function AdminPanel() {
   return (
     <div className="panel-dark mt-4 border border-amber-400/40 p-4" dir="rtl">
       <p className="font-heading text-lg font-extrabold text-amber-300">👑 פאנל אדמין</p>
-      {!unlocked ? (
-        <form onSubmit={unlock} className="mt-3 flex gap-2">
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="קוד אדמין"
-            type="password"
-            dir="ltr"
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-label="קוד אדמין"
-            className={input}
-          />
-          <button type="submit" className={btn}>פתח</button>
-        </form>
-      ) : (
+      {(
         <div className="mt-3 grid gap-3">
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <input type="number" min="0" value={coins} aria-label="מטבעות"
@@ -291,12 +257,6 @@ export function AdminPanel() {
               זיקוקים, מתנות נופלות ומוזיקה מיד, רק אצלך במכשיר. לא משפיע על שחקנים אחרים ולא נותן פרסים אמיתיים. האיוונט האמיתי: שבת 2.1.2027, 12:00–13:00 שעון מזרחי (ET).
             </p>
           </div>
-          <button
-            className="min-h-11 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-sm font-bold text-white active:scale-95"
-            onClick={() => { setEventTestMode(false); setEventTest(false); setAdminUnlocked(false); setUnlocked(false); }}
-          >
-            🔒 נעל אדמין
-          </button>
         </div>
       )}
     </div>

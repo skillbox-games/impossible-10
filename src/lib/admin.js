@@ -1,6 +1,5 @@
-// v43 owner admin panel, v44 code-entry fix. Gate: the registered
-// owner nickname plus a secret code. Only the SHA-256 hash of the
-// code lives in the bundle — never the code itself. The panel UI
+// v43 owner admin panel. v62: no code — the panel opens directly
+// for the owner account (Codeliad) only, per owner request. The panel UI
 // renders only for the owner nickname, so regular players see no
 // button or hint. This is a client-side convenience gate (the coin
 // economy is client-side too); it is not a server security boundary,
@@ -99,9 +98,8 @@ export function setAdminUnlocked(on) {
 }
 
 export function isAdminUnlocked(nickname) {
-  if (!isAdminNick(nickname)) return false;
-  try { return window.sessionStorage.getItem(UNLOCK_KEY) === "1"; }
-  catch { return false; }
+  // v62: Codeliad account = admin, no code prompt.
+  return isAdminNick(nickname);
 }
 
 /** Queue an admin jump: next run starts at this map+level, marked
