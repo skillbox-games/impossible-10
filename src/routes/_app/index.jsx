@@ -185,51 +185,92 @@ function HomePage() {
       <OnboardingTour />
       <HomePopups />
 
-      {/* logo + why play, in one glance */}
-      <header className="relative text-center">
-        <div className="animate-wiggle inline-block rounded-full border-[3px] border-white bg-gradient-to-b from-orange-600 to-rose-600 px-4 py-1 shadow-[0_5px_0_#9a3412]">
-          <span className="font-heading text-sm font-extrabold tracking-wide text-white text-outline-sm">
-            {t(lang, "home_only1")}
-          </span>
-        </div>
-        <h1 className="font-heading mt-1 leading-none">
-          <span className="inline-block -rotate-2 bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-600 bg-clip-text text-[2.7rem] font-extrabold text-transparent drop-shadow-[0_4px_0_rgba(124,45,18,.9)] sm:text-6xl">
-            TRAP TOWN
-          </span>{" "}
-          <span className="inline-block rotate-2 bg-gradient-to-b from-pink-300 via-pink-500 to-purple-700 bg-clip-text text-[3.2rem] font-extrabold text-transparent drop-shadow-[0_5px_0_rgba(76,29,149,.95)] sm:text-7xl">
-            10
-          </span>
-        </h1>
-        <p className="mx-auto mt-2 max-w-md rounded-[24px] border-2 border-white/70 bg-indigo-950/65 px-4 py-1.5 text-sm font-black leading-snug text-white">
-          {t4(lang, "home_value")}
-        </p>
-      </header>
-
-      {/* mascot + one short line, kept small so PLAY stays the hero */}
-      <section className="relative mt-3 flex items-center justify-center gap-3">
-        <div className="mascot-stage relative shrink-0">
-          <div className="animate-mascot relative grid h-24 w-24 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-sky-400 via-sky-500 to-blue-700 text-[56px] shadow-[0_8px_0_rgba(30,27,75,.55),0_18px_30px_rgba(0,0,0,.4)] sm:h-28 sm:w-28 sm:text-[68px]">
-            🦊
-            <span className="absolute -right-2 -top-2 rotate-12 text-3xl drop-shadow">👑</span>
+      {/* BRAWL-STYLE LOBBY (original): trophies top, character center,
+          side buttons, Trap Pass bottom-left, big PLAY bottom-right */}
+      {(() => {
+        const trophies = profile?.trophies || 0;
+        const league = leagueFor(trophies);
+        const xp = profile?.xp || 0;
+        const tier = Math.min(30, Math.floor(xp / 100));
+        const sideBtn = "flex w-[62px] flex-col items-center gap-0.5 rounded-2xl border-[3px] border-black/60 px-1 py-1.5 text-[11px] font-black leading-tight text-white shadow-[0_4px_0_rgba(0,0,0,.55)] active:translate-y-0.5";
+        return (
+        <section dir="ltr" className="relative -mx-4 overflow-hidden border-y-[3px] border-black/50 px-3 pb-3 pt-2 sm:mx-0 sm:rounded-[28px] sm:border-[3px]"
+          style={{ background: "linear-gradient(180deg,#7dd3fc 0%,#38bdf8 34%,#818cf8 68%,#312e81 100%)" }}
+          aria-label="TRAP TOWN 10">
+          {/* snowy rooftops backdrop */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-16 flex items-end justify-center gap-1 opacity-70">
+            {["🏠","🏡","🏠","🏡","🏠"].map((h,i)=>(<span key={i} className="text-6xl drop-shadow">{h}</span>))}
           </div>
-        </div>
-        <div className="min-w-0">
-          <div className="panel-cartoon max-w-[240px] px-3.5 py-2">
-            <p className="text-sm font-bold leading-snug text-indigo-950">“{t(lang, lineKey)}”</p>
-          </div>
-          {profile && (profile.daily_streak || 0) > 0 && (
-            <span className="mt-2 inline-block rounded-full border-[2.5px] border-white bg-orange-700 px-3 py-0.5 text-sm font-black text-white shadow-[0_4px_0_#9a3412]">
-              {t(lang, "home_dayStreak").replace("{n}", profile.daily_streak)}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-indigo-950/80 to-transparent" />
+          {/* top trophies bar */}
+          <div className="relative z-10 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border-[3px] border-black/60 bg-slate-900/85 px-2.5 py-1.5 shadow-[0_4px_0_rgba(0,0,0,.55)]">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-white/70 text-xl" style={{background:league.grad}}>{league.emoji}</span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 font-heading text-lg font-extrabold leading-none text-white">
+                🏆 {trophies.toLocaleString("en-US")}
+                <span className="truncate text-xs font-black text-amber-300">{t2(lang,"league_"+league.id)}</span>
+              </span>
+              <span className="mt-1 block h-2.5 overflow-hidden rounded-full border border-black/60 bg-black/50">
+                <span className="block h-full bg-gradient-to-r from-amber-300 to-orange-500" style={{width:(league.progress*100)+"%"}} />
+              </span>
             </span>
-          )}
-        </div>
-      </section>
-
-      {/* Saturday Party event: countdown now, live celebration Sat 19:00 */}
-      <EventBanner />
-
-      {/* PLAY — the one clear hero action */}
-      <div className="mx-auto mt-4 max-w-sm">
+            <span className="shrink-0 rounded-full border-2 border-white bg-orange-600 px-2 py-0.5 text-[11px] font-black text-white">{t(lang,"home_only1")}</span>
+          </div>
+          <h1 className="font-heading relative z-10 mt-1 text-center leading-none">
+            <span className="bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-600 bg-clip-text text-4xl font-extrabold text-transparent drop-shadow-[0_3px_0_rgba(124,45,18,.9)]">TRAP TOWN </span>
+            <span className="bg-gradient-to-b from-pink-300 via-pink-500 to-purple-700 bg-clip-text text-5xl font-extrabold text-transparent drop-shadow-[0_3px_0_rgba(76,29,149,.95)]">10</span>
+          </h1>
+          {/* stage: side buttons + character */}
+          <div className="relative z-10 mt-1 flex items-start justify-between">
+            <div className="flex flex-col gap-2 pt-2">
+              <Link to="/shop" className={sideBtn} style={{background:"linear-gradient(180deg,#f59e0b,#b45309)"}}><span className="text-2xl">🛍️</span>{t(lang,"shop")}</Link>
+              <Link to="/cards" className={sideBtn} style={{background:"linear-gradient(180deg,#ec4899,#be185d)"}}><span className="text-2xl">🎴</span>{t(lang,"cards")}{ownedCount>0 && <span className="rounded-full bg-white px-1.5 text-[10px] text-pink-700">{ownedCount}</span>}</Link>
+              <button onClick={openWheel} disabled={busy} className={sideBtn} style={{background:"linear-gradient(180deg,#a855f7,#6d28d9)"}}><span className="text-2xl">🎡</span>{t(lang,"wheel")}{wheelReady && <span className="badge-dot">!</span>}</button>
+            </div>
+            <div className="relative flex flex-col items-center px-1 pt-1">
+              <div className="animate-mascot relative text-[104px] leading-none drop-shadow-[0_14px_14px_rgba(0,0,0,.45)] sm:text-[128px]" aria-hidden="true">
+                🦊<span className="absolute -right-3 -top-3 rotate-12 text-4xl">👑</span>
+              </div>
+              <div className="mt-1 flex items-center gap-1.5 rounded-full border-2 border-black/60 bg-slate-900/85 px-3 py-1 text-sm font-black text-white">
+                <span>🏆 {trophies}</span><span className="text-amber-300">·</span><span>{league.emoji} {t2(lang,"league_"+league.id)}</span>
+                {profile && (profile.daily_streak||0)>0 && <span className="text-orange-300">🔥{profile.daily_streak}</span>}
+              </div>
+              <p className="mt-1.5 max-w-[190px] rounded-2xl border-2 border-black/40 bg-white/95 px-2.5 py-1 text-center text-xs font-bold leading-snug text-indigo-950">“{t(lang,lineKey)}”</p>
+            </div>
+            <div className="flex flex-col gap-2 pt-2">
+              <Link to="/friends" className={sideBtn} style={{background:"linear-gradient(180deg,#38bdf8,#0369a1)"}}><span className="text-2xl">👥</span>{t(lang,"team")}</Link>
+              <Link to="/tournament" className={sideBtn} style={{background:"linear-gradient(180deg,#f97316,#c2410c)"}}><span className="text-2xl">🏆</span>{t(lang,"tournament")}</Link>
+              <Link to="/leaderboard" className={sideBtn} style={{background:"linear-gradient(180deg,#22c55e,#15803d)"}}><span className="text-2xl">📊</span>{t(lang,"ranks")}</Link>
+            </div>
+          </div>
+          {/* bottom row: Trap Pass left, mode + PLAY right */}
+          <div className="relative z-10 mt-2 flex items-end justify-between gap-2">
+            <Link to="/achievements" className="w-[42%] max-w-[190px] rounded-2xl border-[3px] border-black/60 bg-gradient-to-b from-yellow-300 to-amber-500 p-2 shadow-[0_5px_0_rgba(0,0,0,.55)] active:translate-y-0.5">
+              <span className="flex items-center justify-between gap-1">
+                <span className="font-heading text-sm font-extrabold leading-none text-amber-950">🎟️ TRAP PASS</span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 border-black/50 bg-slate-900 font-heading text-base font-extrabold text-white">{tier}</span>
+              </span>
+              <span className="mt-1.5 block h-3 overflow-hidden rounded-full border border-black/60 bg-black/40">
+                <span className="block h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500" style={{width:Math.min(100,(xp%100))+"%"}} />
+              </span>
+              <span className="mt-1 block text-[11px] font-black leading-none text-amber-950">XP {xp%100}/100 · {t4(lang,"pass_tier",{n:tier})}/30</span>
+            </Link>
+            <div className="flex w-[54%] max-w-[260px] flex-col gap-1.5">
+              <button onClick={beginDaily} disabled={busy} className="relative flex items-center justify-center gap-1.5 rounded-xl border-[3px] border-black/60 bg-slate-900/90 px-2 py-1.5 text-sm font-black text-white shadow-[0_4px_0_rgba(0,0,0,.55)] active:translate-y-0.5">
+                <Flame className="h-4 w-4 text-orange-400" /> {t4(lang,"dc_title")} · {t(lang,"map")} {profile?.current_map||1}/10
+                {dailyReady && <span className="badge-dot">!</span>}
+              </button>
+              <button onClick={begin} disabled={busy}
+                className="btn-3d animate-play h-[68px] w-full !rounded-2xl border-[3px] !border-black/60 text-3xl !text-amber-950 shadow-[0_6px_0_rgba(0,0,0,.6)]"
+                style={{background:"linear-gradient(180deg,#fde047,#f59e0b)"}}>
+                {t(lang,"play")} ▶
+              </button>
+            </div>
+          </div>
+        </section>
+        );
+      })()}
+      <div className="mx-auto mt-3 max-w-sm">
         {(() => {
           const beat = currentBeatTarget(profile?.nickname || "");
           if (!beat) return null;
@@ -241,33 +282,12 @@ function HomePage() {
             </p>
           );
         })()}
-        <button onClick={begin} disabled={busy}
-          className="btn-3d btn-green animate-play h-[84px] w-full text-4xl">
-          ▶ {t(lang, "play")}
-        </button>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={beginDaily} disabled={busy}
-            className="btn-3d btn-orange relative min-h-12 px-2 py-1.5 text-base leading-tight disabled:opacity-60">
-            <Flame className="h-5 w-5 shrink-0" /> {t4(lang, "dc_title")}
-            {dailyReady && <span className="badge-dot">!</span>}
-          </button>
-          <Link to="/map" className="btn-3d btn-blue min-h-12 px-2 py-1.5 text-base leading-tight">
-            <MapIcon className="h-5 w-5" /> {t(lang, "map")} {profile?.current_map || 1}/10
-          </Link>
-        </div>
-        <p className="mt-2 text-center text-sm font-bold text-white text-outline-sm">
-          {profile ? `${t(lang, "home_unlimitedRetries")} · ${today ? new Date().toLocaleDateString(lang, { month: "short", day: "numeric", year: "numeric" }) : t(lang, "home_today")}` : t4(lang, "home_first30")}
-        </p>
+        <Link to="/map" className="btn-3d btn-blue min-h-12 w-full px-2 py-1.5 text-base leading-tight">
+          <MapIcon className="h-5 w-5" /> {t(lang, "map")} {profile?.current_map || 1}/10
+        </Link>
         <GuideButton className="btn-3d btn-purple mt-3 w-full px-3 py-2.5 text-white" />
-        {/* how it works, in 3 short steps */}
-        <ol className="mt-3 grid grid-cols-3 gap-2">
-          {["home_step1", "home_step2", "home_step3"].map((k) => (
-            <li key={k} className="rounded-2xl border-2 border-white/60 bg-indigo-950/60 px-1.5 py-2 text-center text-xs font-black leading-tight text-white">
-              {t4(lang, k)}
-            </li>
-          ))}
-        </ol>
       </div>
+      <EventBanner />
 
       {dailyClaimable && (
         <div className="mx-auto mt-4 max-w-md">
