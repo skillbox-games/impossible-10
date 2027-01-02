@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRAP TOWN 10 LIVE</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#12082e;overflow:hidden}
+#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;background:#12082e}
+#badge{position:fixed;left:14px;bottom:12px;z-index:5;pointer-events:none;
+  font:900 clamp(13px,1.6vw,22px) Arial,Helvetica,sans-serif;color:#fff;
+  background:rgba(10,4,32,.72);border:2px solid rgba(255,255,255,.55);
+  border-radius:999px;padding:7px 16px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#badge b{color:#fb7185}
+</style></head><body>
+<iframe id="game" title="TRAP TOWN 10" allow="autoplay"></iframe>
+<div id="badge"><b>🔴 LIVE</b> TRAP TOWN 10 · skillbox-games.github.io/trap-town-10</div>
+<audio id="voice" src="./live-voice.mp3" autoplay loop preload="auto"></audio>
+<script>
+// Energetic English voice commentary loop + chat voice reader.
+// SINGLE audio element only: Playout's cloud renderer captures the
+// first/autoplaying element; a second element with a dynamically-set
+// src was inaudible (autoplay policy). So chat MP3s play by switching
+// this element's src, then switching back to the loop at the saved
+// position. Polls ./chat.json every 10s.
+(function(){ var v=document.getElementById('voice'); v.muted=false; v.volume=1;
+  var speaking=false, loopTime=0;
+  function play(){ v.muted=false; v.volume=1;
+    var p=v.play(); if(p&&p.catch)p.catch(function(){}); }
+  play(); setInterval(function(){ if(v.paused) play(); },2000);
+  document.addEventListener('click',play);
+  var lastId=null;
+  try{ var s=localStorage.getItem('live_chat_last_id');
+    if(s!==null) lastId=Number(s); }catch(e){}
+  function backToLoop(){
+    if(!speaking) return; speaking=false;
+    v.loop=true; v.src='./live-voice.mp3';
+    v.onloadedmetadata=function(){ v.onloadedmetadata=null;
+      try{v.currentTime=loopTime;}catch(e){} play(); };
+    v.load(); play();
+  }
+  function speak(file){
+    if(!file||speaking) return;
+    speaking=true; loopTime=v.currentTime||0;
+    v.loop=false;
+    v.onended=backToLoop; v.onerror=backToLoop;
+    v.src='./'+String(file).replace(/^\/+/,'')+'?t='+Date.now();
+    v.load(); play();
+    setTimeout(backToLoop,45000); // safety resume
+  }
+  function poll(){
+    fetch('./chat.json?t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(!j||typeof j.id!=='number') return;
+        if(lastId===null||j.id!==lastId){
+          var fresh=lastId===null?j.id>0:true;
+          lastId=j.id;
+          try{localStorage.setItem('live_chat_last_id',String(j.id));}catch(e){}
+          if(fresh&&j.audio) speak(j.audio);
+        }
+      }).catch(function(){});
+  }
+  poll(); setInterval(poll,10000);
+})();
+</script>
+<script>
+// Live bot: plays the REAL game same-origin by reading its DOM and
+// clicking its real buttons. No fake video, no picker: this page is a
+// browser-source / web-overlay URL for a cloud studio (Playout etc).
+//
+// Difficulty tuning (owner request 28.12): the bot succeeds roughly
+// ONCE EVERY 18 ATTEMPTS per level. It plays plausibly, makes a
+// believable mistake on most attempts, and only plays a clean winning
+// attempt when its scheduled success attempt arrives (geometric draw,
+// mean 18, capped at 40 so it always eventually progresses). Levels it
+// already cleared this session are replayed cleanly, so a run that ends
+// does not send it back to square one forever.
+var frame=document.getElementById('game');
+var params=new URLSearchParams(location.search);
+var WIN_EVERY=Math.max(1,Number(params.get('win'))||18); // ?win=1 = solver test
+var map=1, cleared={}, plans={}, stats={attempts:0,passes:0,fails:0,level:0,mode:'-'};
+window.__botStats=stats;
+var cur=null;        // current attempt state
+var phase='boot';    // boot|intro|play|fail|end
+var phaseSince=Date.now(), lastClick=0, stuckSince=Date.now(), lastSig='';
+
+function drawTarget(){
+  if(WIN_EVERY<=1) return 1;
+  var n=1; while(n<40 && Math.random()>1/WIN_EVERY) n++;
+  return n;
+}
+function load(){
+  try{localStorage.setItem('imp10_guest_games','0');localStorage.setItem('imp10_lang','en');}catch(e){}
+  frame.src='./#/play?map='+map+'&nick=BOSSBOT&live=1';
+  phase='boot'; phaseSince=Date.now(); stuckSince=Date.now();
+}
+function vis(el){ if(!el||el.disabled) return false; var r=el.getBoundingClientRect();
+  if(r.width<6||r.height<6) return false;
+  var s=el.ownerDocument.defaultView.getComputedStyle(el);
+  return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>0.05; }
+function txt(el){ return ((el&&el.innerText)||(el&&el.textContent)||'').trim(); }
+function btns(d){ return [].slice.call(d.querySelectorAll('button')).filter(vis); }
+function click(el,cool){
+  var now=Date.now(); if(!el||now-lastClick<(cool==null?320:cool)) return false;
+  lastClick=now; try{el.click();}catch(e){return false;} return true;
+}
+function widen(d){ // scale the portrait game up inside a landscape stream
+  if(d.getElementById('live-widen')) return;
+  var st=d.createElement('style'); st.id='live-widen';
+  st.textContent='.max-w-md,.max-w-sm,.max-w-xl{max-width:min(97vw,1180px)!important}'
+    +'.sm\\:max-w-xl,.lg\\:max-w-2xl,.sm\\:max-w-lg{max-width:min(97vw,1180px)!important}'
+    +'html{font-size:19px}';
+  (d.head||d.documentElement).appendChild(st);
+}
+function registerAttempt(level){
+  var key=map+'-'+level;
+  if(!plans[key]) plans[key]={attempts:0,target:drawTarget()};
+  var p=plans[key]; p.attempts++; stats.attempts++; stats.level=level;
+  var win=!!cleared[key]||p.attempts>=p.target;
+  cur={level:level,win:win,actions:0,
+       failAfter:1+Math.floor(Math.random()*4), // correct moves before the mistake
+       mem:'',shapes:null,typed:0,bossSeq:[],bossSeen:-1,timingAt:0,greenSince:0};
+  stats.mode=win?'win':'fail';
+}
+function markPassed(level){
+  var key=map+'-'+level;
+  if(!cleared[key]){ cleared[key]=1; stats.passes++; }
+  delete plans[key];
+}
+
+var COLORS={RED:[255,45,85],BLUE:[41,182,255],GREEN:[29,255,122],YELLOW:[255,230,0]};
+function inkColor(d){
+  var els=d.querySelectorAll('span');
+  for(var i=0;i<els.length;i++){
+    var t=txt(els[i]);
+    if(!/^(RED|BLUE|GREEN|YELLOW)$/.test(t)) continue;
+    var r=els[i].getBoundingClientRect(); if(r.height<40) continue;
+    var c=els[i].ownerDocument.defaultView.getComputedStyle(els[i]).color;
+    var m=c.match(/(\d+),\s*(\d+),\s*(\d+)/); if(!m) continue;
+    var rgb=[+m[1],+m[2],+m[3]],best=null,bd=1e9;
+    for(var name in COLORS){ var v=COLORS[name];
+      var dist=(rgb[0]-v[0])*(rgb[0]-v[0])+(rgb[1]-v[1])*(rgb[1]-v[1])+(rgb[2]-v[2])*(rgb[2]-v[2]);
+      if(dist<bd){bd=dist;best=name;} }
+    return best;
+  }
+  return null;
+}
+function clueTest(clue){
+  var m;
+  if((m=clue.match(/digits add up to (\d+)/i))) return function(n){
+    return String(n).split('').reduce(function(a,c){return a+ +c;},0)===+m[1]; };
+  if((m=clue.match(/NOT divisible by (\d+)/i))) return function(n){return n%+m[1]!==0;};
+  if((m=clue.match(/Divisible by (\d+)/i))) return function(n){return n%+m[1]===0;};
+  if(/even/i.test(clue)) return function(n){return n%2===0;};
+  if(/odd/i.test(clue)) return function(n){return n%2===1;};
+  if((m=clue.match(/Bigger than (\d+)/i))) return function(n){return n>+m[1];};
+  if((m=clue.match(/Smaller than (\d+)/i))) return function(n){return n<+m[1];};
+  return function(){return true;};
+}
+// Decide correct vs mistake for this action.
+function shouldErr(){ return cur && !cur.win && cur.actions>=cur.failAfter; }
+
+function playLevel(d,body){
+  var bs=btns(d), now=Date.now();
+  // --- Level 1: perfect timing ---
+  var tm=body.match(/Tap at exactly ([\d.]+) seconds/);
+  if(tm){
+    var big=bs.filter(function(b){return /^(START|TAP!|✓|✗)$/.test(txt(b));})[0];
+    if(!big) return;
+    if(txt(big)==='START'){
+      if(click(big,500)){
+        var target=parseFloat(tm[1])*1000;
+        var off=cur.win?(Math.random()*60-30)
+          :(250+Math.random()*650)*(Math.random()<0.5?-1:1);
+        cur.timingAt=now+Math.max(600,target+off);
+      }
+      return;
+    }
+    if(txt(big)==='TAP!'&&cur.timingAt&&now>=cur.timingAt){ cur.timingAt=0; click(big,0); }
+    return;
+  }
+  // --- Level 2: Stroop ---
+  if(/Tap the INK color/.test(body)){
+    var ink=inkColor(d); if(!ink) return;
+    var opts=bs.filter(function(b){return /^(RED|BLUE|GREEN|YELLOW)$/.test(txt(b));});
+    var good=opts.filter(function(b){return txt(b)===ink;})[0];
+    var bad=opts.filter(function(b){return txt(b)!==ink;})[0];
+    // mistake = wrong colour, which resets the streak; then keep
+    // fumbling (correct, correct, wrong…) so the clock kills the run.
+    var pick=shouldErr()&&cur.actions%3===0?bad:good;
+    stats.ink=ink;
+    if(click(pick,360)) cur.actions++;
+    return;
+  }
+  // --- Level 3: memory code ---
+  if(/Memorize this/.test(body)){
+    var digits=[].slice.call(d.querySelectorAll('span'))
+      .filter(function(s){return /^[0-9]$/.test(txt(s))&&s.getBoundingClientRect().height>30;})
+      .map(txt);
+    if(digits.length>=5) cur.mem=digits.join('');
+    return;
+  }
+  if(/Type the code/.test(body)){
+    if(!cur.mem) return;
+    var code=cur.mem;
+    if(!cur.win){ var i=2+Math.floor(Math.random()*4);
+      code=code.slice(0,i)+String((+code[i]+1+Math.floor(Math.random()*8))%10)+code.slice(i+1); }
+    if(cur.typed>=code.length) return;
+    var key=bs.filter(function(b){return txt(b)===code[cur.typed];})[0];
+    if(click(key,300)) cur.typed++;
+    return;
+  }
+  // --- Level 4: missing shape ---
+  if(/Watch closely/.test(body)){
+    var glyphs='●■▲★◆♥✚☾';
+    var shown=[].slice.call(d.querySelectorAll('span')).map(txt)
+      .filter(function(t){return t.length===1&&glyphs.indexOf(t)>=0;});
+    if(shown.length>=4) cur.shapes=shown;
+    return;
+  }
+  if(/Which shape never appeared/.test(body)){
+    var glyphs2='●■▲★◆♥✚☾';
+    var opts4=bs.filter(function(b){var t=txt(b);return t.length===1&&glyphs2.indexOf(t)>=0;});
+    if(!opts4.length||!cur.shapes) return;
+    var missing=opts4.filter(function(b){return cur.shapes.indexOf(txt(b))<0;})[0];
+    var seen=opts4.filter(function(b){return cur.shapes.indexOf(txt(b))>=0;})[0];
+    click(cur.win?missing:seen,600);
+    return;
+  }
+  // --- Level 5: catch stars, never bombs ---
+  if(/Catch the stars/.test(body)){
+    var stars=bs.filter(function(b){return txt(b)==='⭐';});
+    var bombs=bs.filter(function(b){return txt(b)==='💣';});
+    if(shouldErr()&&bombs.length){ click(bombs[0],200); return; }
+    if(stars.length&&click(stars[0],170)) cur.actions++;
+    return;
+  }
+  // --- Level 6: green light ---
+  if(/TAP on GREEN/.test(body)){
+    var pad=bs.filter(function(b){return /TAP NOW|WAIT/.test(txt(b));})[0];
+    if(!pad) return;
+    if(/TAP NOW/.test(txt(pad))){ click(pad,0); return; }
+    if(!cur.win&&now-phaseSince>1400+cur.failAfter*500) click(pad,0); // taps early
+    return;
+  }
+  // --- Level 7: odd emoji ---
+  if(/Find the imposter/.test(body)){
+    var grid=bs.filter(function(b){var t=txt(b);return t&&t.length<=4&&!/EXIT|🔊|🔇/.test(t)
+      &&b.getBoundingClientRect().width<90;});
+    if(grid.length<9) return;
+    var counts={}; grid.forEach(function(b){counts[txt(b)]=(counts[txt(b)]||0)+1;});
+    var odd=grid.filter(function(b){return counts[txt(b)]===1;})[0];
+    var base=grid.filter(function(b){return counts[txt(b)]>1;})[0];
+    if(click(shouldErr()?base:odd,650)) cur.actions++;
+    return;
+  }
+  // --- Level 8: secret number ---
+  if(/One number fits BOTH clues/.test(body)){
+    var clues=[].slice.call(d.querySelectorAll('li')).map(txt);
+    var opts8=bs.filter(function(b){return /^\d+$/.test(txt(b));});
+    if(clues.length<2||opts8.length<2) return;
+    var tests=clues.map(clueTest);
+    var right=opts8.filter(function(b){var n=+txt(b);
+      return tests.every(function(f){return f(n);});})[0];
+    var wrong=opts8.filter(function(b){return b!==right;})[0];
+    if(click(shouldErr()?wrong:right,800)) cur.actions++;
+    return;
+  }
+  // --- Level 9: backwards words ---
+  if(/Type it BACKWARDS/.test(body)){
+    var input=d.querySelector('input'); if(!input) return;
+    var words=[].slice.call(d.querySelectorAll('span'))
+      .map(txt).filter(function(t){return /^[A-Z]{3,}$/.test(t);});
+    if(!words.length) return;
+    var word=words.sort(function(a,b){return b.length-a.length;})[0];
+    var answer=word.split('').reverse().join('');
+    if(shouldErr()) answer=word; // types it forwards: death
+    if(input.value!==answer){
+      var setter=Object.getOwnPropertyDescriptor(
+        frame.contentWindow.HTMLInputElement.prototype,'value').set;
+      setter.call(input,answer);
+      input.dispatchEvent(new frame.contentWindow.Event('input',{bubbles:true}));
+    }
+    var submit=bs.filter(function(b){return /LOCK|SUBMIT|ENTER/i.test(txt(b));})[0]
+      ||bs[bs.length-1];
+    if(click(submit,700)) cur.actions++;
+    return;
+  }
+  // --- Level 10: boss ---
+  if(/Tap inside the zone|memory|Tap only|REVERSED answer|Overdrive|boss/i.test(body)
+     &&cur.level===10){
+    stats.boss=body.match(/Tap inside the zone|Watch the sequence|Repeat it BACKWARDS|Tap only|REVERSED answer|REVERSE IT|Tap this symbol/)?.[0];
+    if(cur.bossPhase!==stats.boss){ cur.bossPhase=stats.boss; cur.actions=0; }
+    // timing bar: marker vs green zone (inline % styles)
+    var zone=[].slice.call(d.querySelectorAll('div')).filter(function(el){
+      return /%$/.test(el.style.left||'')&&/%$/.test(el.style.width||'')
+        &&el.getBoundingClientRect().height>40;})[0];
+    var marker=[].slice.call(d.querySelectorAll('div')).filter(function(el){
+      return /%$/.test(el.style.left||'')&&!el.style.width
+        &&el.getBoundingClientRect().height>40;})[0];
+    var tapBtn=bs.filter(function(b){return /^TAP!?$/i.test(txt(b));})[0];
+    if(zone&&marker&&tapBtn){
+      var zl=parseFloat(zone.style.left),zw=parseFloat(zone.style.width);
+      var mp=parseFloat(marker.style.left);
+      var inside=mp>zl+zw*0.12&&mp<zl+zw*0.88;
+      stats.bossDbg=[Math.round(mp),Math.round(zl),Math.round(zw),inside?1:0];
+      if(cur.win?inside:(mp<zl-8||mp>zl+zw+8)&&cur.actions>=1) click(tapBtn,0);
+      else if(inside) cur.actions++;
+      return;
+    }
+    // reaction: ✓ green pad
+    var react=bs.filter(function(b){return /✓|✕/.test(txt(b))&&b.getBoundingClientRect().height>120;})[0];
+    if(react){
+      if(/✓/.test(txt(react))) click(react,0);
+      else if(!cur.win&&cur.actions>=2) click(react,0);
+      return;
+    }
+    // memory pads ▲●■★ : record lit sequence, replay reversed
+    var pads=bs.filter(function(b){return /^[▲●■★]$/.test(txt(b));});
+    if(pads.length===4){
+      var lit=pads.filter(function(b){return /bg-white/.test(b.className);})[0];
+      if(lit){ var g=txt(lit);
+        if(cur.bossSeq[cur.bossSeq.length-1]!==g) cur.bossSeq.push(g);
+        return; }
+      if(stats.boss==='Repeat it BACKWARDS'&&cur.bossSeq.length>=4){
+        var want=cur.bossSeq.slice().reverse();
+        if(!cur.win&&cur.actions>=2) want=cur.bossSeq; // forwards = death
+        var next=pads.filter(function(b){return txt(b)===want[cur.actions];})[0];
+        if(next&&click(next,420)) cur.actions++;
+      }
+      return;
+    }
+    // reverse / symbol choices
+    var promptEl=[].slice.call(d.querySelectorAll('span')).map(txt)
+      .filter(function(t){return /^[A-Z0-9▲●■★]{1,}$/.test(t)&&t.length<=8;})
+      .sort(function(a,b){return b.length-a.length;})[0];
+    var opts10=bs.filter(function(b){return /^[A-Z0-9▲●■★]+$/.test(txt(b))
+      &&!/EXIT/.test(txt(b));});
+    if(promptEl&&opts10.length>=2){
+      var ans=promptEl.length===1?promptEl:promptEl.split('').reverse().join('');
+      var right10=opts10.filter(function(b){return txt(b)===ans;})[0];
+      var wrong10=opts10.filter(function(b){return b!==right10;})[0];
+      if(click(shouldErr()?wrong10:right10,520)) cur.actions++;
+    }
+    return;
+  }
+  // --- Fallback (unknown task): sensible clicks, avoid bombs/exit ---
+  var safe=bs.filter(function(b){var t=txt(b);
+    return t&&!/EXIT|SHOP|SETTINGS|SHARE|SKIP|💣|🔊|🔇/i.test(t)
+      &&b.getBoundingClientRect().width>40;});
+  if(safe.length) click(safe[Math.floor(Math.random()*Math.min(safe.length,6))],650);
+}
+
+function act(){
+  var d; try{ d=frame.contentDocument; }catch(e){ return; }
+  if(!d||!d.body) return;
+  try{localStorage.setItem('imp10_guest_games','0');}catch(e){}
+  try{ var loc=frame.contentWindow.location;
+    if(loc.hash.indexOf('#/play')!==0){ load(); return; } }catch(e){}
+  widen(d);
+  var body=d.body.innerText||'';
+  var now=Date.now();
+  var sig=body.slice(0,300);
+  if(sig!==lastSig){ lastSig=sig; stuckSince=now; }
+  if(now-stuckSince>60000){ load(); return; } // never freeze on stream
+
+  // close stray modals (register / tutorial / cookies), never game pads
+  var modal=d.querySelector('[aria-modal="true"]');
+  if(modal&&!/Level \d/.test(modal.getAttribute('aria-label')||'')){
+    var mb=btns(modal).filter(function(b){
+      return /close|later|got it|ok|✕|×/i.test(txt(b));})[0];
+    if(mb){ click(mb,600); return; }
+  }
+
+  var intro=[].slice.call(d.querySelectorAll('[role="dialog"]')).filter(function(el){
+    return /^level \d+/i.test(el.getAttribute('aria-label')||''); })[0];
+  if(intro){
+    var m=(intro.getAttribute('aria-label')||'').match(/level (\d+)/i);
+    var level=m?+m[1]:1;
+    if(phase!=='intro'||!cur||cur.level!==level){
+      // arriving at a new level means the previous one was passed
+      if(cur&&level>cur.level) markPassed(cur.level);
+      registerAttempt(level);
+      phase='intro'; phaseSince=now;
+    }
+    if(now-phaseSince>1100) click(intro,800); // let viewers read, then go
+    return;
+  }
+  var retry=btns(d).filter(function(b){return /RETRY LEVEL/.test(txt(b));})[0];
+  if(retry&&/YOU DIED/.test(body)){
+    if(phase!=='fail'){ phase='fail'; phaseSince=now; stats.fails++; }
+    if(now-phaseSince>1600) click(retry,900);
+    return;
+  }
+  var again=btns(d).filter(function(b){return /PLAY AGAIN|ONE MORE/.test(txt(b));})[0];
+  if(again&&/THE 1%|LEVEL 10 DESTROYED|RUN OVER|YOU DIED/i.test(body)){
+    if(phase!=='end'){ phase='end'; phaseSince=now;
+      if(/THE 1%|LEVEL 10 DESTROYED/i.test(body)){ markPassed(10); cleared={}; plans={}; } }
+    if(now-phaseSince>2500) click(again,1000);
+    return;
+  }
+  if(phase!=='play'){ phase='play'; phaseSince=now; }
+  if(!cur){ var lm=body.match(/LVL (\d+)\/10/); if(!lm) return; registerAttempt(+lm[1]); }
+  playLevel(d,body);
+}
+load(); setInterval(act,25);
+</script></body></html>

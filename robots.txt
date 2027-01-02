@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://skillbox-games.github.io/trap-town-10/sitemap.xml
