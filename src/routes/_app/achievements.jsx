@@ -67,7 +67,7 @@ function AchievementsPage() {
         </p>
         <div className="mt-2 h-3 overflow-hidden rounded-full border border-white/30 bg-black/40">
           <div className="h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500 transition-all"
-            style={{ width: Math.min(100, ((profile?.xp || 0) / 2000) * 100) + "%" }} />
+            style={{ width: Math.min(100, ((profile?.xp || 0) / 3000) * 100) + "%" }} />
         </div>
         <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
           {PASS_TIERS.map((tier) => {

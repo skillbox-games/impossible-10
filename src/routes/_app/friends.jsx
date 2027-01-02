@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { IS_PORTAL } from "@/lib/portal";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { TrophyPass } from "@/components/game/TrophyPass";
 import { CardsSection } from "@/components/game/BattleCards";
 import { useProfile } from "@/lib/ProfileContext";
 import { challengeLink, cloudInsert, fetchGroupMessages, groupLink, lookupGroup, loadSocial, makeCode, saveSocial, hasPlayedChallenge, markChallengePlayed } from "@/lib/social";
@@ -344,6 +345,7 @@ function FriendsPage() {
       <h1 className="font-heading text-outline text-center text-4xl font-extrabold text-white">{t2(lang, "battleArena")}</h1>
       <p className="mt-1 text-center text-sm text-white/75">{t2(lang, "battleSub")}</p>
 
+      <TrophyPass compact />
       {incoming && (
         <section className="mt-5 rounded-3xl border-2 border-rose-400/60 bg-rose-400/10 p-4 text-center">
           <p className="flex items-center justify-center gap-1.5 text-lg font-black text-white">{t2(lang, "challengesYou", { name: incoming.from })}<VerifiedBadge show={isVerified(incoming.from)} /></p>

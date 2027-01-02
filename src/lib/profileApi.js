@@ -153,7 +153,7 @@ export function normalizeProfile(raw, nicknameHint = "") {
   // Claim lists: dedupe + type/range filter (stale/duplicate claims must
   // not block or double-pay).
   out.invite_claimed = [...new Set(out.invite_claimed.filter((x) => Number.isInteger(x) && x >= 1 && x <= 10))];
-  out.pass_claimed = [...new Set(out.pass_claimed.filter((x) => Number.isInteger(x) && x >= 1 && x <= 20))];
+  out.pass_claimed = [...new Set(out.pass_claimed.filter((x) => Number.isInteger(x) && x >= 1 && x <= 30))];
   out.trophy_road_claimed = [...new Set(out.trophy_road_claimed.filter((x) => Number.isInteger(x) && x >= 0 && x <= 100000))];
   out.tourney_claimed = [...new Set(out.tourney_claimed.filter((x) => typeof x === "string" && x.length <= 40))].slice(-100);
   out.team_box_claimed = [...new Set(out.team_box_claimed.filter((x) => typeof x === "string" && x.length <= 40))].slice(-100);

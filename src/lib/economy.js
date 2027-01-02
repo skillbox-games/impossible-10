@@ -290,13 +290,13 @@ export function dailyQuests(dateKey) {
 
 // Mini season pass (free track): XP from runs, 20 tiers, claim once each.
 // Premium track intentionally absent until real payments exist.
-export const PASS_TIERS = Array.from({ length: 20 }, (_, i) => {
+export const PASS_TIERS = Array.from({ length: 30 }, (_, i) => {
   const tier = i + 1;
   return {
     tier,
     xp: tier * 100,
-    coins: tier === 20 ? 500 : 50 + tier * 10,
-    gems: tier === 20 ? 10 : tier % 5 === 0 ? 2 : 0,
+    coins: tier === 30 ? 1500 : tier === 20 ? 500 : 50 + tier * 10,
+    gems: tier === 30 ? 30 : tier === 20 ? 10 : tier % 5 === 0 ? 2 : 0,
     item: tier === 10 ? "shields" : tier === 15 ? "skip_tokens" : null,
   };
 });

@@ -189,7 +189,7 @@ check("seeded rng deterministic", rngOk);
   check("guide 12 pages x10", bad.length === 0, bad.join(",") || "10 langs");
 }
 
-check("pass tiers 20 ascending", PASS_TIERS.length === 20
+check("pass tiers 30 ascending", PASS_TIERS.length === 30
   && PASS_TIERS.every((t, i) => t.tier === i + 1 && t.xp === (i + 1) * 100 && t.coins > 0)
   && passTierForXp(0) === 0 && passTierForXp(2000) === 20 && passTierForXp(150) === 1);
 

@@ -238,6 +238,7 @@ export function EndScreen({
             {rewards.coins > 0 && <Chip tone="amber">+{rewards.coins} 🪙</Chip>}
             {rewards.gems > 0 && <Chip tone="cyan">+{rewards.gems} 💎</Chip>}
             {rewards.xp > 0 && <Chip tone="cyan">+{rewards.xp} ⭐ XP</Chip>}
+            {rewards.trophies !== 0 && rewards.trophies != null && <Chip tone="amber">{rewards.trophies > 0 ? "+" : ""}{rewards.trophies} 🏆{rewards.rankUp ? " 🎉" : ""}</Chip>}
             {rewards.dailyClaim && <Chip tone="amber">🔥 {rewards.dailyClaim.streak} · +{rewards.dailyClaim.coins} 🪙</Chip>}
             {rewards.eventPrize && (
               <Chip tone="fuchsia">👑 {tEvent(lang, "winToast", { coins: rewards.eventPrize.coins.toLocaleString("en-US"), gems: rewards.eventPrize.gems })}</Chip>

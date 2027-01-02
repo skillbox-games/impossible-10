@@ -1,14 +1,14 @@
 // Simulated bot rivals. Scores drift upward during the day so ranks move.
 
 export const BOTS = [
-  { id: "turbo", nickname: "TurboGrandma", emoji: "👵", baseLevel: 8, baseScore: 3300 },
-  { id: "noscope", nickname: "xX_NoScope_Xx", emoji: "🎯", baseLevel: 9, baseScore: 4050 },
-  { id: "sloth", nickname: "SleepySloth99", emoji: "🦥", baseLevel: 5, baseScore: 1450 },
-  { id: "toaster", nickname: "ToasterReflex", emoji: "🍞", baseLevel: 6, baseScore: 2050 },
-  { id: "pixel", nickname: "PixelPete", emoji: "👾", baseLevel: 7, baseScore: 2550 },
-  { id: "moon", nickname: "MoonBootMike", emoji: "🌙", baseLevel: 4, baseScore: 1150 },
-  { id: "queen", nickname: "QuizQueen", emoji: "👑", baseLevel: 8, baseScore: 3150 },
-  { id: "larry", nickname: "LagSwitchLarry", emoji: "📡", baseLevel: 6, baseScore: 1900 },
+  { id: "turbo", nickname: "TurboGrandma", emoji: "👵", baseLevel: 8, baseScore: 3300, baseTrophies: 1450 },
+  { id: "noscope", nickname: "xX_NoScope_Xx", emoji: "🎯", baseLevel: 9, baseScore: 4050, baseTrophies: 2100 },
+  { id: "sloth", nickname: "SleepySloth99", emoji: "🦥", baseLevel: 5, baseScore: 1450, baseTrophies: 420 },
+  { id: "toaster", nickname: "ToasterReflex", emoji: "🍞", baseLevel: 6, baseScore: 2050, baseTrophies: 760 },
+  { id: "pixel", nickname: "PixelPete", emoji: "👾", baseLevel: 7, baseScore: 2550, baseTrophies: 980 },
+  { id: "moon", nickname: "MoonBootMike", emoji: "🌙", baseLevel: 4, baseScore: 1150, baseTrophies: 260 },
+  { id: "queen", nickname: "QuizQueen", emoji: "👑", baseLevel: 8, baseScore: 3150, baseTrophies: 1320 },
+  { id: "larry", nickname: "LagSwitchLarry", emoji: "📡", baseLevel: 6, baseScore: 1900, baseTrophies: 610 },
 ];
 
 export function botSnapshot(bot, now = new Date()) {
@@ -20,7 +20,7 @@ export function botSnapshot(bot, now = new Date()) {
     id: `bot-${bot.id}`,
     score: Math.round(bot.baseScore * dayFactor * wobble),
     level: Math.max(1, Math.min(10, Math.round(bot.baseLevel * (0.62 + 0.38 * (seconds / 86400))))),
-    isBot: true,
+    isBot: true, trophies: Math.round((bot.baseTrophies||0)*dayFactor),
   };
 }
 

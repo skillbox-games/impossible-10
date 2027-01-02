@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
 import { t2 } from "@/lib/i18n2";
 import { t4 } from "@/lib/i18n4";
+import { TrophyPass } from "@/components/game/TrophyPass";
 import { InvitePopup } from "@/components/game/Popups";
 import { IS_PORTAL } from "@/lib/portal";
 
@@ -67,6 +68,7 @@ function RanksPage() {
         <Link to="/tournament" className="btn-3d btn-gold relative mt-3 px-6 py-2.5">{t2(lang, "winTrophies")}</Link>
       </header>
 
+      <TrophyPass />
       <div className="mt-3 flex items-center justify-between">
         <span className="text-xs uppercase tracking-[0.16em] text-white/70">{t2(lang, "top20")}</span>
         <button
@@ -148,6 +150,7 @@ function RanksPage() {
                     {e.isBot ? t2(lang, "simulatedRival") : e.mode === "daily" ? t2(lang, "dailyRun") : t2(lang, "classicRun")} · {t2(lang, "lvlN", { n: e.level })}
                   </p>
                 </div>
+                {!e.isBot && !mine && <Link to="/friends" aria-label="Challenge friend" className="btn-3d btn-gold shrink-0 px-2.5 py-1 text-xs">⚔️</Link>}
                 <span className="shrink-0 text-sm font-bold tabular-nums text-white/80">
                   {Number(e.score || 0).toLocaleString("en-US")}
                 </span>

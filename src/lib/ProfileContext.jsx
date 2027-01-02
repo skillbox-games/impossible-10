@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { NICK_KEY } from "@/lib/gameData";
 import { normalizeNick, resetCountdown, todayKey, validateNickname, nicknameChangeCost } from "@/lib/gameLogic";
+import { applyTrophies, rankFor, trophyDelta } from "@/lib/progression";
 import { BOT_BONUS, BOT_BONUS_DAILY_CAP, BOSS_GEMS_FIRST, BOSS_GEMS_REPEAT, DAILY_REWARDS, MISSIONS, RUN_BONUS, SHOP_INDEX, MAX_HEART_UPGRADES, PASS_TIERS, activeEvent, comebackBonus, dailyQuests, retentionStrip, streakMilestone, syncAchievements } from "@/lib/economy";
 import { DISCOUNT_MS, discountedPrice } from "@/lib/discount";
 import {
@@ -606,7 +607,10 @@ export function ProfileProvider({ children }) {
       let gemsGained = 0;
       const xpGained = (alreadyRewarded ? 0 : 10) + (run.levelsPassed || 0) * 10
         + (run.won ? 50 : 0) + (run.mode === "daily" && !alreadyRewarded ? 20 : 0);
+      const trophyRes = alreadyRewarded ? { trophies: cur.trophies || 0, delta: 0, rankUp: false }
+        : applyTrophies(cur.trophies || 0, trophyDelta({ levelsPassed: run.levelsPassed, won: run.won, map, botBeaten: run.botBeaten }));
       const patchObj = {
+        trophies: trophyRes.trophies,
         xp: (cur.xp || 0) + xpGained,
         games_played: (cur.games_played || 0) + (alreadyRewarded ? 0 : 1),
         levels_passed_total: (cur.levels_passed_total || 0) + (run.levelsPassed || 0),
@@ -745,7 +749,7 @@ export function ProfileProvider({ children }) {
         console.error("leaderboard save failed", e);
       }
 
-      return { coins: coinsGained + dailyBonus + (eventPrize?.coins || 0), gems: gemsGained, xp: xpGained, unlocked: newAch, botBonus, dailyClaim, claimStrip, eventPrize };
+      return { coins: coinsGained + dailyBonus + (eventPrize?.coins || 0), gems: gemsGained, xp: xpGained, trophies: trophyRes.delta, rankUp: trophyRes.rankUp, rank: rankFor(trophyRes.trophies), unlocked: newAch, botBonus, dailyClaim, claimStrip, eventPrize };
     },
     [patch, syncAchievementsNow, claimDaily],
   );
